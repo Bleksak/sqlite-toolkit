@@ -20,7 +20,7 @@ final readonly class IdToken extends AbstractToken
 
     public static function isIdentChar(string $c): bool
     {
-        return self::isIdentStart($c) || $c >= '0' && $c <= '9';
+        return self::isIdentStart($c) || \ctype_digit($c);
     }
 
     /** Scan identifier characters starting at $pos; return the end position. */

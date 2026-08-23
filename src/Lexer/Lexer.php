@@ -433,7 +433,7 @@ final class Lexer implements LexerInterface
                 $c >= '0' && $c <= '9'
                 || $c === '.'
                 && ($pos + 1) < $len
-                && $this->isDigit($sql[$pos + 1])
+                && \ctype_digit($sql[$pos + 1])
             ) {
                 $token = $this->scanNumber($sql, $len, $pos);
                 $pos = $token->end;
@@ -625,7 +625,7 @@ final class Lexer implements LexerInterface
             $bodyStart = $pos;
             while (
                 $pos < $len
-                && ($this->isXdigit($sql[$pos]) || $sql[$pos] === '_')
+                && (\ctype_xdigit($sql[$pos]) || $sql[$pos] === '_')
             ) {
                 $pos++;
             }
@@ -646,21 +646,21 @@ final class Lexer implements LexerInterface
             $pos++;
             while (
                 $pos < $len
-                && ($this->isDigit($sql[$pos]) || $sql[$pos] === '_')
+                && (\ctype_digit($sql[$pos]) || $sql[$pos] === '_')
             ) {
                 $pos++;
             }
         } else {
             while (
                 $pos < $len
-                && ($this->isDigit($sql[$pos]) || $sql[$pos] === '_')
+                && (\ctype_digit($sql[$pos]) || $sql[$pos] === '_')
             ) {
                 $pos++;
             }
 
             if ($pos < $len && $sql[$pos] === '.') {
                 $next = ($pos + 1) < $len ? $sql[$pos + 1] : '';
-                $digit = $this->isDigit($next);
+                $digit = \ctype_digit($next);
                 $exp = $next === 'e' || $next === 'E';
                 if (
                     $digit
@@ -672,7 +672,7 @@ final class Lexer implements LexerInterface
                     $pos++;
                     while (
                         $pos < $len
-                        && ($this->isDigit($sql[$pos]) || $sql[$pos] === '_')
+                        && (\ctype_digit($sql[$pos]) || $sql[$pos] === '_')
                     ) {
                         $pos++;
                     }
@@ -689,12 +689,12 @@ final class Lexer implements LexerInterface
             if ($k < $len && ($sql[$k] === '+' || $sql[$k] === '-')) {
                 $k++;
             }
-            if ($k < $len && ($this->isDigit($sql[$k]) || $sql[$k] === '_')) {
+            if ($k < $len && (\ctype_digit($sql[$k]) || $sql[$k] === '_')) {
                 $sawExp = true;
                 $pos = $k;
                 while (
                     $pos < $len
-                    && ($this->isDigit($sql[$pos]) || $sql[$pos] === '_')
+                    && (\ctype_digit($sql[$pos]) || $sql[$pos] === '_')
                 ) {
                     $pos++;
                 }
@@ -737,7 +737,7 @@ final class Lexer implements LexerInterface
     ): TokenInterface {
         if ($sql[$start] === '?') {
             $pos = $start + 1;
-            while ($pos < $len && $this->isDigit($sql[$pos])) {
+            while ($pos < $len && \ctype_digit($sql[$pos])) {
                 $pos++;
             }
 
@@ -856,7 +856,7 @@ final class Lexer implements LexerInterface
     {
         $pos = $start + 2;
         $bodyStart = $pos;
-        while ($pos < $len && $this->isXdigit($sql[$pos])) {
+        while ($pos < $len && \ctype_xdigit($sql[$pos])) {
             $pos++;
         }
 
@@ -986,22 +986,6 @@ final class Lexer implements LexerInterface
             $k++;
         }
 
-        return $k < $len && $this->isDigit($sql[$k]);
-    }
-
-    private function isDigit(string $c): bool
-    {
-        return $c >= '0' && $c <= '9';
-    }
-
-    private function isXdigit(string $c): bool
-    {
-        return (
-            $this->isDigit($c)
-            || $c >= 'a'
-            && $c <= 'f'
-            || $c >= 'A'
-            && $c <= 'F'
-        );
+        return $k < $len && \ctype_digit($sql[$k]);
     }
 }
