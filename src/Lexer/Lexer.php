@@ -181,7 +181,7 @@ use Bleksak\SqliteParser\ParseError;
 final class Lexer implements LexerInterface
 {
     /** @var array<string, class-string<AbstractKeywordToken>> */
-    private const KEYWORDS = [
+    private const array KEYWORDS = [
         'abort' => AbortToken::class,
         'action' => ActionToken::class,
         'add' => AddToken::class,
