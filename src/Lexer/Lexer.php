@@ -402,7 +402,11 @@ final class Lexer implements LexerInterface
                 $class = self::KEYWORDS[\strtolower($text)] ?? null;
                 $token = $class === null
                     ? new IdToken($text, $start, $end)
-                    : $class::lex($sql, $len, $start);
+                    : $class::lex($sql, $len, $start) ?? new IdToken(
+                        $text,
+                        $start,
+                        $end,
+                    );
 
                 if (
                     $token instanceof OverToken
@@ -818,6 +822,11 @@ final class Lexer implements LexerInterface
                     "'" => new StringToken($text, $start, $pos + 1),
                     '"' => new DblquotedToken($text, $start, $pos + 1),
                     '`' => new BackquotedToken($text, $start, $pos + 1),
+                    default => throw new ParseError(
+                        \sprintf('unrecognized quote: %s', $q),
+                        $start,
+                        $q,
+                    ),
                 };
             }
 
