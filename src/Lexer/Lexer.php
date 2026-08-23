@@ -6,6 +6,7 @@ namespace Bleksak\SqliteParser\Lexer;
 
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
 use Bleksak\SqliteParser\Lexer\Token\AbstractKeywordToken;
+use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\ActionToken;
 use Bleksak\SqliteParser\Lexer\Token\AddToken;
 use Bleksak\SqliteParser\Lexer\Token\AfterToken;
@@ -156,7 +157,6 @@ use Bleksak\SqliteParser\Lexer\Token\TableToken;
 use Bleksak\SqliteParser\Lexer\Token\TempToken;
 use Bleksak\SqliteParser\Lexer\Token\ThenToken;
 use Bleksak\SqliteParser\Lexer\Token\TiesToken;
-use Bleksak\SqliteParser\Lexer\Token\TokenInterface;
 use Bleksak\SqliteParser\Lexer\Token\ToToken;
 use Bleksak\SqliteParser\Lexer\Token\TransactionToken;
 use Bleksak\SqliteParser\Lexer\Token\TriggerToken;
@@ -336,14 +336,14 @@ final class Lexer implements LexerInterface
         private readonly string $sql,
     ) {}
 
-    /** @return iterable<TokenInterface> */
+    /** @return iterable<AbstractToken> */
     #[\Override]
     public function tokens(): iterable
     {
         $sql = $this->sql;
         $len = \strlen($sql);
         $pos = 0;
-        /** @var TokenInterface|null $prev */
+        /** @var AbstractToken|null $prev */
         $prev = null;
 
         while ($pos < $len) {
@@ -509,8 +509,8 @@ final class Lexer implements LexerInterface
 
     private function isContextKeyword(
         #[\SensitiveParameter]
-        TokenInterface $token,
-        ?TokenInterface $prev,
+        AbstractToken $token,
+        ?AbstractToken $prev,
         string $sql,
         int $len,
         int $pos,
@@ -613,7 +613,7 @@ final class Lexer implements LexerInterface
         string $sql,
         int $len,
         int $start,
-    ): TokenInterface {
+    ): AbstractToken {
         $pos = $start;
         $sawDot = false;
         $sawExp = false;
@@ -738,7 +738,7 @@ final class Lexer implements LexerInterface
         string $sql,
         int $len,
         int $start,
-    ): TokenInterface {
+    ): AbstractToken {
         if ($sql[$start] === '?') {
             $pos = $start + 1;
             while ($pos < $len && \ctype_digit($sql[$pos])) {
@@ -804,7 +804,7 @@ final class Lexer implements LexerInterface
         string $sql,
         int $len,
         int $start,
-    ): TokenInterface {
+    ): AbstractToken {
         $q = $sql[$start];
         $pos = $start + 1;
 
@@ -844,7 +844,7 @@ final class Lexer implements LexerInterface
         string $sql,
         int $_len,
         int $start,
-    ): TokenInterface {
+    ): AbstractToken {
         $close = \strpos($sql, ']', $start + 1);
         if ($close === false) {
             throw new ParseError(
@@ -861,7 +861,7 @@ final class Lexer implements LexerInterface
         );
     }
 
-    private function scanBlob(string $sql, int $len, int $start): TokenInterface
+    private function scanBlob(string $sql, int $len, int $start): AbstractToken
     {
         $pos = $start + 2;
         $bodyStart = $pos;
@@ -900,7 +900,7 @@ final class Lexer implements LexerInterface
         string $sql,
         int $len,
         int $start,
-    ): ?TokenInterface {
+    ): ?AbstractToken {
         $c = $sql[$start];
         $next = ($start + 1) < $len ? $sql[$start + 1] : '';
 
