@@ -46,6 +46,10 @@ use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+use function array_map;
+use function array_values;
+use function count;
+
 /**
  * TDD corpus: SQL queries that must parse correctly.
  *

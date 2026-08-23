@@ -43,6 +43,8 @@ use Bleksak\SqliteParser\ParseError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+use function iterator_to_array;
+
 final class LexerTest extends TestCase
 {
     public function testSelectOne(): void

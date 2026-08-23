@@ -302,13 +302,13 @@ final class Lexer implements LexerInterface
         }
 
         $text = \substr($sql, $start, $pos - $start);
-        $class = str_contains($text, '_')
-            ? QnumberToken::class
-            : (
-                $sawHex || !$sawDot && !$sawExp
-                    ? IntegerToken::class
-                    : RealToken::class
-            );
+        if (\str_contains($text, '_')) {
+            $class = QnumberToken::class;
+        } elseif ($sawHex || !$sawDot && !$sawExp) {
+            $class = IntegerToken::class;
+        } else {
+            $class = RealToken::class;
+        }
 
         return new $class($text, $start, $pos);
     }
@@ -366,7 +366,7 @@ final class Lexer implements LexerInterface
             $close = \strpos($sql, ')', $pos);
             if ($close !== false && $close > ($pos + 1)) {
                 $content = \substr($sql, $pos + 1, $close - $pos - 1);
-                if (strpbrk($content, " \t\n\v\f\r") === false) {
+                if (\strpbrk($content, " \t\n\v\f\r") === false) {
                     $pos = $close + 1;
                 }
             }
