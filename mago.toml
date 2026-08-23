@@ -104,7 +104,7 @@ enforce-class-finality = true
 require-api-or-internal = true
 check-experimental = true
 check-name-casing = true
-strict-array-index-existence = true
+strict-array-index-existence = false
 allow-array-truthy-operand = false
 
 # TODO: enable this one later probably

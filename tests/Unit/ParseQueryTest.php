@@ -205,7 +205,7 @@ final class ParseQueryTest extends TestCase
             'SELECT 1, 3.14, .5, 1., 1e5, 1.e5, 2.5e-3, 0x1F, 1_000, 0x1_F, \'it\'\'s\', X\'FF01\', NULL FROM t',
             static function (Statement $s): void {
                 $exprs = array_map(
-                    static fn(SelectItem $i) => $i->expr,
+                    static fn(SelectItem $i): Expr => $i->expr,
                     self::single($s)->items,
                 );
                 self::assertInstanceOf(IntegerLiteral::class, $exprs[0]);
@@ -273,7 +273,7 @@ final class ParseQueryTest extends TestCase
             'SELECT ?, :name, $tcl, #hash, ?7 FROM t',
             static function (Statement $s): void {
                 $exprs = array_map(
-                    static fn(SelectItem $i) => $i->expr,
+                    static fn(SelectItem $i): Expr => $i->expr,
                     self::single($s)->items,
                 );
                 self::assertSame('?', $exprs[0]->prefix);
@@ -288,7 +288,7 @@ final class ParseQueryTest extends TestCase
             'SELECT f(), f(a, b), count(*), sum(DISTINCT x), avg(x ORDER BY y) FROM t',
             static function (Statement $s): void {
                 $exprs = array_map(
-                    static fn(SelectItem $i) => $i->expr,
+                    static fn(SelectItem $i): Expr => $i->expr,
                     self::single($s)->items,
                 );
                 self::assertSame([], self::lit($exprs[0], Call::class)->args);
@@ -637,7 +637,7 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 $names = ['over', 'like', 'match', 'current', 'row'];
                 $exprs = array_map(
-                    static fn(SelectItem $i) => $i->expr,
+                    static fn(SelectItem $i): Expr => $i->expr,
                     self::single($s)->items,
                 );
                 foreach ($names as $i => $expected) {
@@ -1100,13 +1100,13 @@ final class ParseQueryTest extends TestCase
         self::assertSame(
             ['?', ':a', '?', ':b'],
             array_map(
-                static fn(Parameter $p) => $p->prefix . $p->name,
+                static fn(Parameter $p): string => $p->prefix . $p->name,
                 $params,
             ),
         );
         self::assertSame(
             [1, 2, 3, 4],
-            array_map(static fn(Parameter $p) => $p->index, $params),
+            array_map(static fn(Parameter $p): int => $p->index, $params),
         );
     }
 
