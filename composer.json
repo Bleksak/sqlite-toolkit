@@ -6,6 +6,11 @@
             "Bleksak\\SqliteParser\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Bleksak\\SqliteParser\\Tests\\": "tests/Unit"
+        }
+    },
     "authors": [
         {
             "name": "Jiri Velek",
@@ -13,6 +18,7 @@
         }
     ],
     "require-dev": {
-        "carthage-software/mago": "^1.47"
+        "carthage-software/mago": "^1.47",
+        "phpunit/phpunit": "^13.3"
     }
 }

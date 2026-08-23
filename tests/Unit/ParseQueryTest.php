@@ -1,0 +1,975 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bleksak\SqliteParser\Tests;
+
+use Bleksak\SqliteParser\Ast\BetweenExpr;
+use Bleksak\SqliteParser\Ast\BinaryExpr;
+use Bleksak\SqliteParser\Ast\BlobLiteral;
+use Bleksak\SqliteParser\Ast\Call;
+use Bleksak\SqliteParser\Ast\Case as CaseExpr;
+use Bleksak\SqliteParser\Ast\Cast;
+use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\CompoundSelect;
+use Bleksak\SqliteParser\Ast\Cte;
+use Bleksak\SqliteParser\Ast\CurrentTime;
+use Bleksak\SqliteParser\Ast\DotPath;
+use Bleksak\SqliteParser\Ast\Exists;
+use Bleksak\SqliteParser\Ast\Expr;
+use Bleksak\SqliteParser\Ast\Explain;
+use Bleksak\SqliteParser\Ast\FloatLiteral;
+use Bleksak\SqliteParser\Ast\Frame;
+use Bleksak\SqliteParser\Ast\FromTerm;
+use Bleksak\SqliteParser\Ast\InExpr;
+use Bleksak\SqliteParser\Ast\InList;
+use Bleksak\SqliteParser\Ast\InSelect;
+use Bleksak\SqliteParser\Ast\InTable;
+use Bleksak\SqliteParser\Ast\IntegerLiteral;
+use Bleksak\SqliteParser\Ast\IsExpr;
+use Bleksak\SqliteParser\Ast\Join;
+use Bleksak\SqliteParser\Ast\LikeExpr;
+use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteParser\Ast\NullLiteral;
+use Bleksak\SqliteParser\Ast\Parameter;
+use Bleksak\SqliteParser\Ast\Select;
+use Bleksak\SqliteParser\Ast\SelectItem;
+use Bleksak\SqliteParser\Ast\SingleSelect;
+use Bleksak\SqliteParser\Ast\SortItem;
+use Bleksak\SqliteParser\Ast\Star;
+use Bleksak\SqliteParser\Ast\Statement;
+use Bleksak\SqliteParser\Ast\StringLiteral;
+use Bleksak\SqliteParser\Ast\Subquery;
+use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\Values;
+use Bleksak\SqliteParser\Ast\Vector;
+use Bleksak\SqliteParser\Ast\When;
+use Bleksak\SqliteParser\ParseError;
+use Bleksak\SqliteParser\Parser;
+use Closure;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * TDD corpus: SQL queries that must parse correctly.
+ *
+ * Each case asserts the top-level statement shape and, where it pins a
+ * semantic decision (precedence, join type, literal decoding, keyword
+ * fallback), the exact AST the spec requires.
+ */
+final class ParseQueryTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{0: string, 1: Closure(Statement): void}>
+     */
+    public static function validQueries(): iterable
+    {
+        yield 'bare select' => [
+            'SELECT 1;',
+            static function (Statement $s): void {
+                $one = self::single($s);
+                self::assertSame('none', $one->distinct);
+                self::assertNull($one->from);
+                self::assertSame('1', self::lit($one->items[0]->expr, IntegerLiteral::class)->value);
+            },
+        ];
+        yield 'no trailing semicolon' => [
+            'SELECT 1',
+            static function (Statement $s): void {
+                self::assertSelect($s);
+            },
+        ];
+        yield 'columns from table' => [
+            'SELECT a, b FROM t',
+            static function (Statement $s): void {
+                $one = self::single($s);
+                self::assertCount(2, $one->items);
+                self::assertCount(1, $one->from);
+                self::assertSame('t', $one->from[0]->source->name->text);
+            },
+        ];
+        yield 'star' => [
+            'SELECT * FROM t',
+            static function (Statement $s): void {
+                $item = self::single($s)->items[0];
+                self::assertInstanceOf(Star::class, $item->expr);
+                self::assertNull($item->starTable);
+            },
+        ];
+        yield 'qualified star' => [
+            'SELECT t.* FROM t',
+            static function (Statement $s): void {
+                $item = self::single($s)->items[0];
+                self::assertSame('t', $item->starTable->text);
+            },
+        ];
+        yield 'aliases' => [
+            "SELECT 1 AS x, 2 y, 3 AS 'z' FROM t",
+            static function (Statement $s): void {
+                $items = self::single($s)->items;
+                self::assertSame('x', $items[0]->alias->text);
+                self::assertSame('y', $items[1]->alias->text);
+                self::assertSame('z', $items[2]->alias->text);
+                self::assertTrue($items[2]->alias->quoted);
+            },
+        ];
+        yield 'distinct and all' => [
+            'SELECT DISTINCT a, b FROM t',
+            static function (Statement $s): void {
+                self::assertSame('distinct', self::single($s)->distinct);
+            },
+        ];
+        yield 'select all' => [
+            'SELECT ALL a FROM t',
+            static function (Statement $s): void {
+                self::assertSame('all', self::single($s)->distinct);
+            },
+        ];
+        yield 'group by and having' => [
+            'SELECT a, count(*) FROM t GROUP BY a HAVING count(*) > 1',
+            static function (Statement $s): void {
+                $one = self::single($s);
+                self::assertCount(1, $one->groupBy);
+                self::assertInstanceOf(BinaryExpr::class, $one->having);
+            },
+        ];
+        yield 'order by with nulls' => [
+            'SELECT a FROM t ORDER BY a DESC, b NULLS LAST, 1',
+            static function (Statement $s): void {
+                $order = self::single($s)->orderBy;
+                self::assertCount(3, $order);
+                self::assertSame('desc', $order[0]->order);
+                self::assertSame('last', $order[0]->nulls);
+                self::assertNull($order[1]->order);
+                self::assertSame('1', self::lit($order[2]->expr, IntegerLiteral::class)->value);
+            },
+        ];
+        yield 'limit' => [
+            'SELECT a FROM t LIMIT 5',
+            static function (Statement $s): void {
+                self::assertSame('5', self::lit(self::single($s)->limit->count, IntegerLiteral::class)->value);
+                self::assertNull(self::single($s)->limit->offset);
+            },
+        ];
+        yield 'limit offset' => [
+            'SELECT a FROM t LIMIT 5 OFFSET 3',
+            static function (Statement $s): void {
+                self::assertSame('3', self::lit(self::single($s)->limit->offset, IntegerLiteral::class)->value);
+            },
+        ];
+        yield 'limit comma form' => [
+            'SELECT a FROM t LIMIT 5, 3',
+            static function (Statement $s): void {
+                $limit = self::single($s)->limit;
+                self::assertSame('5', self::lit($limit->count, IntegerLiteral::class)->value);
+                self::assertSame('3', self::lit($limit->offset, IntegerLiteral::class)->value);
+            },
+        ];
+        yield 'limit with parameter' => [
+            'SELECT a FROM t LIMIT ?1',
+            static function (Statement $s): void {
+                self::assertInstanceOf(Parameter::class, self::single($s)->limit->count);
+            },
+        ];
+        yield 'literals' => [
+            'SELECT 1, 3.14, .5, 1., 1e5, 1.e5, 2.5e-3, 0x1F, 1_000, 0x1_F, \'it\'\'s\', X\'FF01\', NULL FROM t',
+            static function (Statement $s): void {
+                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                self::assertInstanceOf(IntegerLiteral::class, $exprs[0]);
+                self::assertSame('1', $exprs[0]->value);
+                self::assertSame('3.14', self::lit($exprs[1], FloatLiteral::class)->value);
+                self::assertSame('.5', self::lit($exprs[2], FloatLiteral::class)->value);
+                self::assertSame('1.', self::lit($exprs[3], FloatLiteral::class)->value);
+                self::assertSame('1e5', self::lit($exprs[4], FloatLiteral::class)->value);
+                self::assertSame('1.e5', self::lit($exprs[5], FloatLiteral::class)->value);
+                self::assertSame('2.5e-3', self::lit($exprs[6], FloatLiteral::class)->value);
+                self::assertSame('31', self::lit($exprs[7], IntegerLiteral::class)->value);
+                self::assertSame('1000', self::lit($exprs[8], IntegerLiteral::class)->value);
+                self::assertSame('31', self::lit($exprs[9], IntegerLiteral::class)->value);
+                self::assertSame("it's", self::lit($exprs[10], StringLiteral::class)->value);
+                self::assertSame('FF01', self::lit($exprs[11], BlobLiteral::class)->hex);
+                self::assertInstanceOf(NullLiteral::class, $exprs[12]);
+            },
+        ];
+        yield 'hex literal is decimal text' => [
+            'SELECT 0X1F FROM t',
+            static function (Statement $s): void {
+                self::assertSame('31', self::lit(self::single($s)->items[0]->expr, IntegerLiteral::class)->value);
+            },
+        ];
+        yield 'parameters' => [
+            'SELECT ?, :name, $tcl, #hash, ?7 FROM t',
+            static function (Statement $s): void {
+                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                self::assertSame('?', $exprs[0]->prefix);
+                self::assertSame(':', $exprs[1]->prefix);
+                self::assertSame('name', $exprs[1]->name);
+                self::assertSame('$', $exprs[2]->prefix);
+                self::assertSame('#', $exprs[3]->prefix);
+                self::assertSame('7', $exprs[4]->name);
+            },
+        ];
+        yield 'function calls' => [
+            'SELECT f(), f(a, b), count(*), sum(DISTINCT x), avg(x ORDER BY y) FROM t',
+            static function (Statement $s): void {
+                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                self::assertSame([], self::lit($exprs[0], Call::class)->args);
+                self::assertCount(2, self::lit($exprs[1], Call::class)->args);
+                self::assertTrue(self::lit($exprs[2], Call::class)->star);
+                self::assertSame('distinct', self::lit($exprs[3], Call::class)->distinct);
+                self::assertCount(1, self::lit($exprs[4], Call::class)->orderBy);
+            },
+        ];
+        yield 'filter and over' => [
+            'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t',
+            static function (Statement $s): void {
+                $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+                self::assertInstanceOf(BinaryExpr::class, $call->filter);
+                self::assertSame('w', $call->window->name->text);
+            },
+        ];
+        yield 'window spec' => [
+            'SELECT sum(x) OVER (PARTITION BY y ORDER BY z ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t',
+            static function (Statement $s): void {
+                $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+                $spec = $call->window->spec;
+                self::assertCount(1, $spec->partitionBy);
+                self::assertCount(1, $spec->orderBy);
+                self::assertSame('rows', $spec->frame->kind);
+                self::assertSame('expr preceding', $spec->frame->start->kind);
+                self::assertNotNull($spec->frame->end);
+                self::assertSame('current row', $spec->frame->end->kind);
+            },
+        ];
+        yield 'window spec range single bound' => [
+            'SELECT sum(x) OVER (RANGE UNBOUNDED PRECEDING) FROM t',
+            static function (Statement $s): void {
+                $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+                $frame = $call->window->spec->frame;
+                self::assertSame('range', $frame->kind);
+                self::assertSame('unbounded preceding', $frame->start->kind);
+                self::assertNull($frame->end);
+            },
+        ];
+        yield 'window groups and exclude' => [
+            'SELECT sum(x) OVER (GROUPS BETWEEN CURRENT ROW AND 1 FOLLOWING EXCLUDE TIES) FROM t',
+            static function (Statement $s): void {
+                $frame = self::frameOf($s);
+                self::assertSame('groups', $frame->kind);
+                self::assertSame('current row', $frame->start->kind);
+                self::assertSame('expr following', $frame->end->kind);
+                self::assertSame('ties', $frame->exclude);
+            },
+        ];
+        yield 'window clause' => [
+            'SELECT sum(a) OVER w FROM t WINDOW w AS (PARTITION BY b)',
+            static function (Statement $s): void {
+                $one = self::single($s);
+                self::assertCount(1, $one->window);
+                self::assertSame('w', $one->window[0]->name->text);
+            },
+        ];
+        yield 'window clause base window' => [
+            'SELECT 1 FROM t WINDOW w1 AS (ORDER BY a), w2 AS (w1 PARTITION BY b)',
+            static function (Statement $s): void {
+                $one = self::single($s);
+                self::assertCount(2, $one->window);
+                self::assertSame('w1', $one->window[1]->spec->base->text);
+            },
+        ];
+        yield 'case simple' => [
+            'SELECT CASE WHEN a THEN 1 ELSE 2 END FROM t',
+            static function (Statement $s): void {
+                $case = self::assertInstanceOf(CaseExpr::class, self::single($s)->items[0]->expr);
+                self::assertNull($case->operand);
+                self::assertCount(1, $case->whens);
+                self::assertInstanceOf(When::class, $case->whens[0]);
+                self::assertNotNull($case->elseExpr);
+            },
+        ];
+        yield 'case with operand' => [
+            'SELECT CASE b WHEN 1 THEN \'x\' WHEN 2 THEN \'y\' END FROM t',
+            static function (Statement $s): void {
+                $case = self::assertInstanceOf(CaseExpr::class, self::single($s)->items[0]->expr);
+                self::assertInstanceOf(DotPath::class, $case->operand);
+                self::assertCount(2, $case->whens);
+                self::assertNull($case->elseExpr);
+            },
+        ];
+        yield 'scalar subquery' => [
+            'SELECT (SELECT max(a) FROM b) FROM c',
+            static function (Statement $s): void {
+                self::assertInstanceOf(Subquery::class, self::single($s)->items[0]->expr);
+            },
+        ];
+        yield 'exists' => [
+            'SELECT EXISTS (SELECT 1 FROM x) FROM t',
+            static function (Statement $s): void {
+                self::assertInstanceOf(Exists::class, self::single($s)->items[0]->expr);
+            },
+        ];
+        yield 'cast' => [
+            'SELECT CAST(a AS VARCHAR(255)) FROM t',
+            static function (Statement $s): void {
+                $cast = self::assertInstanceOf(Cast::class, self::single($s)->items[0]->expr);
+                self::assertSame('VARCHAR(255)', $cast->type->raw);
+                self::assertSame(255, $cast->type->precision);
+            },
+        ];
+        yield 'join inner' => [
+            'SELECT * FROM a JOIN b ON a.x = b.x',
+            static function (Statement $s): void {
+                $from = self::single($s)->from;
+                self::assertCount(2, $from);
+                self::assertNull($from[0]->join);
+                self::assertInstanceOf(Join::class, $from[1]->join);
+                self::assertSame('inner', $from[1]->join->type);
+                self::assertInstanceOf(BinaryExpr::class, $from[1]->join->on);
+            },
+        ];
+        yield 'join cross' => [
+            'SELECT * FROM a CROSS JOIN b',
+            static function (Statement $s): void {
+                self::assertSame('cross', self::joinType($s));
+            },
+        ];
+        yield 'join natural' => [
+            'SELECT * FROM a NATURAL JOIN b',
+            static function (Statement $s): void {
+                self::assertSame('natural', self::joinType($s));
+            },
+        ];
+        yield 'join left outer using' => [
+            'SELECT * FROM a LEFT OUTER JOIN b USING (x, y)',
+            static function (Statement $s): void {
+                $join = self::lastJoin($s);
+                self::assertSame('left', $join->type);
+                self::assertCount(2, $join->using);
+            },
+        ];
+        yield 'join right and full' => [
+            'SELECT * FROM a RIGHT JOIN b ON a.x = b.x',
+            static function (Statement $s): void {
+                self::assertSame('right', self::joinType($s));
+            },
+        ];
+        yield 'join full outer' => [
+            'SELECT * FROM a FULL OUTER JOIN b ON a.x = b.x',
+            static function (Statement $s): void {
+                self::assertSame('full', self::joinType($s));
+            },
+        ];
+        yield 'comma join' => [
+            'SELECT * FROM a, b',
+            static function (Statement $s): void {
+                self::assertSame('comma', self::joinType($s));
+            },
+        ];
+        yield 'nested join parens' => [
+            'SELECT * FROM (a JOIN b ON a.x = b.x) AS j JOIN c ON j.y = c.y',
+            static function (Statement $s): void {
+                $from = self::single($s)->from;
+                $paren = $from[0]->source;
+                self::assertCount(2, $paren->parenTerms);
+                self::assertSame('j', $from[0]->alias->text);
+                self::assertSame('inner', $from[1]->join->type);
+            },
+        ];
+        yield 'database qualified table' => [
+            'SELECT * FROM main.t AS x INDEXED BY i',
+            static function (Statement $s): void {
+                $term = self::single($s)->from[0];
+                self::assertSame('main', $term->source->db->text);
+                self::assertSame('x', $term->alias->text);
+                self::assertSame('i', $term->indexHint->name->text);
+                self::assertFalse($term->indexHint->notIndexed);
+            },
+        ];
+        yield 'not indexed' => [
+            'SELECT * FROM t NOT INDEXED',
+            static function (Statement $s): void {
+                self::assertTrue(self::single($s)->from[0]->indexHint->notIndexed);
+            },
+        ];
+        yield 'table valued function' => [
+            'SELECT * FROM generate_series(1, 10) AS g',
+            static function (Statement $s): void {
+                $source = self::single($s)->from[0]->source;
+                self::assertCount(2, $source->funcArgs);
+                self::assertSame('g', self::single($s)->from[0]->alias->text);
+            },
+        ];
+        yield 'subquery in from' => [
+            'SELECT * FROM (SELECT 1 AS x) AS s',
+            static function (Statement $s): void {
+                self::assertNotNull(self::single($s)->from[0]->source->select);
+            },
+        ];
+        yield 'cte simple' => [
+            'WITH a AS (SELECT 1 AS x) SELECT * FROM a',
+            static function (Statement $s): void {
+                $select = self::assertSelect($s);
+                self::assertCount(1, $select->ctes);
+                self::assertSame('a', $select->ctes[0]->name->text);
+                self::assertSame('any', $select->ctes[0]->materialized);
+            },
+        ];
+        yield 'cte columns and materialized' => [
+            'WITH x("a") AS MATERIALIZED (SELECT 1) SELECT * FROM x',
+            static function (Statement $s): void {
+                $cte = self::assertSelect($s)->ctes[0];
+                self::assertSame('a', $cte->columns[0]->text);
+                self::assertSame('yes', $cte->materialized);
+            },
+        ];
+        yield 'cte not materialized' => [
+            'WITH a AS NOT MATERIALIZED (SELECT 1) SELECT * FROM a',
+            static function (Statement $s): void {
+                self::assertSame('no', self::assertSelect($s)->ctes[0]->materialized);
+            },
+        ];
+        yield 'recursive cte' => [
+            'WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT * FROM r',
+            static function (Statement $s): void {
+                $select = self::assertSelect($s);
+                self::assertTrue($select->recursive);
+                self::assertSame('n', $select->ctes[0]->columns[0]->text);
+                self::assertInstanceOf(CompoundSelect::class, $select->ctes[0]->select->body);
+            },
+        ];
+        yield 'compound union' => [
+            'SELECT 1 UNION SELECT 2',
+            static function (Statement $s): void {
+                $body = self::assertInstanceOf(CompoundSelect::class, self::assertSelect($s)->body);
+                self::assertCount(1, $body->terms);
+                self::assertSame('union', $body->terms[0]->op);
+            },
+        ];
+        yield 'compound union all' => [
+            'SELECT 1 UNION ALL SELECT 2',
+            static function (Statement $s): void {
+                self::assertSame('union all', self::compoundOp($s));
+            },
+        ];
+        yield 'compound except and intersect' => [
+            'SELECT 1 EXCEPT SELECT 2',
+            static function (Statement $s): void {
+                self::assertSame('except', self::compoundOp($s));
+            },
+        ];
+        yield 'compound intersect' => [
+            'SELECT 1 INTERSECT SELECT 2',
+            static function (Statement $s): void {
+                self::assertSame('intersect', self::compoundOp($s));
+            },
+        ];
+        yield 'compound chain left to right' => [
+            'SELECT 1 UNION SELECT 2 EXCEPT SELECT 3',
+            static function (Statement $s): void {
+                $body = self::assertInstanceOf(CompoundSelect::class, self::assertSelect($s)->body);
+                self::assertCount(2, $body->terms);
+                self::assertSame('union', $body->terms[0]->op);
+                self::assertSame('except', $body->terms[1]->op);
+            },
+        ];
+        yield 'values as compound term' => [
+            'VALUES (1) UNION SELECT 2',
+            static function (Statement $s): void {
+                $body = self::assertInstanceOf(CompoundSelect::class, self::assertSelect($s)->body);
+                self::assertInstanceOf(Values::class, $body->first);
+            },
+        ];
+        yield 'values rows' => [
+            'VALUES (1, 2), (3, 4)',
+            static function (Statement $s): void {
+                $body = self::assertInstanceOf(Values::class, self::assertSelect($s)->body);
+                self::assertCount(2, $body->rows);
+                self::assertCount(2, $body->rows[1]);
+            },
+        ];
+        yield 'explain select' => [
+            'EXPLAIN SELECT 1',
+            static function (Statement $s): void {
+                $explain = self::assertInstanceOf(Explain::class, $s);
+                self::assertFalse($explain->queryPlan);
+                self::assertSelect($explain->statement);
+            },
+        ];
+        yield 'explain query plan' => [
+            'EXPLAIN QUERY PLAN SELECT 1',
+            static function (Statement $s): void {
+                self::assertTrue(self::assertInstanceOf(Explain::class, $s)->queryPlan);
+            },
+        ];
+        yield 'keywords as column names' => [
+            'SELECT over, like, match, current, row FROM t',
+            static function (Statement $s): void {
+                $names = ['over', 'like', 'match', 'current', 'row'];
+                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                foreach ($names as $i => $expected) {
+                    self::assertSame($expected, self::lit($exprs[$i], DotPath::class)->parts[0]->text, "column $expected");
+                }
+            },
+        ];
+        yield 'join keyword as table name' => [
+            'SELECT * FROM left AS l',
+            static function (Statement $s): void {
+                self::assertSame('left', self::single($s)->from[0]->source->name->text);
+            },
+        ];
+        yield 'keyword as alias' => [
+            'SELECT 1 AS row FROM t',
+            static function (Statement $s): void {
+                self::assertSame('row', self::single($s)->items[0]->alias->text);
+            },
+        ];
+        yield 'current date is a value' => [
+            'SELECT current_date FROM t',
+            static function (Statement $s): void {
+                $expr = self::single($s)->items[0]->expr;
+                self::assertSame('date', self::assertInstanceOf(CurrentTime::class, $expr)->kind);
+            },
+        ];
+        yield 'quoted identifier forms' => [
+            'SELECT "a b", `c` d FROM [tab] AS \'q\'',
+            static function (Statement $s): void {
+                $items = self::single($s)->items;
+                self::assertSame('a b', $items[0]->expr->parts[0]->text);
+                self::assertTrue($items[0]->expr->parts[0]->quoted);
+                self::assertSame('d', $items[1]->alias->text);
+                $term = self::single($s)->from[0];
+                self::assertSame('tab', $term->source->name->text);
+                self::assertSame('q', $term->alias->text);
+            },
+        ];
+        yield 'dot path db table column' => [
+            'SELECT main.t.a FROM t',
+            static function (Statement $s): void {
+                $path = self::assertInstanceOf(DotPath::class, self::single($s)->items[0]->expr);
+                self::assertCount(3, $path->parts);
+            },
+        ];
+        yield 'vector in select' => [
+            'SELECT (a, b) FROM t',
+            static function (Statement $s): void {
+                self::assertCount(2, self::assertInstanceOf(Vector::class, self::single($s)->items[0]->expr)->items);
+            },
+        ];
+        yield 'comments and bom' => [
+            "\u{FEFF}/* block */ SELECT 1 -- trailing\nFROM t",
+            static function (Statement $s): void {
+                self::assertSelect($s);
+            },
+        ];
+    }
+
+    #[DataProvider('validQueries')]
+    public function testQueriesParse(string $sql, Closure $check): void
+    {
+        $parser = new Parser();
+        $check($parser->parseStatement($sql));
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: Closure(Expr): void}>
+     */
+    public static function expressions(): iterable
+    {
+        yield 'precedence: a + b * c' => [
+            'a + b * c',
+            static function (Expr $e): void {
+                self::assertSame('+', self::bin($e)->op);
+                self::assertSame('*', self::bin($e->right)->op);
+            },
+        ];
+        yield 'precedence: a - b - c left assoc' => [
+            'a - b - c',
+            static function (Expr $e): void {
+                self::assertSame('-', self::bin($e)->op);
+                self::assertSame('-', self::bin($e->left)->op);
+            },
+        ];
+        yield 'precedence: not looser than and' => [
+            'NOT a AND b',
+            static function (Expr $e): void {
+                self::assertSame('and', self::bin($e)->op);
+                self::assertSame('not', self::un($e->left)->op);
+            },
+        ];
+        yield 'precedence: not 1 = 2' => [
+            'NOT 1 = 2',
+            static function (Expr $e): void {
+                self::assertSame('not', self::un($e)->op);
+                self::assertSame('=', self::bin($e->operand)->op);
+            },
+        ];
+        yield 'precedence: or below and' => [
+            'a AND b OR c',
+            static function (Expr $e): void {
+                self::assertSame('or', self::bin($e)->op);
+                self::assertSame('and', self::bin($e->left)->op);
+            },
+        ];
+        yield 'precedence: equality looser than comparison' => [
+            'a < b AND c = d',
+            static function (Expr $e): void {
+                self::assertSame('and', self::bin($e)->op);
+                self::assertSame('<', self::bin($e->left)->op);
+                self::assertSame('=', self::bin($e->right)->op);
+            },
+        ];
+        yield 'precedence: unary minus tighter than concat' => [
+            '-1 || 2',
+            static function (Expr $e): void {
+                self::assertSame('||', self::bin($e)->op);
+                self::assertSame('-', self::un($e->left)->op);
+            },
+        ];
+        yield 'precedence: unary minus tighter than times' => [
+            '-a * b',
+            static function (Expr $e): void {
+                self::assertSame('*', self::bin($e)->op);
+                self::assertSame('-', self::un($e->left)->op);
+            },
+        ];
+        yield 'precedence: bitwise below plus' => [
+            'a & b | c << d',
+            static function (Expr $e): void {
+                self::assertSame('|', self::bin($e)->op);
+                self::assertSame('&', self::bin($e->left)->op);
+                self::assertSame('<<', self::bin($e->right)->op);
+            },
+        ];
+        yield 'precedence: concat tighter than arrows' => [
+            'a -> b || c ->> d',
+            static function (Expr $e): void {
+                self::assertSame('->>', self::bin($e)->op);
+                self::assertSame('||', self::bin($e->left)->op);
+                self::assertSame('->', self::bin($e->left->left)->op);
+            },
+        ];
+        yield 'precedence: collate tighter than equality' => [
+            "'a' = 'b' COLLATE NOCASE",
+            static function (Expr $e): void {
+                self::assertSame('=', self::bin($e)->op);
+                self::assertSame('NOCASE', self::collate($e->right)->collation->text);
+            },
+        ];
+        yield 'equality spellings' => [
+            'a == b',
+            static function (Expr $e): void {
+                self::assertSame('=', self::bin($e)->op);
+            },
+        ];
+        yield 'not-equality spellings' => [
+            'a <> b',
+            static function (Expr $e): void {
+                self::assertSame('!=', self::bin($e)->op);
+            },
+        ];
+        yield 'like with escape' => [
+            'a LIKE b ESCAPE c',
+            static function (Expr $e): void {
+                $like = self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame('like', $like->op);
+                self::assertFalse($like->not);
+                self::assertInstanceOf(DotPath::class, $like->escape);
+            },
+        ];
+        yield 'not like' => [
+            'a NOT LIKE b',
+            static function (Expr $e): void {
+                $like = self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame('like', $like->op);
+                self::assertTrue($like->not);
+            },
+        ];
+        yield 'glob regexp match' => [
+            'a GLOB b',
+            static function (Expr $e): void {
+                self::assertSame('glob', self::assertInstanceOf(LikeExpr::class, $e)->op);
+            },
+        ];
+        yield 'regexp' => [
+            'a REGEXP b',
+            static function (Expr $e): void {
+                self::assertSame('regexp', self::assertInstanceOf(LikeExpr::class, $e)->op);
+            },
+        ];
+        yield 'match' => [
+            'a MATCH b',
+            static function (Expr $e): void {
+                self::assertSame('match', self::assertInstanceOf(LikeExpr::class, $e)->op);
+            },
+        ];
+        yield 'is null' => [
+            'a IS NULL',
+            static function (Expr $e): void {
+                $is = self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('isnull', $is->mode);
+            },
+        ];
+        yield 'is not null' => [
+            'a IS NOT NULL',
+            static function (Expr $e): void {
+                self::assertSame('isnot', self::assertInstanceOf(IsExpr::class, $e)->mode);
+            },
+        ];
+        yield 'is and is not' => [
+            'a IS b',
+            static function (Expr $e): void {
+                self::assertSame('is', self::assertInstanceOf(IsExpr::class, $e)->mode);
+            },
+        ];
+        yield 'is not' => [
+            'a IS NOT b',
+            static function (Expr $e): void {
+                self::assertSame('isnot', self::assertInstanceOf(IsExpr::class, $e)->mode);
+            },
+        ];
+        yield 'is distinct from' => [
+            'a IS DISTINCT FROM b',
+            static function (Expr $e): void {
+                self::assertSame('isnot', self::assertInstanceOf(IsExpr::class, $e)->mode);
+            },
+        ];
+        yield 'is not distinct from' => [
+            'a IS NOT DISTINCT FROM b',
+            static function (Expr $e): void {
+                self::assertSame('is', self::assertInstanceOf(IsExpr::class, $e)->mode);
+            },
+        ];
+        yield 'isnull and notnull postfix' => [
+            'a ISNULL',
+            static function (Expr $e): void {
+                self::assertSame('isnull', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertNull(self::assertInstanceOf(IsExpr::class, $e)->right);
+            },
+        ];
+        yield 'notnull postfix' => [
+            'a NOTNULL',
+            static function (Expr $e): void {
+                self::assertSame('notnull', self::assertInstanceOf(IsExpr::class, $e)->mode);
+            },
+        ];
+        yield 'not null postfix' => [
+            'a NOT NULL',
+            static function (Expr $e): void {
+                self::assertSame('notnull', self::assertInstanceOf(IsExpr::class, $e)->mode);
+            },
+        ];
+        yield 'between' => [
+            'a BETWEEN 1 AND 2',
+            static function (Expr $e): void {
+                $between = self::assertInstanceOf(BetweenExpr::class, $e);
+                self::assertFalse($between->not);
+                self::assertSame('2', self::lit($between->high, IntegerLiteral::class)->value);
+            },
+        ];
+        yield 'not between binds before or' => [
+            'a NOT BETWEEN 1 AND 2 OR b',
+            static function (Expr $e): void {
+                self::assertSame('or', self::bin($e)->op);
+                self::assertInstanceOf(BetweenExpr::class, $e->left);
+            },
+        ];
+        yield 'in list' => [
+            'a IN (1, 2, 3)',
+            static function (Expr $e): void {
+                $in = self::assertInstanceOf(InExpr::class, $e);
+                self::assertFalse($in->not);
+                self::assertCount(3, self::assertInstanceOf(InList::class, $in->rhs)->items);
+            },
+        ];
+        yield 'not in empty list' => [
+            'a NOT IN ()',
+            static function (Expr $e): void {
+                $in = self::assertInstanceOf(InExpr::class, $e);
+                self::assertTrue($in->not);
+                self::assertSame([], self::assertInstanceOf(InList::class, $in->rhs)->items);
+            },
+        ];
+        yield 'in select' => [
+            'a IN (SELECT b FROM c)',
+            static function (Expr $e): void {
+                self::assertInstanceOf(InSelect::class, self::assertInstanceOf(InExpr::class, $e)->rhs);
+            },
+        ];
+        yield 'in table' => [
+            'a IN t2',
+            static function (Expr $e): void {
+                $rhs = self::assertInstanceOf(InTable::class, self::assertInstanceOf(InExpr::class, $e)->rhs);
+                self::assertSame('t2', $rhs->name->text);
+            },
+        ];
+        yield 'in table function' => [
+            'a IN generate_series(1, 3)',
+            static function (Expr $e): void {
+                $rhs = self::assertInstanceOf(InTable::class, self::assertInstanceOf(InExpr::class, $e)->rhs);
+                self::assertCount(2, $rhs->funcArgs);
+            },
+        ];
+        yield 'row value in' => [
+            '(a, b) IN ((1, 2), (3, 4))',
+            static function (Expr $e): void {
+                $in = self::assertInstanceOf(InExpr::class, $e);
+                self::assertInstanceOf(Vector::class, $in->expr);
+                self::assertCount(2, self::assertInstanceOf(InList::class, $in->rhs)->items);
+            },
+        ];
+        yield 'unary plus and bitnot' => [
+            '+a',
+            static function (Expr $e): void {
+                self::assertSame('+', self::un($e)->op);
+            },
+        ];
+        yield 'bitnot' => [
+            '~a',
+            static function (Expr $e): void {
+                self::assertSame('~', self::un($e)->op);
+            },
+        ];
+        yield 'arrow operators' => [
+            'a -> b',
+            static function (Expr $e): void {
+                self::assertSame('->', self::bin($e)->op);
+            },
+        ];
+        yield 'parenthesized expression is grouping not vector' => [
+            '(a)',
+            static function (Expr $e): void {
+                self::assertInstanceOf(DotPath::class, $e);
+            },
+        ];
+    }
+
+    #[DataProvider('expressions')]
+    public function testExpressions(string $expr, Closure $check): void
+    {
+        $parser = new Parser();
+        $stmt = $parser->parseStatement("SELECT $expr FROM t");
+        $check(self::single($stmt)->items[0]->expr);
+    }
+
+    public function testScript(): void
+    {
+        $parser = new Parser();
+        $statements = $parser->parseScript('SELECT 1; SELECT 2;; -- comment\n; SELECT 3');
+        self::assertCount(3, $statements);
+        foreach ($statements as $i => $statement) {
+            self::assertSelect($statement);
+            self::assertSame((string) ($i + 1), self::lit(self::single($statement)->items[0]->expr, IntegerLiteral::class)->value);
+        }
+    }
+
+    public function testEmptyScript(): void
+    {
+        $parser = new Parser();
+        self::assertSame([], $parser->parseScript(';;; -- only a comment'));
+    }
+
+    public function testGetParametersFirstAppearanceOrder(): void
+    {
+        $parser = new Parser();
+        $parser->parseStatement('SELECT ?, :a, ?, :a, :b FROM t');
+        $params = $parser->getParameters();
+        self::assertSame(['?', ':a', '?', ':b'], array_map(static fn (Parameter $p) => $p->prefix . $p->name, $params));
+        self::assertSame([1, 2, 3, 4], array_map(static fn (Parameter $p) => $p->index, $params));
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function invalidQueries(): iterable
+    {
+        yield 'incomplete select' => ['SELECT'];
+        yield 'bare cast keyword is not a column' => ['SELECT cast FROM t'];
+        yield 'double number' => ['SELECT 1.2.3 FROM t'];
+        yield 'unterminated string' => ["SELECT 'abc FROM t"];
+        yield 'dangling exponent' => ['SELECT 1.5e FROM t'];
+        yield 'separator in exponent' => ['SELECT 1_0e_5 FROM t'];
+        yield 'number followed by ident' => ['SELECT 1x FROM t'];
+        yield 'natural join with on clause' => ['SELECT * FROM a NATURAL JOIN b ON 1'];
+        yield 'group by without expression' => ['SELECT a FROM t GROUP BY'];
+    }
+
+    #[DataProvider('invalidQueries')]
+    public function testInvalidQueries(string $sql): void
+    {
+        $this->expectException(ParseError::class);
+        (new Parser())->parseStatement($sql);
+    }
+
+    private static function assertSelect(Statement $s): Select
+    {
+        self::assertInstanceOf(Select::class, $s);
+
+        return $s;
+    }
+
+    private static function single(Statement $s): SingleSelect
+    {
+        self::assertInstanceOf(Select::class, $s);
+        self::assertInstanceOf(SingleSelect::class, $s->body);
+
+        return $s->body;
+    }
+
+    /**
+     * @template T of Expr
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private static function lit(Expr $e, string $class): Expr
+    {
+        self::assertInstanceOf($class, $e);
+
+        return $e;
+    }
+
+    private static function bin(Expr $e): BinaryExpr
+    {
+        return self::assertInstanceOf(BinaryExpr::class, $e);
+    }
+
+    private static function un(Expr $e): UnaryExpr
+    {
+        return self::assertInstanceOf(UnaryExpr::class, $e);
+    }
+
+    private static function collate(Expr $e): CollateExpr
+    {
+        return self::assertInstanceOf(CollateExpr::class, $e);
+    }
+
+    private static function lastJoin(Statement $s): Join
+    {
+        $terms = array_values(self::single($s)->from);
+
+        return self::assertInstanceOf(Join::class, $terms[count($terms) - 1]->join);
+    }
+
+    private static function joinType(Statement $s): string
+    {
+        return self::lastJoin($s)->type;
+    }
+
+    private static function compoundOp(Statement $s): string
+    {
+        $body = self::assertSelect($s)->body;
+        self::assertInstanceOf(CompoundSelect::class, $body);
+
+        return $body->terms[0]->op;
+    }
+
+    private static function frameOf(Statement $s): Frame
+    {
+        $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+        $window = self::assertNotNull($call->window);
+        $spec = self::assertNotNull($window->spec);
+
+        return self::assertNotNull($spec->frame);
+    }
+}
