@@ -645,15 +645,6 @@ final class Lexer implements LexerInterface
                     $text,
                 );
             }
-        } elseif ($sql[$pos] === '.') {
-            $sawDot = true;
-            $pos++;
-            while (
-                $pos < $len
-                && (\ctype_digit($sql[$pos]) || $sql[$pos] === '_')
-            ) {
-                $pos++;
-            }
         } else {
             while (
                 $pos < $len
