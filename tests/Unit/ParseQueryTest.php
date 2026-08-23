@@ -12,15 +12,13 @@ use Bleksak\SqliteParser\Ast\Case as CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
-use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Exists;
-use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\Explain;
+use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\Frame;
-use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 use Bleksak\SqliteParser\Ast\InSelect;
@@ -29,13 +27,11 @@ use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\IsExpr;
 use Bleksak\SqliteParser\Ast\Join;
 use Bleksak\SqliteParser\Ast\LikeExpr;
-use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\Statement;
 use Bleksak\SqliteParser\Ast\StringLiteral;
@@ -70,7 +66,13 @@ final class ParseQueryTest extends TestCase
                 $one = self::single($s);
                 self::assertSame('none', $one->distinct);
                 self::assertNull($one->from);
-                self::assertSame('1', self::lit($one->items[0]->expr, IntegerLiteral::class)->value);
+                self::assertSame(
+                    '1',
+                    self::lit(
+                        $one->items[0]->expr,
+                        IntegerLiteral::class,
+                    )->value,
+                );
             },
         ];
         yield 'no trailing semicolon' => [
@@ -141,66 +143,135 @@ final class ParseQueryTest extends TestCase
                 self::assertSame('desc', $order[0]->order);
                 self::assertSame('last', $order[0]->nulls);
                 self::assertNull($order[1]->order);
-                self::assertSame('1', self::lit($order[2]->expr, IntegerLiteral::class)->value);
+                self::assertSame(
+                    '1',
+                    self::lit($order[2]->expr, IntegerLiteral::class)->value,
+                );
             },
         ];
         yield 'limit' => [
             'SELECT a FROM t LIMIT 5',
             static function (Statement $s): void {
-                self::assertSame('5', self::lit(self::single($s)->limit->count, IntegerLiteral::class)->value);
+                self::assertSame(
+                    '5',
+                    self::lit(
+                        self::single($s)->limit->count,
+                        IntegerLiteral::class,
+                    )->value,
+                );
                 self::assertNull(self::single($s)->limit->offset);
             },
         ];
         yield 'limit offset' => [
             'SELECT a FROM t LIMIT 5 OFFSET 3',
             static function (Statement $s): void {
-                self::assertSame('3', self::lit(self::single($s)->limit->offset, IntegerLiteral::class)->value);
+                self::assertSame(
+                    '3',
+                    self::lit(
+                        self::single($s)->limit->offset,
+                        IntegerLiteral::class,
+                    )->value,
+                );
             },
         ];
         yield 'limit comma form' => [
             'SELECT a FROM t LIMIT 5, 3',
             static function (Statement $s): void {
                 $limit = self::single($s)->limit;
-                self::assertSame('5', self::lit($limit->count, IntegerLiteral::class)->value);
-                self::assertSame('3', self::lit($limit->offset, IntegerLiteral::class)->value);
+                self::assertSame(
+                    '5',
+                    self::lit($limit->count, IntegerLiteral::class)->value,
+                );
+                self::assertSame(
+                    '3',
+                    self::lit($limit->offset, IntegerLiteral::class)->value,
+                );
             },
         ];
         yield 'limit with parameter' => [
             'SELECT a FROM t LIMIT ?1',
             static function (Statement $s): void {
-                self::assertInstanceOf(Parameter::class, self::single($s)->limit->count);
+                self::assertInstanceOf(
+                    Parameter::class,
+                    self::single($s)->limit->count,
+                );
             },
         ];
         yield 'literals' => [
             'SELECT 1, 3.14, .5, 1., 1e5, 1.e5, 2.5e-3, 0x1F, 1_000, 0x1_F, \'it\'\'s\', X\'FF01\', NULL FROM t',
             static function (Statement $s): void {
-                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                $exprs = array_map(
+                    static fn(SelectItem $i) => $i->expr,
+                    self::single($s)->items,
+                );
                 self::assertInstanceOf(IntegerLiteral::class, $exprs[0]);
                 self::assertSame('1', $exprs[0]->value);
-                self::assertSame('3.14', self::lit($exprs[1], FloatLiteral::class)->value);
-                self::assertSame('.5', self::lit($exprs[2], FloatLiteral::class)->value);
-                self::assertSame('1.', self::lit($exprs[3], FloatLiteral::class)->value);
-                self::assertSame('1e5', self::lit($exprs[4], FloatLiteral::class)->value);
-                self::assertSame('1.e5', self::lit($exprs[5], FloatLiteral::class)->value);
-                self::assertSame('2.5e-3', self::lit($exprs[6], FloatLiteral::class)->value);
-                self::assertSame('31', self::lit($exprs[7], IntegerLiteral::class)->value);
-                self::assertSame('1000', self::lit($exprs[8], IntegerLiteral::class)->value);
-                self::assertSame('31', self::lit($exprs[9], IntegerLiteral::class)->value);
-                self::assertSame("it's", self::lit($exprs[10], StringLiteral::class)->value);
-                self::assertSame('FF01', self::lit($exprs[11], BlobLiteral::class)->hex);
+                self::assertSame(
+                    '3.14',
+                    self::lit($exprs[1], FloatLiteral::class)->value,
+                );
+                self::assertSame(
+                    '.5',
+                    self::lit($exprs[2], FloatLiteral::class)->value,
+                );
+                self::assertSame(
+                    '1.',
+                    self::lit($exprs[3], FloatLiteral::class)->value,
+                );
+                self::assertSame(
+                    '1e5',
+                    self::lit($exprs[4], FloatLiteral::class)->value,
+                );
+                self::assertSame(
+                    '1.e5',
+                    self::lit($exprs[5], FloatLiteral::class)->value,
+                );
+                self::assertSame(
+                    '2.5e-3',
+                    self::lit($exprs[6], FloatLiteral::class)->value,
+                );
+                self::assertSame(
+                    '31',
+                    self::lit($exprs[7], IntegerLiteral::class)->value,
+                );
+                self::assertSame(
+                    '1000',
+                    self::lit($exprs[8], IntegerLiteral::class)->value,
+                );
+                self::assertSame(
+                    '31',
+                    self::lit($exprs[9], IntegerLiteral::class)->value,
+                );
+                self::assertSame(
+                    "it's",
+                    self::lit($exprs[10], StringLiteral::class)->value,
+                );
+                self::assertSame(
+                    'FF01',
+                    self::lit($exprs[11], BlobLiteral::class)->hex,
+                );
                 self::assertInstanceOf(NullLiteral::class, $exprs[12]);
             },
         ];
         yield 'hex literal is decimal text' => [
             'SELECT 0X1F FROM t',
             static function (Statement $s): void {
-                self::assertSame('31', self::lit(self::single($s)->items[0]->expr, IntegerLiteral::class)->value);
+                self::assertSame(
+                    '31',
+                    self::lit(
+                        self::single($s)->items[0]->expr,
+                        IntegerLiteral::class,
+                    )->value,
+                );
             },
         ];
         yield 'parameters' => [
             'SELECT ?, :name, $tcl, #hash, ?7 FROM t',
             static function (Statement $s): void {
-                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                $exprs = array_map(
+                    static fn(SelectItem $i) => $i->expr,
+                    self::single($s)->items,
+                );
                 self::assertSame('?', $exprs[0]->prefix);
                 self::assertSame(':', $exprs[1]->prefix);
                 self::assertSame('name', $exprs[1]->name);
@@ -212,18 +283,30 @@ final class ParseQueryTest extends TestCase
         yield 'function calls' => [
             'SELECT f(), f(a, b), count(*), sum(DISTINCT x), avg(x ORDER BY y) FROM t',
             static function (Statement $s): void {
-                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                $exprs = array_map(
+                    static fn(SelectItem $i) => $i->expr,
+                    self::single($s)->items,
+                );
                 self::assertSame([], self::lit($exprs[0], Call::class)->args);
                 self::assertCount(2, self::lit($exprs[1], Call::class)->args);
                 self::assertTrue(self::lit($exprs[2], Call::class)->star);
-                self::assertSame('distinct', self::lit($exprs[3], Call::class)->distinct);
-                self::assertCount(1, self::lit($exprs[4], Call::class)->orderBy);
+                self::assertSame(
+                    'distinct',
+                    self::lit($exprs[3], Call::class)->distinct,
+                );
+                self::assertCount(
+                    1,
+                    self::lit($exprs[4], Call::class)->orderBy,
+                );
             },
         ];
         yield 'filter and over' => [
             'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t',
             static function (Statement $s): void {
-                $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+                $call = self::assertInstanceOf(
+                    Call::class,
+                    self::single($s)->items[0]->expr,
+                );
                 self::assertInstanceOf(BinaryExpr::class, $call->filter);
                 self::assertSame('w', $call->window->name->text);
             },
@@ -231,7 +314,10 @@ final class ParseQueryTest extends TestCase
         yield 'window spec' => [
             'SELECT sum(x) OVER (PARTITION BY y ORDER BY z ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t',
             static function (Statement $s): void {
-                $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+                $call = self::assertInstanceOf(
+                    Call::class,
+                    self::single($s)->items[0]->expr,
+                );
                 $spec = $call->window->spec;
                 self::assertCount(1, $spec->partitionBy);
                 self::assertCount(1, $spec->orderBy);
@@ -244,7 +330,10 @@ final class ParseQueryTest extends TestCase
         yield 'window spec range single bound' => [
             'SELECT sum(x) OVER (RANGE UNBOUNDED PRECEDING) FROM t',
             static function (Statement $s): void {
-                $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+                $call = self::assertInstanceOf(
+                    Call::class,
+                    self::single($s)->items[0]->expr,
+                );
                 $frame = $call->window->spec->frame;
                 self::assertSame('range', $frame->kind);
                 self::assertSame('unbounded preceding', $frame->start->kind);
@@ -280,7 +369,10 @@ final class ParseQueryTest extends TestCase
         yield 'case simple' => [
             'SELECT CASE WHEN a THEN 1 ELSE 2 END FROM t',
             static function (Statement $s): void {
-                $case = self::assertInstanceOf(CaseExpr::class, self::single($s)->items[0]->expr);
+                $case = self::assertInstanceOf(
+                    CaseExpr::class,
+                    self::single($s)->items[0]->expr,
+                );
                 self::assertNull($case->operand);
                 self::assertCount(1, $case->whens);
                 self::assertInstanceOf(When::class, $case->whens[0]);
@@ -290,7 +382,10 @@ final class ParseQueryTest extends TestCase
         yield 'case with operand' => [
             'SELECT CASE b WHEN 1 THEN \'x\' WHEN 2 THEN \'y\' END FROM t',
             static function (Statement $s): void {
-                $case = self::assertInstanceOf(CaseExpr::class, self::single($s)->items[0]->expr);
+                $case = self::assertInstanceOf(
+                    CaseExpr::class,
+                    self::single($s)->items[0]->expr,
+                );
                 self::assertInstanceOf(DotPath::class, $case->operand);
                 self::assertCount(2, $case->whens);
                 self::assertNull($case->elseExpr);
@@ -299,19 +394,28 @@ final class ParseQueryTest extends TestCase
         yield 'scalar subquery' => [
             'SELECT (SELECT max(a) FROM b) FROM c',
             static function (Statement $s): void {
-                self::assertInstanceOf(Subquery::class, self::single($s)->items[0]->expr);
+                self::assertInstanceOf(
+                    Subquery::class,
+                    self::single($s)->items[0]->expr,
+                );
             },
         ];
         yield 'exists' => [
             'SELECT EXISTS (SELECT 1 FROM x) FROM t',
             static function (Statement $s): void {
-                self::assertInstanceOf(Exists::class, self::single($s)->items[0]->expr);
+                self::assertInstanceOf(
+                    Exists::class,
+                    self::single($s)->items[0]->expr,
+                );
             },
         ];
         yield 'cast' => [
             'SELECT CAST(a AS VARCHAR(255)) FROM t',
             static function (Statement $s): void {
-                $cast = self::assertInstanceOf(Cast::class, self::single($s)->items[0]->expr);
+                $cast = self::assertInstanceOf(
+                    Cast::class,
+                    self::single($s)->items[0]->expr,
+                );
                 self::assertSame('VARCHAR(255)', $cast->type->raw);
                 self::assertSame(255, $cast->type->precision);
             },
@@ -388,7 +492,9 @@ final class ParseQueryTest extends TestCase
         yield 'not indexed' => [
             'SELECT * FROM t NOT INDEXED',
             static function (Statement $s): void {
-                self::assertTrue(self::single($s)->from[0]->indexHint->notIndexed);
+                self::assertTrue(self::single(
+                    $s,
+                )->from[0]->indexHint->notIndexed);
             },
         ];
         yield 'table valued function' => [
@@ -425,7 +531,10 @@ final class ParseQueryTest extends TestCase
         yield 'cte not materialized' => [
             'WITH a AS NOT MATERIALIZED (SELECT 1) SELECT * FROM a',
             static function (Statement $s): void {
-                self::assertSame('no', self::assertSelect($s)->ctes[0]->materialized);
+                self::assertSame(
+                    'no',
+                    self::assertSelect($s)->ctes[0]->materialized,
+                );
             },
         ];
         yield 'recursive cte' => [
@@ -434,13 +543,19 @@ final class ParseQueryTest extends TestCase
                 $select = self::assertSelect($s);
                 self::assertTrue($select->recursive);
                 self::assertSame('n', $select->ctes[0]->columns[0]->text);
-                self::assertInstanceOf(CompoundSelect::class, $select->ctes[0]->select->body);
+                self::assertInstanceOf(
+                    CompoundSelect::class,
+                    $select->ctes[0]->select->body,
+                );
             },
         ];
         yield 'compound union' => [
             'SELECT 1 UNION SELECT 2',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(CompoundSelect::class, self::assertSelect($s)->body);
+                $body = self::assertInstanceOf(
+                    CompoundSelect::class,
+                    self::assertSelect($s)->body,
+                );
                 self::assertCount(1, $body->terms);
                 self::assertSame('union', $body->terms[0]->op);
             },
@@ -466,7 +581,10 @@ final class ParseQueryTest extends TestCase
         yield 'compound chain left to right' => [
             'SELECT 1 UNION SELECT 2 EXCEPT SELECT 3',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(CompoundSelect::class, self::assertSelect($s)->body);
+                $body = self::assertInstanceOf(
+                    CompoundSelect::class,
+                    self::assertSelect($s)->body,
+                );
                 self::assertCount(2, $body->terms);
                 self::assertSame('union', $body->terms[0]->op);
                 self::assertSame('except', $body->terms[1]->op);
@@ -475,14 +593,20 @@ final class ParseQueryTest extends TestCase
         yield 'values as compound term' => [
             'VALUES (1) UNION SELECT 2',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(CompoundSelect::class, self::assertSelect($s)->body);
+                $body = self::assertInstanceOf(
+                    CompoundSelect::class,
+                    self::assertSelect($s)->body,
+                );
                 self::assertInstanceOf(Values::class, $body->first);
             },
         ];
         yield 'values rows' => [
             'VALUES (1, 2), (3, 4)',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(Values::class, self::assertSelect($s)->body);
+                $body = self::assertInstanceOf(
+                    Values::class,
+                    self::assertSelect($s)->body,
+                );
                 self::assertCount(2, $body->rows);
                 self::assertCount(2, $body->rows[1]);
             },
@@ -498,36 +622,55 @@ final class ParseQueryTest extends TestCase
         yield 'explain query plan' => [
             'EXPLAIN QUERY PLAN SELECT 1',
             static function (Statement $s): void {
-                self::assertTrue(self::assertInstanceOf(Explain::class, $s)->queryPlan);
+                self::assertTrue(self::assertInstanceOf(
+                    Explain::class,
+                    $s,
+                )->queryPlan);
             },
         ];
         yield 'keywords as column names' => [
             'SELECT over, like, match, current, row FROM t',
             static function (Statement $s): void {
                 $names = ['over', 'like', 'match', 'current', 'row'];
-                $exprs = array_map(static fn (SelectItem $i) => $i->expr, self::single($s)->items);
+                $exprs = array_map(
+                    static fn(SelectItem $i) => $i->expr,
+                    self::single($s)->items,
+                );
                 foreach ($names as $i => $expected) {
-                    self::assertSame($expected, self::lit($exprs[$i], DotPath::class)->parts[0]->text, "column $expected");
+                    self::assertSame(
+                        $expected,
+                        self::lit($exprs[$i], DotPath::class)->parts[0]->text,
+                        "column {$expected}",
+                    );
                 }
             },
         ];
         yield 'join keyword as table name' => [
             'SELECT * FROM left AS l',
             static function (Statement $s): void {
-                self::assertSame('left', self::single($s)->from[0]->source->name->text);
+                self::assertSame(
+                    'left',
+                    self::single($s)->from[0]->source->name->text,
+                );
             },
         ];
         yield 'keyword as alias' => [
             'SELECT 1 AS row FROM t',
             static function (Statement $s): void {
-                self::assertSame('row', self::single($s)->items[0]->alias->text);
+                self::assertSame(
+                    'row',
+                    self::single($s)->items[0]->alias->text,
+                );
             },
         ];
         yield 'current date is a value' => [
             'SELECT current_date FROM t',
             static function (Statement $s): void {
                 $expr = self::single($s)->items[0]->expr;
-                self::assertSame('date', self::assertInstanceOf(CurrentTime::class, $expr)->kind);
+                self::assertSame(
+                    'date',
+                    self::assertInstanceOf(CurrentTime::class, $expr)->kind,
+                );
             },
         ];
         yield 'quoted identifier forms' => [
@@ -545,14 +688,23 @@ final class ParseQueryTest extends TestCase
         yield 'dot path db table column' => [
             'SELECT main.t.a FROM t',
             static function (Statement $s): void {
-                $path = self::assertInstanceOf(DotPath::class, self::single($s)->items[0]->expr);
+                $path = self::assertInstanceOf(
+                    DotPath::class,
+                    self::single($s)->items[0]->expr,
+                );
                 self::assertCount(3, $path->parts);
             },
         ];
         yield 'vector in select' => [
             'SELECT (a, b) FROM t',
             static function (Statement $s): void {
-                self::assertCount(2, self::assertInstanceOf(Vector::class, self::single($s)->items[0]->expr)->items);
+                self::assertCount(
+                    2,
+                    self::assertInstanceOf(
+                        Vector::class,
+                        self::single($s)->items[0]->expr,
+                    )->items,
+                );
             },
         ];
         yield 'comments and bom' => [
@@ -652,7 +804,10 @@ final class ParseQueryTest extends TestCase
             "'a' = 'b' COLLATE NOCASE",
             static function (Expr $e): void {
                 self::assertSame('=', self::bin($e)->op);
-                self::assertSame('NOCASE', self::collate($e->right)->collation->text);
+                self::assertSame(
+                    'NOCASE',
+                    self::collate($e->right)->collation->text,
+                );
             },
         ];
         yield 'equality spellings' => [
@@ -687,19 +842,28 @@ final class ParseQueryTest extends TestCase
         yield 'glob regexp match' => [
             'a GLOB b',
             static function (Expr $e): void {
-                self::assertSame('glob', self::assertInstanceOf(LikeExpr::class, $e)->op);
+                self::assertSame(
+                    'glob',
+                    self::assertInstanceOf(LikeExpr::class, $e)->op,
+                );
             },
         ];
         yield 'regexp' => [
             'a REGEXP b',
             static function (Expr $e): void {
-                self::assertSame('regexp', self::assertInstanceOf(LikeExpr::class, $e)->op);
+                self::assertSame(
+                    'regexp',
+                    self::assertInstanceOf(LikeExpr::class, $e)->op,
+                );
             },
         ];
         yield 'match' => [
             'a MATCH b',
             static function (Expr $e): void {
-                self::assertSame('match', self::assertInstanceOf(LikeExpr::class, $e)->op);
+                self::assertSame(
+                    'match',
+                    self::assertInstanceOf(LikeExpr::class, $e)->op,
+                );
             },
         ];
         yield 'is null' => [
@@ -712,50 +876,77 @@ final class ParseQueryTest extends TestCase
         yield 'is not null' => [
             'a IS NOT NULL',
             static function (Expr $e): void {
-                self::assertSame('isnot', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertSame(
+                    'isnot',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
             },
         ];
         yield 'is and is not' => [
             'a IS b',
             static function (Expr $e): void {
-                self::assertSame('is', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertSame(
+                    'is',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
             },
         ];
         yield 'is not' => [
             'a IS NOT b',
             static function (Expr $e): void {
-                self::assertSame('isnot', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertSame(
+                    'isnot',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
             },
         ];
         yield 'is distinct from' => [
             'a IS DISTINCT FROM b',
             static function (Expr $e): void {
-                self::assertSame('isnot', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertSame(
+                    'isnot',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
             },
         ];
         yield 'is not distinct from' => [
             'a IS NOT DISTINCT FROM b',
             static function (Expr $e): void {
-                self::assertSame('is', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertSame(
+                    'is',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
             },
         ];
         yield 'isnull and notnull postfix' => [
             'a ISNULL',
             static function (Expr $e): void {
-                self::assertSame('isnull', self::assertInstanceOf(IsExpr::class, $e)->mode);
-                self::assertNull(self::assertInstanceOf(IsExpr::class, $e)->right);
+                self::assertSame(
+                    'isnull',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
+                self::assertNull(self::assertInstanceOf(
+                    IsExpr::class,
+                    $e,
+                )->right);
             },
         ];
         yield 'notnull postfix' => [
             'a NOTNULL',
             static function (Expr $e): void {
-                self::assertSame('notnull', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertSame(
+                    'notnull',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
             },
         ];
         yield 'not null postfix' => [
             'a NOT NULL',
             static function (Expr $e): void {
-                self::assertSame('notnull', self::assertInstanceOf(IsExpr::class, $e)->mode);
+                self::assertSame(
+                    'notnull',
+                    self::assertInstanceOf(IsExpr::class, $e)->mode,
+                );
             },
         ];
         yield 'between' => [
@@ -763,7 +954,10 @@ final class ParseQueryTest extends TestCase
             static function (Expr $e): void {
                 $between = self::assertInstanceOf(BetweenExpr::class, $e);
                 self::assertFalse($between->not);
-                self::assertSame('2', self::lit($between->high, IntegerLiteral::class)->value);
+                self::assertSame(
+                    '2',
+                    self::lit($between->high, IntegerLiteral::class)->value,
+                );
             },
         ];
         yield 'not between binds before or' => [
@@ -778,7 +972,10 @@ final class ParseQueryTest extends TestCase
             static function (Expr $e): void {
                 $in = self::assertInstanceOf(InExpr::class, $e);
                 self::assertFalse($in->not);
-                self::assertCount(3, self::assertInstanceOf(InList::class, $in->rhs)->items);
+                self::assertCount(
+                    3,
+                    self::assertInstanceOf(InList::class, $in->rhs)->items,
+                );
             },
         ];
         yield 'not in empty list' => [
@@ -786,26 +983,38 @@ final class ParseQueryTest extends TestCase
             static function (Expr $e): void {
                 $in = self::assertInstanceOf(InExpr::class, $e);
                 self::assertTrue($in->not);
-                self::assertSame([], self::assertInstanceOf(InList::class, $in->rhs)->items);
+                self::assertSame(
+                    [],
+                    self::assertInstanceOf(InList::class, $in->rhs)->items,
+                );
             },
         ];
         yield 'in select' => [
             'a IN (SELECT b FROM c)',
             static function (Expr $e): void {
-                self::assertInstanceOf(InSelect::class, self::assertInstanceOf(InExpr::class, $e)->rhs);
+                self::assertInstanceOf(
+                    InSelect::class,
+                    self::assertInstanceOf(InExpr::class, $e)->rhs,
+                );
             },
         ];
         yield 'in table' => [
             'a IN t2',
             static function (Expr $e): void {
-                $rhs = self::assertInstanceOf(InTable::class, self::assertInstanceOf(InExpr::class, $e)->rhs);
+                $rhs = self::assertInstanceOf(
+                    InTable::class,
+                    self::assertInstanceOf(InExpr::class, $e)->rhs,
+                );
                 self::assertSame('t2', $rhs->name->text);
             },
         ];
         yield 'in table function' => [
             'a IN generate_series(1, 3)',
             static function (Expr $e): void {
-                $rhs = self::assertInstanceOf(InTable::class, self::assertInstanceOf(InExpr::class, $e)->rhs);
+                $rhs = self::assertInstanceOf(
+                    InTable::class,
+                    self::assertInstanceOf(InExpr::class, $e)->rhs,
+                );
                 self::assertCount(2, $rhs->funcArgs);
             },
         ];
@@ -814,7 +1023,10 @@ final class ParseQueryTest extends TestCase
             static function (Expr $e): void {
                 $in = self::assertInstanceOf(InExpr::class, $e);
                 self::assertInstanceOf(Vector::class, $in->expr);
-                self::assertCount(2, self::assertInstanceOf(InList::class, $in->rhs)->items);
+                self::assertCount(
+                    2,
+                    self::assertInstanceOf(InList::class, $in->rhs)->items,
+                );
             },
         ];
         yield 'unary plus and bitnot' => [
@@ -847,18 +1059,26 @@ final class ParseQueryTest extends TestCase
     public function testExpressions(string $expr, Closure $check): void
     {
         $parser = new Parser();
-        $stmt = $parser->parseStatement("SELECT $expr FROM t");
+        $stmt = $parser->parseStatement("SELECT {$expr} FROM t");
         $check(self::single($stmt)->items[0]->expr);
     }
 
     public function testScript(): void
     {
         $parser = new Parser();
-        $statements = $parser->parseScript('SELECT 1; SELECT 2;; -- comment\n; SELECT 3');
+        $statements = $parser->parseScript(
+            'SELECT 1; SELECT 2;; -- comment\n; SELECT 3',
+        );
         self::assertCount(3, $statements);
         foreach ($statements as $i => $statement) {
             self::assertSelect($statement);
-            self::assertSame((string) ($i + 1), self::lit(self::single($statement)->items[0]->expr, IntegerLiteral::class)->value);
+            self::assertSame(
+                (string) ($i + 1),
+                self::lit(
+                    self::single($statement)->items[0]->expr,
+                    IntegerLiteral::class,
+                )->value,
+            );
         }
     }
 
@@ -873,8 +1093,17 @@ final class ParseQueryTest extends TestCase
         $parser = new Parser();
         $parser->parseStatement('SELECT ?, :a, ?, :a, :b FROM t');
         $params = $parser->getParameters();
-        self::assertSame(['?', ':a', '?', ':b'], array_map(static fn (Parameter $p) => $p->prefix . $p->name, $params));
-        self::assertSame([1, 2, 3, 4], array_map(static fn (Parameter $p) => $p->index, $params));
+        self::assertSame(
+            ['?', ':a', '?', ':b'],
+            array_map(
+                static fn(Parameter $p) => $p->prefix . $p->name,
+                $params,
+            ),
+        );
+        self::assertSame(
+            [1, 2, 3, 4],
+            array_map(static fn(Parameter $p) => $p->index, $params),
+        );
     }
 
     /**
@@ -889,7 +1118,9 @@ final class ParseQueryTest extends TestCase
         yield 'dangling exponent' => ['SELECT 1.5e FROM t'];
         yield 'separator in exponent' => ['SELECT 1_0e_5 FROM t'];
         yield 'number followed by ident' => ['SELECT 1x FROM t'];
-        yield 'natural join with on clause' => ['SELECT * FROM a NATURAL JOIN b ON 1'];
+        yield 'natural join with on clause' => [
+            'SELECT * FROM a NATURAL JOIN b ON 1',
+        ];
         yield 'group by without expression' => ['SELECT a FROM t GROUP BY'];
     }
 
@@ -897,7 +1128,7 @@ final class ParseQueryTest extends TestCase
     public function testInvalidQueries(string $sql): void
     {
         $this->expectException(ParseError::class);
-        (new Parser())->parseStatement($sql);
+        new Parser()->parseStatement($sql);
     }
 
     private static function assertSelect(Statement $s): Select
@@ -948,7 +1179,10 @@ final class ParseQueryTest extends TestCase
     {
         $terms = array_values(self::single($s)->from);
 
-        return self::assertInstanceOf(Join::class, $terms[count($terms) - 1]->join);
+        return self::assertInstanceOf(
+            Join::class,
+            $terms[count($terms) - 1]->join,
+        );
     }
 
     private static function joinType(Statement $s): string
@@ -966,7 +1200,10 @@ final class ParseQueryTest extends TestCase
 
     private static function frameOf(Statement $s): Frame
     {
-        $call = self::assertInstanceOf(Call::class, self::single($s)->items[0]->expr);
+        $call = self::assertInstanceOf(
+            Call::class,
+            self::single($s)->items[0]->expr,
+        );
         $window = self::assertNotNull($call->window);
         $spec = self::assertNotNull($window->spec);
 
