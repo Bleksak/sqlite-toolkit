@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
+/**
+ * @api Base class for keyword tokens.
+ */
 abstract readonly class AbstractKeywordToken extends AbstractToken
 {
     /** @var list<string> */
