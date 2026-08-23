@@ -33,7 +33,6 @@ final readonly class IdToken extends AbstractToken
         return $pos;
     }
 
-    #[\Override]
     public static function lex(string $sql, int $len, int $pos): ?self
     {
         if ($pos >= $len || !self::isIdentStart($sql[$pos])) {

@@ -12,7 +12,6 @@ abstract readonly class AbstractKeywordToken extends AbstractToken
     /** @var list<string> */
     protected const array WORDS = [];
 
-    #[\Override]
     public static function lex(string $sql, int $len, int $pos): ?static
     {
         if ($pos >= $len || !IdToken::isIdentStart($sql[$pos])) {
