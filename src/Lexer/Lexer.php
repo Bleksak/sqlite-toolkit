@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Lexer;
 
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
+use Bleksak\SqliteParser\Lexer\Token\AbstractKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\ActionToken;
 use Bleksak\SqliteParser\Lexer\Token\AddToken;
 use Bleksak\SqliteParser\Lexer\Token\AfterToken;
@@ -94,7 +95,6 @@ use Bleksak\SqliteParser\Lexer\Token\IsToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinKwToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinToken;
 use Bleksak\SqliteParser\Lexer\Token\KeyToken;
-use Bleksak\SqliteParser\Lexer\Token\KeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\LastToken;
 use Bleksak\SqliteParser\Lexer\Token\LeToken;
 use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
@@ -180,7 +180,7 @@ use Bleksak\SqliteParser\ParseError;
 
 final class Lexer implements LexerInterface
 {
-    /** @var array<string, class-string<KeywordToken>> */
+    /** @var array<string, class-string<AbstractKeywordToken>> */
     private const KEYWORDS = [
         'abort' => AbortToken::class,
         'action' => ActionToken::class,

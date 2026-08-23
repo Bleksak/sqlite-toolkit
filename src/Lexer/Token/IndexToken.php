@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class IndexToken extends KeywordToken
+final readonly class IndexToken extends AbstractKeywordToken
 {
     protected const array WORDS = ['index'];
 }

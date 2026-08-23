@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class IgnoreToken extends KeywordToken
+final readonly class IgnoreToken extends AbstractKeywordToken
 {
     protected const array WORDS = ['ignore'];
 }

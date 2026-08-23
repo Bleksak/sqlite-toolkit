@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class FailToken extends KeywordToken
+final readonly class FailToken extends AbstractKeywordToken
 {
     protected const array WORDS = ['fail'];
 }

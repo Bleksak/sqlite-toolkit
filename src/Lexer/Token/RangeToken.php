@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class RangeToken extends KeywordToken
+final readonly class RangeToken extends AbstractKeywordToken
 {
     protected const array WORDS = ['range'];
 }

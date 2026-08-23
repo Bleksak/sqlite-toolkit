@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class IsnullToken extends KeywordToken
+final readonly class IsnullToken extends AbstractKeywordToken
 {
     protected const array WORDS = ['isnull'];
 }
