@@ -1,0 +1,18 @@
+# AGENTS.md
+
+## Code quality
+
+Use `mago lint`, `mago analyze`, and `mago fmt`. Prefer auto fixers over
+manual fixes:
+
+```sh
+mago lint --fix --unsafe
+mago analyze --fix --unsafe
+mago fmt
+```
+
+Fix issues manually only if the auto fixers didn't work.
+
+## Conventions
+
+- Use DTOs instead of typed arrays / typed objects.
