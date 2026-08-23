@@ -4,4 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class NotToken extends AbstractToken {}
+final readonly class NotToken extends KeywordToken
+{
+    protected const array WORDS = ['not'];
+}

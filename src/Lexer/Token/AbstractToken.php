@@ -6,9 +6,20 @@ namespace Bleksak\SqliteParser\Lexer\Token;
 
 abstract readonly class AbstractToken implements TokenInterface
 {
-    public function __construct(
+    final public function __construct(
         public string $text,
         public int $start,
         public int $end,
     ) {}
+
+    /**
+     * Attempt to lex a token of this type at position $pos.
+     *
+     * Returns the token (whose end is the new position) or null when this
+     * token type does not match at $pos.
+     */
+    public static function lex(string $sql, int $len, int $pos): ?static
+    {
+        return null;
+    }
 }

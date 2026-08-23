@@ -4,4 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class SetToken extends AbstractToken {}
+final readonly class SetToken extends KeywordToken
+{
+    protected const array WORDS = ['set'];
+}

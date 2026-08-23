@@ -4,4 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class PrecedingToken extends AbstractToken {}
+final readonly class PrecedingToken extends KeywordToken
+{
+    protected const array WORDS = ['preceding'];
+}

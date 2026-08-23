@@ -4,4 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class TriggerToken extends AbstractToken {}
+final readonly class TriggerToken extends KeywordToken
+{
+    protected const array WORDS = ['trigger'];
+}

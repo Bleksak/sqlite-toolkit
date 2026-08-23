@@ -4,4 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class CollateToken extends AbstractToken {}
+final readonly class CollateToken extends KeywordToken
+{
+    protected const array WORDS = ['collate'];
+}

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Lexer;
 
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
-use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\ActionToken;
 use Bleksak\SqliteParser\Lexer\Token\AddToken;
 use Bleksak\SqliteParser\Lexer\Token\AfterToken;
@@ -95,6 +94,7 @@ use Bleksak\SqliteParser\Lexer\Token\IsToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinKwToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinToken;
 use Bleksak\SqliteParser\Lexer\Token\KeyToken;
+use Bleksak\SqliteParser\Lexer\Token\KeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\LastToken;
 use Bleksak\SqliteParser\Lexer\Token\LeToken;
 use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
@@ -180,7 +180,7 @@ use Bleksak\SqliteParser\ParseError;
 
 final class Lexer implements LexerInterface
 {
-    /** @var array<string, class-string<AbstractToken>> */
+    /** @var array<string, class-string<KeywordToken>> */
     private const KEYWORDS = [
         'abort' => AbortToken::class,
         'action' => ActionToken::class,
@@ -395,34 +395,32 @@ final class Lexer implements LexerInterface
                 continue;
             }
 
-            if (
-                $c === '_'
-                || $c >= 'a' && $c <= 'z'
-                || $c >= 'A' && $c <= 'Z'
-                || \ord($c) >= 0x80
-            ) {
+            if (IdToken::isIdentStart($c)) {
                 $start = $pos;
-                $pos = $this->scanIdent($sql, $len, $pos + 1);
-                $text = \substr($sql, $start, $pos - $start);
-                $class = self::KEYWORDS[\strtolower($text)] ?? IdToken::class;
+                $end = IdToken::scanEnd($sql, $len, $pos + 1);
+                $text = \substr($sql, $start, $end - $start);
+                $class = self::KEYWORDS[\strtolower($text)] ?? null;
+                $token = $class === null
+                    ? new IdToken($text, $start, $end)
+                    : $class::lex($sql, $len, $start);
 
                 if (
-                    $class === OverToken::class
-                    || $class === FilterToken::class
-                    || $class === WindowToken::class
+                    $token instanceof OverToken
+                    || $token instanceof FilterToken
+                    || $token instanceof WindowToken
                 ) {
                     if (!$this->isContextKeyword(
-                        $class,
+                        $token,
                         $prev,
                         $sql,
                         $len,
-                        $pos,
+                        $end,
                     )) {
-                        $class = IdToken::class;
+                        $token = new IdToken($text, $start, $end);
                     }
                 }
 
-                $token = new $class($text, $start, $pos);
+                $pos = $end;
 
                 yield $token;
 
@@ -506,19 +504,20 @@ final class Lexer implements LexerInterface
     }
 
     private function isContextKeyword(
-        string $class,
+        #[\SensitiveParameter]
+        TokenInterface $token,
         ?TokenInterface $prev,
         string $sql,
         int $len,
         int $pos,
     ): bool {
-        if ($class === FilterToken::class) {
+        if ($token instanceof FilterToken) {
             [$kind] = $this->peekKind($sql, $len, $pos);
 
             return $prev instanceof RpToken && $kind === 'lparen';
         }
 
-        if ($class === OverToken::class) {
+        if ($token instanceof OverToken) {
             [$kind] = $this->peekKind($sql, $len, $pos);
 
             return (
@@ -550,18 +549,13 @@ final class Lexer implements LexerInterface
             return ['lparen', $pos];
         }
 
-        if (
-            $c === '_'
-            || $c >= 'a' && $c <= 'z'
-            || $c >= 'A' && $c <= 'Z'
-            || \ord($c) >= 0x80
-        ) {
+        if (IdToken::isIdentStart($c)) {
             $blob =
                 ($c === 'X' || $c === 'x')
                 && ($pos + 1) < $len
                 && $sql[$pos + 1] === "'";
             if (!$blob) {
-                $end = $this->scanIdent($sql, $len, $pos + 1);
+                $end = IdToken::scanEnd($sql, $len, $pos + 1);
                 $word = \strtolower(\substr($sql, $pos, $end - $pos));
 
                 return [
@@ -714,8 +708,8 @@ final class Lexer implements LexerInterface
             }
         }
 
-        if ($pos < $len && $this->isIdentChar($sql[$pos])) {
-            $pos = $this->scanIdent($sql, $len, $pos);
+        if ($pos < $len && IdToken::isIdentChar($sql[$pos])) {
+            $pos = IdToken::scanEnd($sql, $len, $pos);
             $text = \substr($sql, $start, $pos - $start);
             throw new ParseError(
                 \sprintf('unrecognized token: %s', $text),
@@ -726,14 +720,14 @@ final class Lexer implements LexerInterface
 
         $text = \substr($sql, $start, $pos - $start);
         if (\str_contains($text, '_')) {
-            $class = QnumberToken::class;
-        } elseif ($sawHex || !$sawDot && !$sawExp) {
-            $class = IntegerToken::class;
-        } else {
-            $class = RealToken::class;
+            return new QnumberToken($text, $start, $pos);
         }
 
-        return new $class($text, $start, $pos);
+        if ($sawHex || !$sawDot && !$sawExp) {
+            return new IntegerToken($text, $start, $pos);
+        }
+
+        return new RealToken($text, $start, $pos);
     }
 
     private function scanVariable(
@@ -755,7 +749,7 @@ final class Lexer implements LexerInterface
         }
 
         $pos = $start + 1;
-        if ($pos >= $len || !$this->isIdentChar($sql[$pos])) {
+        if ($pos >= $len || !IdToken::isIdentChar($sql[$pos])) {
             throw new ParseError(
                 \sprintf('unrecognized token: %s', $sql[$start]),
                 $start,
@@ -764,7 +758,7 @@ final class Lexer implements LexerInterface
         }
 
         while ($pos < $len) {
-            if ($this->isIdentChar($sql[$pos])) {
+            if (IdToken::isIdentChar($sql[$pos])) {
                 $pos++;
 
                 continue;
@@ -775,7 +769,7 @@ final class Lexer implements LexerInterface
                 && ($pos + 1) < $len
                 && $sql[$pos + 1] === ':'
                 && ($pos + 2) < $len
-                && $this->isIdentChar($sql[$pos + 2])
+                && IdToken::isIdentChar($sql[$pos + 2])
             ) {
                 $pos += 2;
 
@@ -995,15 +989,6 @@ final class Lexer implements LexerInterface
         return $k < $len && $this->isDigit($sql[$k]);
     }
 
-    private function scanIdent(string $sql, int $len, int $pos): int
-    {
-        while ($pos < $len && $this->isIdentChar($sql[$pos])) {
-            $pos++;
-        }
-
-        return $pos;
-    }
-
     private function isDigit(string $c): bool
     {
         return $c >= '0' && $c <= '9';
@@ -1017,19 +1002,6 @@ final class Lexer implements LexerInterface
             && $c <= 'f'
             || $c >= 'A'
             && $c <= 'F'
-        );
-    }
-
-    private function isIdentChar(string $c): bool
-    {
-        return (
-            $c === '_'
-            || $c >= 'a'
-            && $c <= 'z'
-            || $c >= 'A'
-            && $c <= 'Z'
-            || $this->isDigit($c)
-            || \ord($c) >= 0x80
         );
     }
 }

@@ -4,4 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class ByToken extends AbstractToken {}
+final readonly class ByToken extends KeywordToken
+{
+    protected const array WORDS = ['by'];
+}
