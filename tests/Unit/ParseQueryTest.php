@@ -12,8 +12,12 @@ use Bleksak\SqliteParser\Ast\Case as CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
+use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\CurrentTime;
+use Bleksak\SqliteParser\Ast\DefaultValues;
+use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
+use Bleksak\SqliteParser\Ast\DoUpdate;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\Expr;
@@ -22,6 +26,7 @@ use Bleksak\SqliteParser\Ast\Frame;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 use Bleksak\SqliteParser\Ast\InSelect;
+use Bleksak\SqliteParser\Ast\Insert;
 use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\IsExpr;
@@ -31,6 +36,7 @@ use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
+use Bleksak\SqliteParser\Ast\SelectSource;
 use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\Statement;
@@ -38,6 +44,7 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\Values;
+use Bleksak\SqliteParser\Ast\ValuesSource;
 use Bleksak\SqliteParser\Ast\Vector;
 use Bleksak\SqliteParser\Ast\When;
 use Bleksak\SqliteParser\ParseError;
@@ -696,6 +703,174 @@ final class ParseQueryTest extends TestCase
                 self::assertSelect($s);
             },
         ];
+
+        // ─── INSERT ────────────────────────────────────────────────
+
+        yield 'insert values' => [
+            "INSERT INTO t VALUES (1, 'a')",
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertSame('t', $ins->table->text);
+                self::assertNull($ins->db);
+                self::assertNull($ins->alias);
+                self::assertNull($ins->ctes);
+                self::assertNull($ins->policy);
+                self::assertNull($ins->columns);
+                self::assertInstanceOf(ValuesSource::class, $ins->source);
+                $source = $ins->source;
+                self::assertCount(1, $source->rows);
+                self::assertCount(2, $source->rows[0]);
+                self::assertSame(
+                    '1',
+                    self::lit(
+                        $source->rows[0][0],
+                        IntegerLiteral::class,
+                    )->value,
+                );
+                self::assertSame(
+                    'a',
+                    self::lit($source->rows[0][1], StringLiteral::class)->value,
+                );
+                self::assertSame([], $ins->upserts);
+                self::assertNull($ins->returning);
+            },
+        ];
+        yield 'insert columns and select source' => [
+            'INSERT INTO t (a, b) SELECT x, y FROM s',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertCount(2, $ins->columns);
+                self::assertSame('a', $ins->columns[0]->text);
+                self::assertSame('b', $ins->columns[1]->text);
+                self::assertInstanceOf(SelectSource::class, $ins->source);
+                self::assertSame([], $ins->upserts);
+            },
+        ];
+        yield 'insert default values' => [
+            'INSERT INTO t DEFAULT VALUES',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertNull($ins->columns);
+                self::assertInstanceOf(DefaultValues::class, $ins->source);
+                self::assertSame([], $ins->upserts);
+                self::assertNull($ins->returning);
+            },
+        ];
+        yield 'insert or replace policy' => [
+            'INSERT OR REPLACE INTO t VALUES (1)',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
+                $policy = $ins->policy;
+                self::assertSame('replace', $policy->kind);
+            },
+        ];
+        yield 'insert or ignore policy' => [
+            'INSERT OR IGNORE INTO t VALUES (1)',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
+                $policy = $ins->policy;
+                self::assertSame('ignore', $policy->kind);
+            },
+        ];
+        yield 'replace statement sets policy' => [
+            'REPLACE INTO t VALUES (1)',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
+                $policy = $ins->policy;
+                self::assertSame('replace', $policy->kind);
+            },
+        ];
+        yield 'insert with cte' => [
+            'WITH c AS (SELECT 1 AS v) INSERT INTO t SELECT v FROM c',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertCount(1, $ins->ctes);
+                self::assertSame('c', $ins->ctes[0]->name->text);
+                self::assertInstanceOf(SelectSource::class, $ins->source);
+            },
+        ];
+        yield 'insert db qualified table' => [
+            'INSERT INTO d.t (a) VALUES (1)',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertSame('d', $ins->db->text);
+                self::assertSame('t', $ins->table->text);
+            },
+        ];
+        yield 'insert upsert do nothing' => [
+            'INSERT INTO t (a) VALUES (1) ON CONFLICT (a) DO NOTHING',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertCount(1, $ins->upserts);
+                $upsert = $ins->upserts[0];
+                self::assertCount(1, $upsert->target);
+                self::assertInstanceOf(
+                    DotPath::class,
+                    $upsert->target[0]->expr,
+                );
+                $target = $upsert->target[0]->expr;
+                self::assertCount(1, $target->parts);
+                self::assertSame('a', $target->parts[0]->text);
+                self::assertNull($upsert->targetWhere);
+                self::assertInstanceOf(DoNothing::class, $upsert->action);
+            },
+        ];
+        yield 'insert upsert do update' => [
+            'INSERT INTO t (a, b) VALUES (1, 2) ON CONFLICT (a) DO UPDATE SET b = 10',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertCount(1, $ins->upserts);
+                $upsert = $ins->upserts[0];
+                self::assertInstanceOf(DoUpdate::class, $upsert->action);
+                $action = $upsert->action;
+                self::assertCount(1, $action->sets);
+                self::assertCount(1, $action->sets[0]->columns);
+                self::assertSame('b', $action->sets[0]->columns[0]->text);
+                self::assertSame(
+                    '10',
+                    self::lit(
+                        $action->sets[0]->value,
+                        IntegerLiteral::class,
+                    )->value,
+                );
+                self::assertNull($action->where);
+            },
+        ];
+        yield 'insert upsert no target with where' => [
+            'INSERT INTO t VALUES (1) ON CONFLICT DO UPDATE SET a = 2 WHERE a < 3',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertCount(1, $ins->upserts);
+                $upsert = $ins->upserts[0];
+                self::assertNull($upsert->target);
+                self::assertInstanceOf(DoUpdate::class, $upsert->action);
+                $action = $upsert->action;
+                self::assertInstanceOf(BinaryExpr::class, $action->where);
+                $where = $action->where;
+                self::assertSame('<', $where->op);
+            },
+        ];
+        yield 'insert multiple upserts' => [
+            'INSERT INTO t (a, b) VALUES (1, 2)'
+                . ' ON CONFLICT (a) DO UPDATE SET b = 1'
+                . ' ON CONFLICT (b) DO UPDATE SET a = 0',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertCount(2, $ins->upserts);
+                self::assertCount(1, $ins->upserts[0]->target);
+                self::assertCount(1, $ins->upserts[1]->target);
+            },
+        ];
+        yield 'insert returning' => [
+            'INSERT INTO t (a) VALUES (1) RETURNING a, b',
+            static function (Statement $s): void {
+                $ins = self::assertInsert($s);
+                self::assertCount(2, $ins->returning);
+            },
+        ];
     }
 
     #[DataProvider('validQueries')]
@@ -1075,6 +1250,10 @@ final class ParseQueryTest extends TestCase
             'SELECT * FROM a NATURAL JOIN b ON 1',
         ];
         yield 'group by without expression' => ['SELECT a FROM t GROUP BY'];
+        yield 'insert without source' => ['INSERT INTO t'];
+        yield 'insert with bad upsert action' => [
+            'INSERT INTO t VALUES (1) ON CONFLICT (a) DO FOO',
+        ];
     }
 
     #[DataProvider('invalidQueries')]
@@ -1087,6 +1266,13 @@ final class ParseQueryTest extends TestCase
     private static function assertSelect(Statement $s): Select
     {
         self::assertInstanceOf(Select::class, $s);
+
+        return $s;
+    }
+
+    private static function assertInsert(Statement $s): Insert
+    {
+        self::assertInstanceOf(Insert::class, $s);
 
         return $s;
     }

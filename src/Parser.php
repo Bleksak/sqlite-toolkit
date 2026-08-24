@@ -14,9 +14,13 @@ use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\CompoundTerm;
+use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
+use Bleksak\SqliteParser\Ast\DefaultValues;
+use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
+use Bleksak\SqliteParser\Ast\DoUpdate;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\Expr;
@@ -30,6 +34,7 @@ use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 use Bleksak\SqliteParser\Ast\InRhs;
 use Bleksak\SqliteParser\Ast\InSelect;
+use Bleksak\SqliteParser\Ast\Insert;
 use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\IsExpr;
@@ -42,6 +47,8 @@ use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SelectOp;
+use Bleksak\SqliteParser\Ast\SelectSource;
+use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
@@ -50,13 +57,16 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\Upsert;
 use Bleksak\SqliteParser\Ast\Values;
+use Bleksak\SqliteParser\Ast\ValuesSource;
 use Bleksak\SqliteParser\Ast\Vector;
 use Bleksak\SqliteParser\Ast\When;
 use Bleksak\SqliteParser\Ast\WindowDefn;
 use Bleksak\SqliteParser\Ast\WindowRef;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 use Bleksak\SqliteParser\Lexer\Lexer;
+use Bleksak\SqliteParser\Lexer\Token\AbortToken;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\AllToken;
 use Bleksak\SqliteParser\Lexer\Token\AndToken;
@@ -75,11 +85,14 @@ use Bleksak\SqliteParser\Lexer\Token\CastToken;
 use Bleksak\SqliteParser\Lexer\Token\CollateToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
+use Bleksak\SqliteParser\Lexer\Token\ConflictToken;
 use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
+use Bleksak\SqliteParser\Lexer\Token\DefaultToken;
 use Bleksak\SqliteParser\Lexer\Token\DescToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
+use Bleksak\SqliteParser\Lexer\Token\DoToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
 use Bleksak\SqliteParser\Lexer\Token\ElseToken;
 use Bleksak\SqliteParser\Lexer\Token\EndToken;
@@ -89,6 +102,7 @@ use Bleksak\SqliteParser\Lexer\Token\ExceptToken;
 use Bleksak\SqliteParser\Lexer\Token\ExcludeToken;
 use Bleksak\SqliteParser\Lexer\Token\ExistsToken;
 use Bleksak\SqliteParser\Lexer\Token\ExplainToken;
+use Bleksak\SqliteParser\Lexer\Token\FailToken;
 use Bleksak\SqliteParser\Lexer\Token\FilterToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
@@ -98,10 +112,13 @@ use Bleksak\SqliteParser\Lexer\Token\GroupToken;
 use Bleksak\SqliteParser\Lexer\Token\GtToken;
 use Bleksak\SqliteParser\Lexer\Token\HavingToken;
 use Bleksak\SqliteParser\Lexer\Token\IdToken;
+use Bleksak\SqliteParser\Lexer\Token\IgnoreToken;
 use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
+use Bleksak\SqliteParser\Lexer\Token\InsertToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
 use Bleksak\SqliteParser\Lexer\Token\IntersectToken;
 use Bleksak\SqliteParser\Lexer\Token\InToken;
+use Bleksak\SqliteParser\Lexer\Token\IntoToken;
 use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
 use Bleksak\SqliteParser\Lexer\Token\IsToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinKwToken;
@@ -117,6 +134,7 @@ use Bleksak\SqliteParser\Lexer\Token\MatchToken;
 use Bleksak\SqliteParser\Lexer\Token\MaterializedToken;
 use Bleksak\SqliteParser\Lexer\Token\MinusToken;
 use Bleksak\SqliteParser\Lexer\Token\NeToken;
+use Bleksak\SqliteParser\Lexer\Token\NothingToken;
 use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
 use Bleksak\SqliteParser\Lexer\Token\NoToken;
 use Bleksak\SqliteParser\Lexer\Token\NotToken;
@@ -138,12 +156,16 @@ use Bleksak\SqliteParser\Lexer\Token\QueryToken;
 use Bleksak\SqliteParser\Lexer\Token\RangeToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
+use Bleksak\SqliteParser\Lexer\Token\ReplaceToken;
+use Bleksak\SqliteParser\Lexer\Token\ReturningToken;
+use Bleksak\SqliteParser\Lexer\Token\RollbackToken;
 use Bleksak\SqliteParser\Lexer\Token\RowsToken;
 use Bleksak\SqliteParser\Lexer\Token\RowToken;
 use Bleksak\SqliteParser\Lexer\Token\RpToken;
 use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
 use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
+use Bleksak\SqliteParser\Lexer\Token\SetToken;
 use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
@@ -151,6 +173,7 @@ use Bleksak\SqliteParser\Lexer\Token\ThenToken;
 use Bleksak\SqliteParser\Lexer\Token\TiesToken;
 use Bleksak\SqliteParser\Lexer\Token\UnboundedToken;
 use Bleksak\SqliteParser\Lexer\Token\UnionToken;
+use Bleksak\SqliteParser\Lexer\Token\UpdateToken;
 use Bleksak\SqliteParser\Lexer\Token\UsingToken;
 use Bleksak\SqliteParser\Lexer\Token\ValuesToken;
 use Bleksak\SqliteParser\Lexer\Token\VariableToken;
@@ -250,9 +273,280 @@ final class Parser
      */
     private function parseStatementCore(): Statement
     {
-        return $this->peek() instanceof ExplainToken
-            ? $this->parseExplain()
-            : $this->parseSelect();
+        $token = $this->peek();
+
+        if ($token === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        if ($token instanceof ExplainToken) {
+            return $this->parseExplain();
+        }
+
+        $spanStart = $token;
+        $ctes = null;
+        $recursive = false;
+
+        if ($token instanceof WithToken) {
+            $this->advance();
+            [$ctes, $recursive] = $this->parseCtes();
+            $token = $this->peek();
+        }
+
+        if ($token === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        if ($token instanceof InsertToken || $token instanceof ReplaceToken) {
+            return $this->parseInsert($ctes, $spanStart);
+        }
+
+        return $this->parseSelectCore($ctes, $recursive, $spanStart);
+    }
+
+    /**
+     * @param list<Cte>|null $ctes
+     */
+    private function parseInsert(?array $ctes, AbstractToken $startTok): Insert
+    {
+        $policy = null;
+
+        $keyword = $this->advance();
+
+        if ($keyword instanceof ReplaceToken) {
+            $policy = new ConflictPolicy(
+                kind: 'replace',
+                start: $keyword->start,
+                end: $keyword->end,
+            );
+        }
+
+        if ($this->peek() instanceof OrToken) {
+            $this->advance();
+            $orTok = $this->advance();
+
+            $kind = match (true) {
+                $orTok instanceof RollbackToken => 'rollback',
+                $orTok instanceof AbortToken => 'abort',
+                $orTok instanceof FailToken => 'fail',
+                $orTok instanceof IgnoreToken => 'ignore',
+                $orTok instanceof ReplaceToken => 'replace',
+                default => throw $this->error(
+                    'expected conflict policy',
+                    $orTok,
+                ),
+            };
+
+            $policy = new ConflictPolicy(
+                kind: $kind,
+                start: $orTok->start,
+                end: $orTok->end,
+            );
+        }
+
+        $this->expect(IntoToken::class);
+
+        $table = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $table;
+            $table = $this->parseName();
+        }
+
+        $alias = null;
+
+        if ($this->peek() instanceof AsToken) {
+            $this->advance();
+            $alias = $this->parseName();
+        }
+
+        $columns = null;
+
+        if ($this->peek() instanceof LpToken) {
+            $this->advance();
+            $columns = [$this->parseName()];
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $columns[] = $this->parseName();
+            }
+
+            $this->expect(RpToken::class);
+        }
+
+        $sourceTok = $this->peek();
+
+        if (
+            $sourceTok instanceof DefaultToken
+            && $this->peekAt(1) instanceof ValuesToken
+        ) {
+            $this->advance();
+            $valuesTok = $this->advance();
+            $source = new DefaultValues(
+                start: $sourceTok->start,
+                end: $valuesTok->end,
+            );
+        } elseif ($sourceTok instanceof ValuesToken) {
+            $values = $this->parseValues();
+            $source = new ValuesSource(
+                rows: $values->rows,
+                start: $values->start,
+                end: $values->end,
+            );
+        } else {
+            $select = $this->parseSelect();
+            $source = new SelectSource(
+                select: $select,
+                start: $select->start,
+                end: $select->end,
+            );
+        }
+
+        $upserts = [];
+
+        while ($this->peek() instanceof OnToken) {
+            $upserts[] = $this->parseUpsert();
+        }
+
+        $returning = null;
+        $end = $source->end;
+
+        if (\count($upserts) > 0) {
+            $end = $upserts[\count($upserts) - 1]->end;
+        }
+
+        if ($this->peek() instanceof ReturningToken) {
+            $this->advance();
+            $returning = $this->parseSelectItems();
+            $end = $returning[\count($returning) - 1]->end;
+        }
+
+        return new Insert(
+            ctes: $ctes,
+            table: $table,
+            db: $db,
+            alias: $alias,
+            policy: $policy,
+            columns: $columns,
+            source: $source,
+            upserts: $upserts,
+            returning: $returning,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseUpsert(): Upsert
+    {
+        $on = $this->expect(OnToken::class);
+        $this->expect(ConflictToken::class);
+
+        $target = null;
+        $targetWhere = null;
+
+        if ($this->peek() instanceof LpToken) {
+            $this->advance();
+            $target = $this->parseSortItems();
+            $this->expect(RpToken::class);
+        }
+
+        if ($this->peek() instanceof WhereToken) {
+            $this->advance();
+            $targetWhere = $this->parseExpr();
+        }
+
+        $do = $this->expect(DoToken::class);
+
+        if ($this->peek() instanceof NothingToken) {
+            $nothing = $this->advance();
+            $action = new DoNothing(start: $do->start, end: $nothing->end);
+        } else {
+            $this->expect(UpdateToken::class);
+            $this->expect(SetToken::class);
+            $sets = $this->parseSetItems();
+            $where = null;
+
+            if ($this->peek() instanceof WhereToken) {
+                $this->advance();
+                $where = $this->parseExpr();
+            }
+
+            $endTok = $where ?? $sets[\count($sets) - 1];
+            $action = new DoUpdate(
+                sets: $sets,
+                where: $where,
+                start: $do->start,
+                end: $endTok->end,
+            );
+        }
+
+        return new Upsert(
+            target: $target,
+            targetWhere: $targetWhere,
+            action: $action,
+            start: $on->start,
+            end: $action->end,
+        );
+    }
+
+    /**
+     * @return list<SetItem>
+     *
+     * @throws ParseError
+     */
+    private function parseSetItems(): array
+    {
+        $sets = [$this->parseSetItem()];
+
+        while ($this->peek() instanceof CommaToken) {
+            $this->advance();
+            $sets[] = $this->parseSetItem();
+        }
+
+        return $sets;
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseSetItem(): SetItem
+    {
+        $token = $this->peek();
+
+        if ($token === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        $start = $token->start;
+
+        if ($token instanceof LpToken) {
+            $this->advance();
+            $columns = [$this->parseName()];
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $columns[] = $this->parseName();
+            }
+
+            $this->expect(RpToken::class);
+        } else {
+            $columns = [$this->parseName()];
+        }
+
+        $this->expect(EqToken::class);
+        $value = $this->parseExpr();
+
+        return new SetItem(
+            columns: $columns,
+            value: $value,
+            start: $start,
+            end: $value->end,
+        );
     }
 
     /**
@@ -301,6 +595,17 @@ final class Parser
             [$ctes, $recursive] = $this->parseCtes();
         }
 
+        return $this->parseSelectCore($ctes, $recursive, $startTok);
+    }
+
+    /**
+     * @param list<Cte>|null $ctes
+     */
+    private function parseSelectCore(
+        ?array $ctes,
+        bool $recursive,
+        AbstractToken $startTok,
+    ): Select {
         $body = $this->parseSelectOp();
 
         /** @var AstNode&SelectOp $body */
