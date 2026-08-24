@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bleksak\SqliteParser\Ast;
+
+final class InList extends AstNode implements InRhs
+{
+    /**
+     * @param list<Expr> $items
+     */
+    public function __construct(
+        public readonly array $items,
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
+}

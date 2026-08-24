@@ -700,13 +700,9 @@ final class ParseQueryTest extends TestCase
         yield 'vector in select' => [
             'SELECT (a, b) FROM t',
             static function (Statement $s): void {
-                self::assertCount(
-                    2,
-                    self::assertInstanceOf(
-                        Vector::class,
-                        self::single($s)->items[0]->expr,
-                    )->items,
-                );
+                $expr = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(Vector::class, $expr);
+                self::assertCount(2, $expr->items);
             },
         ];
         yield 'comments and bom' => [
@@ -827,7 +823,8 @@ final class ParseQueryTest extends TestCase
         yield 'like with escape' => [
             'a LIKE b ESCAPE c',
             static function (Expr $e): void {
-                $like = self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertInstanceOf(LikeExpr::class, $e);
+                $like = $e;
                 self::assertSame('like', $like->op);
                 self::assertFalse($like->not);
                 self::assertInstanceOf(DotPath::class, $like->escape);
@@ -836,7 +833,8 @@ final class ParseQueryTest extends TestCase
         yield 'not like' => [
             'a NOT LIKE b',
             static function (Expr $e): void {
-                $like = self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertInstanceOf(LikeExpr::class, $e);
+                $like = $e;
                 self::assertSame('like', $like->op);
                 self::assertTrue($like->not);
             },
@@ -844,117 +842,94 @@ final class ParseQueryTest extends TestCase
         yield 'glob regexp match' => [
             'a GLOB b',
             static function (Expr $e): void {
-                self::assertSame(
-                    'glob',
-                    self::assertInstanceOf(LikeExpr::class, $e)->op,
-                );
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame('glob', $e->op);
             },
         ];
         yield 'regexp' => [
             'a REGEXP b',
             static function (Expr $e): void {
-                self::assertSame(
-                    'regexp',
-                    self::assertInstanceOf(LikeExpr::class, $e)->op,
-                );
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame('regexp', $e->op);
             },
         ];
         yield 'match' => [
             'a MATCH b',
             static function (Expr $e): void {
-                self::assertSame(
-                    'match',
-                    self::assertInstanceOf(LikeExpr::class, $e)->op,
-                );
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame('match', $e->op);
             },
         ];
         yield 'is null' => [
             'a IS NULL',
             static function (Expr $e): void {
-                $is = self::assertInstanceOf(IsExpr::class, $e);
+                self::assertInstanceOf(IsExpr::class, $e);
+                $is = $e;
                 self::assertSame('isnull', $is->mode);
             },
         ];
         yield 'is not null' => [
             'a IS NOT NULL',
             static function (Expr $e): void {
-                self::assertSame(
-                    'isnot',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('isnot', $e->mode);
             },
         ];
         yield 'is and is not' => [
             'a IS b',
             static function (Expr $e): void {
-                self::assertSame(
-                    'is',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('is', $e->mode);
             },
         ];
         yield 'is not' => [
             'a IS NOT b',
             static function (Expr $e): void {
-                self::assertSame(
-                    'isnot',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('isnot', $e->mode);
             },
         ];
         yield 'is distinct from' => [
             'a IS DISTINCT FROM b',
             static function (Expr $e): void {
-                self::assertSame(
-                    'isnot',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('isnot', $e->mode);
             },
         ];
         yield 'is not distinct from' => [
             'a IS NOT DISTINCT FROM b',
             static function (Expr $e): void {
-                self::assertSame(
-                    'is',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('is', $e->mode);
             },
         ];
         yield 'isnull and notnull postfix' => [
             'a ISNULL',
             static function (Expr $e): void {
-                self::assertSame(
-                    'isnull',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
-                self::assertNull(self::assertInstanceOf(
-                    IsExpr::class,
-                    $e,
-                )->right);
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('isnull', $e->mode);
+                self::assertNull($e->right);
             },
         ];
         yield 'notnull postfix' => [
             'a NOTNULL',
             static function (Expr $e): void {
-                self::assertSame(
-                    'notnull',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('notnull', $e->mode);
             },
         ];
         yield 'not null postfix' => [
             'a NOT NULL',
             static function (Expr $e): void {
-                self::assertSame(
-                    'notnull',
-                    self::assertInstanceOf(IsExpr::class, $e)->mode,
-                );
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame('notnull', $e->mode);
             },
         ];
         yield 'between' => [
             'a BETWEEN 1 AND 2',
             static function (Expr $e): void {
-                $between = self::assertInstanceOf(BetweenExpr::class, $e);
+                self::assertInstanceOf(BetweenExpr::class, $e);
+                $between = $e;
                 self::assertFalse($between->not);
                 self::assertSame(
                     '2',
@@ -972,63 +947,54 @@ final class ParseQueryTest extends TestCase
         yield 'in list' => [
             'a IN (1, 2, 3)',
             static function (Expr $e): void {
-                $in = self::assertInstanceOf(InExpr::class, $e);
+                self::assertInstanceOf(InExpr::class, $e);
+                $in = $e;
                 self::assertFalse($in->not);
-                self::assertCount(
-                    3,
-                    self::assertInstanceOf(InList::class, $in->rhs)->items,
-                );
+                self::assertInstanceOf(InList::class, $in->rhs);
+                self::assertCount(3, $in->rhs->items);
             },
         ];
         yield 'not in empty list' => [
             'a NOT IN ()',
             static function (Expr $e): void {
-                $in = self::assertInstanceOf(InExpr::class, $e);
+                self::assertInstanceOf(InExpr::class, $e);
+                $in = $e;
                 self::assertTrue($in->not);
-                self::assertSame(
-                    [],
-                    self::assertInstanceOf(InList::class, $in->rhs)->items,
-                );
+                self::assertInstanceOf(InList::class, $in->rhs);
+                self::assertSame([], $in->rhs->items);
             },
         ];
         yield 'in select' => [
             'a IN (SELECT b FROM c)',
             static function (Expr $e): void {
-                self::assertInstanceOf(
-                    InSelect::class,
-                    self::assertInstanceOf(InExpr::class, $e)->rhs,
-                );
+                self::assertInstanceOf(InExpr::class, $e);
+                self::assertInstanceOf(InSelect::class, $e->rhs);
             },
         ];
         yield 'in table' => [
             'a IN t2',
             static function (Expr $e): void {
-                $rhs = self::assertInstanceOf(
-                    InTable::class,
-                    self::assertInstanceOf(InExpr::class, $e)->rhs,
-                );
-                self::assertSame('t2', $rhs->name->text);
+                self::assertInstanceOf(InExpr::class, $e);
+                self::assertInstanceOf(InTable::class, $e->rhs);
+                self::assertSame('t2', $e->rhs->name->text);
             },
         ];
         yield 'in table function' => [
             'a IN generate_series(1, 3)',
             static function (Expr $e): void {
-                $rhs = self::assertInstanceOf(
-                    InTable::class,
-                    self::assertInstanceOf(InExpr::class, $e)->rhs,
-                );
-                self::assertCount(2, $rhs->funcArgs);
+                self::assertInstanceOf(InExpr::class, $e);
+                self::assertInstanceOf(InTable::class, $e->rhs);
+                self::assertCount(2, $e->rhs->funcArgs);
             },
         ];
         yield 'row value in' => [
             '(a, b) IN ((1, 2), (3, 4))',
             static function (Expr $e): void {
-                $in = self::assertInstanceOf(InExpr::class, $e);
+                self::assertInstanceOf(InExpr::class, $e);
+                $in = $e;
                 self::assertInstanceOf(Vector::class, $in->expr);
-                self::assertCount(
-                    2,
-                    self::assertInstanceOf(InList::class, $in->rhs)->items,
-                );
+                self::assertInstanceOf(InList::class, $in->rhs);
+                self::assertCount(2, $in->rhs->items);
             },
         ];
         yield 'unary plus and bitnot' => [
@@ -1164,27 +1130,32 @@ final class ParseQueryTest extends TestCase
 
     private static function bin(Expr $e): BinaryExpr
     {
-        return self::assertInstanceOf(BinaryExpr::class, $e);
+        self::assertInstanceOf(BinaryExpr::class, $e);
+
+        return $e;
     }
 
     private static function un(Expr $e): UnaryExpr
     {
-        return self::assertInstanceOf(UnaryExpr::class, $e);
+        self::assertInstanceOf(UnaryExpr::class, $e);
+
+        return $e;
     }
 
     private static function collate(Expr $e): CollateExpr
     {
-        return self::assertInstanceOf(CollateExpr::class, $e);
+        self::assertInstanceOf(CollateExpr::class, $e);
+
+        return $e;
     }
 
     private static function lastJoin(Statement $s): Join
     {
         $terms = array_values(self::single($s)->from);
+        $join = $terms[count($terms) - 1]->join;
+        self::assertInstanceOf(Join::class, $join);
 
-        return self::assertInstanceOf(
-            Join::class,
-            $terms[count($terms) - 1]->join,
-        );
+        return $join;
     }
 
     private static function joinType(Statement $s): string

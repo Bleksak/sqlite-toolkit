@@ -4,31 +4,79 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AstNode;
+use Bleksak\SqliteParser\Ast\BetweenExpr;
+use Bleksak\SqliteParser\Ast\BinaryExpr;
+use Bleksak\SqliteParser\Ast\CollateExpr;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
+use Bleksak\SqliteParser\Ast\InExpr;
+use Bleksak\SqliteParser\Ast\InList;
+use Bleksak\SqliteParser\Ast\InRhs;
+use Bleksak\SqliteParser\Ast\InSelect;
+use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
+use Bleksak\SqliteParser\Ast\IsExpr;
+use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\Statement;
+use Bleksak\SqliteParser\Ast\StringLiteral;
+use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\Vector;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
+use Bleksak\SqliteParser\Lexer\Token\AndToken;
 use Bleksak\SqliteParser\Lexer\Token\AsToken;
 use Bleksak\SqliteParser\Lexer\Token\BackquotedToken;
+use Bleksak\SqliteParser\Lexer\Token\BetweenToken;
+use Bleksak\SqliteParser\Lexer\Token\BitAndToken;
+use Bleksak\SqliteParser\Lexer\Token\BitNotToken;
+use Bleksak\SqliteParser\Lexer\Token\BitOrToken;
 use Bleksak\SqliteParser\Lexer\Token\BracketToken;
+use Bleksak\SqliteParser\Lexer\Token\CollateToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
+use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
+use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
+use Bleksak\SqliteParser\Lexer\Token\EqToken;
+use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
+use Bleksak\SqliteParser\Lexer\Token\GeToken;
+use Bleksak\SqliteParser\Lexer\Token\GtToken;
 use Bleksak\SqliteParser\Lexer\Token\IdToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
+use Bleksak\SqliteParser\Lexer\Token\InToken;
+use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
+use Bleksak\SqliteParser\Lexer\Token\IsToken;
+use Bleksak\SqliteParser\Lexer\Token\LeToken;
+use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
+use Bleksak\SqliteParser\Lexer\Token\LpToken;
+use Bleksak\SqliteParser\Lexer\Token\LShiftToken;
+use Bleksak\SqliteParser\Lexer\Token\LtToken;
+use Bleksak\SqliteParser\Lexer\Token\MatchToken;
+use Bleksak\SqliteParser\Lexer\Token\MinusToken;
+use Bleksak\SqliteParser\Lexer\Token\NeToken;
+use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
+use Bleksak\SqliteParser\Lexer\Token\NotToken;
+use Bleksak\SqliteParser\Lexer\Token\NullToken;
+use Bleksak\SqliteParser\Lexer\Token\OrToken;
+use Bleksak\SqliteParser\Lexer\Token\PercentToken;
+use Bleksak\SqliteParser\Lexer\Token\PlusToken;
+use Bleksak\SqliteParser\Lexer\Token\PtrToken;
+use Bleksak\SqliteParser\Lexer\Token\RpToken;
+use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
 use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
+use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
+use Bleksak\SqliteParser\Lexer\Token\StringToken;
 
 final class Parser
 {
@@ -134,33 +182,684 @@ final class Parser
             );
         }
 
-        if ($this->isName($token)) {
+        if (
+            $this->isName($token)
+            && $this->peekAt(1) instanceof DotToken
+            && $this->peekAt(2) instanceof StarToken
+        ) {
             $name = $this->parseName();
+            $this->advance();
+            $star = $this->advance();
+
+            return new SelectItem(
+                expr: null,
+                starTable: $name,
+                alias: null,
+                start: $start,
+                end: $star->end,
+            );
+        }
+
+        $expr = $this->parseExpr();
+
+        return $this->finishSelectItem($expr, $start);
+    }
+
+    private function parseExpr(): Expr
+    {
+        return $this->parseOr();
+    }
+
+    private function parseOr(): Expr
+    {
+        $left = $this->parseAnd();
+
+        while ($this->peek() instanceof OrToken) {
+            $this->advance();
+            $left = $this->binary($left, 'or', $this->parseAnd());
+        }
+
+        return $left;
+    }
+
+    private function parseAnd(): Expr
+    {
+        $left = $this->parseNot();
+
+        while ($this->peek() instanceof AndToken) {
+            $this->advance();
+            $left = $this->binary($left, 'and', $this->parseNot());
+        }
+
+        return $left;
+    }
+
+    private function parseNot(): Expr
+    {
+        if ($this->peek() instanceof NotToken) {
+            $not = $this->advance();
+            $operand = $this->parseNot();
+
+            return new UnaryExpr(
+                op: 'not',
+                operand: $operand,
+                start: $not->start,
+                end: $operand->end,
+            );
+        }
+
+        return $this->parseCmp();
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseCmp(): Expr
+    {
+        $left = $this->parseCollate();
+
+        for (;;) {
+            $token = $this->peek();
+            $next = $this->peekAt(1);
+            $not = false;
 
             if (
-                $this->peek() instanceof DotToken
-                && $this->peekAt(1) instanceof StarToken
+                $token instanceof NotToken
+                && (
+                    $next instanceof LikeKwToken
+                    || $next instanceof MatchToken
+                    || $next instanceof InToken
+                    || $next instanceof BetweenToken
+                )
             ) {
                 $this->advance();
-                $star = $this->advance();
+                $not = true;
+                $token = $next;
+            }
 
-                return new SelectItem(
-                    expr: null,
-                    starTable: $name,
-                    alias: null,
-                    start: $start,
-                    end: $star->end,
+            if ($token instanceof EqToken) {
+                $this->advance();
+                $left = $this->binary($left, '=', $this->parseCollate());
+                continue;
+            }
+
+            if ($token instanceof NeToken) {
+                $this->advance();
+                $left = $this->binary($left, '!=', $this->parseCollate());
+                continue;
+            }
+
+            if ($token instanceof LtToken) {
+                $this->advance();
+                $left = $this->binary($left, '<', $this->parseCollate());
+                continue;
+            }
+
+            if ($token instanceof LeToken) {
+                $this->advance();
+                $left = $this->binary($left, '<=', $this->parseCollate());
+                continue;
+            }
+
+            if ($token instanceof GtToken) {
+                $this->advance();
+                $left = $this->binary($left, '>', $this->parseCollate());
+                continue;
+            }
+
+            if ($token instanceof GeToken) {
+                $this->advance();
+                $left = $this->binary($left, '>=', $this->parseCollate());
+                continue;
+            }
+
+            if ($token instanceof IsToken) {
+                $left = $this->parseIs($left);
+                continue;
+            }
+
+            if ($token instanceof IsnullToken) {
+                $this->advance();
+                $left = new IsExpr(
+                    left: $left,
+                    right: null,
+                    mode: 'isnull',
+                    start: $left->start,
+                    end: $token->end,
+                );
+                continue;
+            }
+
+            if ($token instanceof NotnullToken) {
+                $this->advance();
+                $left = new IsExpr(
+                    left: $left,
+                    right: null,
+                    mode: 'notnull',
+                    start: $left->start,
+                    end: $token->end,
+                );
+                continue;
+            }
+
+            if ($token instanceof NotToken && $next instanceof NullToken) {
+                $this->advance();
+                $null = $this->advance();
+                $left = new IsExpr(
+                    left: $left,
+                    right: null,
+                    mode: 'notnull',
+                    start: $left->start,
+                    end: $null->end,
+                );
+                continue;
+            }
+
+            if ($token instanceof LikeKwToken) {
+                $this->advance();
+                $right = $this->parseCollate();
+                $escape = null;
+
+                if ($this->peek() instanceof EscapeToken) {
+                    $this->advance();
+                    $escape = $this->parseCollate();
+                }
+
+                $op = match ($token->text) {
+                    'LIKE' => 'like',
+                    'GLOB' => 'glob',
+                    'REGEXP' => 'regexp',
+                    default => throw $this->error(
+                        'unknown like operator',
+                        $token,
+                    ),
+                };
+
+                $left = new LikeExpr(
+                    left: $left,
+                    right: $right,
+                    op: $op,
+                    not: $not,
+                    escape: $escape,
+                    start: $left->start,
+                    end: ($escape ?? $right)->end,
+                );
+                continue;
+            }
+
+            if ($token instanceof MatchToken) {
+                $this->advance();
+                $right = $this->parseCollate();
+                $left = new LikeExpr(
+                    left: $left,
+                    right: $right,
+                    op: 'match',
+                    not: $not,
+                    escape: null,
+                    start: $left->start,
+                    end: $right->end,
+                );
+                continue;
+            }
+
+            if ($token instanceof InToken) {
+                $this->advance();
+                $rhs = $this->parseInRhs();
+                $left = new InExpr(
+                    expr: $left,
+                    rhs: $rhs,
+                    not: $not,
+                    start: $left->start,
+                    end: $rhs instanceof AstNode ? $rhs->end : $left->end,
+                );
+                continue;
+            }
+
+            if ($token instanceof BetweenToken) {
+                $this->advance();
+                $low = $this->parseCollate();
+                $this->expect(AndToken::class);
+                $high = $this->parseCollate();
+                $left = new BetweenExpr(
+                    expr: $left,
+                    low: $low,
+                    high: $high,
+                    not: $not,
+                    start: $left->start,
+                    end: $high->end,
+                );
+                continue;
+            }
+
+            break;
+        }
+
+        return $left;
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseIs(Expr $left): IsExpr
+    {
+        $this->advance(); // IS
+        $not = $this->peek() instanceof NotToken;
+
+        if ($not) {
+            $this->advance();
+        }
+
+        if ($this->peek() instanceof DistinctToken) {
+            $this->advance();
+            $this->expect(FromToken::class);
+            $right = $this->parseCollate();
+
+            return new IsExpr(
+                left: $left,
+                right: $right,
+                mode: $not ? 'is' : 'isnot',
+                start: $left->start,
+                end: $right->end,
+            );
+        }
+
+        if ($this->peek() instanceof NullToken) {
+            $null = $this->advance();
+
+            return new IsExpr(
+                left: $left,
+                right: null,
+                mode: $not ? 'isnot' : 'isnull',
+                start: $left->start,
+                end: $null->end,
+            );
+        }
+
+        $right = $this->parseCollate();
+
+        return new IsExpr(
+            left: $left,
+            right: $right,
+            mode: $not ? 'isnot' : 'is',
+            start: $left->start,
+            end: $right->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseCollate(): Expr
+    {
+        $left = $this->parseArrowRight();
+
+        while ($this->peek() instanceof CollateToken) {
+            $this->advance();
+            $name = $this->parseName();
+            $left = new CollateExpr(
+                expr: $left,
+                collation: $name,
+                start: $left->start,
+                end: $name->end,
+            );
+        }
+
+        return $left;
+    }
+
+    /**
+     * ->> binds looser than ||.
+     */
+    private function parseArrowRight(): Expr
+    {
+        $left = $this->parseConcat();
+
+        for (;;) {
+            $ptr = $this->peek();
+
+            if (!$ptr instanceof PtrToken || $ptr->text !== '->>') {
+                break;
+            }
+
+            $this->advance();
+            $left = $this->binary($left, '->>', $this->parseConcat());
+        }
+
+        return $left;
+    }
+
+    private function parseConcat(): Expr
+    {
+        $left = $this->parseArrow();
+
+        while ($this->peek() instanceof ConcatToken) {
+            $this->advance();
+            $left = $this->binary($left, '||', $this->parseArrow());
+        }
+
+        return $left;
+    }
+
+    /**
+     * -> binds tighter than ||.
+     */
+    private function parseArrow(): Expr
+    {
+        $left = $this->parseBitOr();
+
+        for (;;) {
+            $ptr = $this->peek();
+
+            if (!$ptr instanceof PtrToken || $ptr->text !== '->') {
+                break;
+            }
+
+            $this->advance();
+            $left = $this->binary($left, '->', $this->parseBitOr());
+        }
+
+        return $left;
+    }
+
+    private function parseBitOr(): Expr
+    {
+        $left = $this->parseBitAnd();
+
+        while ($this->peek() instanceof BitOrToken) {
+            $this->advance();
+            $left = $this->binary($left, '|', $this->parseBitAnd());
+        }
+
+        return $left;
+    }
+
+    private function parseBitAnd(): Expr
+    {
+        $left = $this->parseShift();
+
+        while ($this->peek() instanceof BitAndToken) {
+            $this->advance();
+            $left = $this->binary($left, '&', $this->parseShift());
+        }
+
+        return $left;
+    }
+
+    private function parseShift(): Expr
+    {
+        $left = $this->parseAdditive();
+
+        for (;;) {
+            if ($this->peek() instanceof LShiftToken) {
+                $op = '<<';
+            } elseif ($this->peek() instanceof RShiftToken) {
+                $op = '>>';
+            } else {
+                break;
+            }
+
+            $this->advance();
+            $left = $this->binary($left, $op, $this->parseAdditive());
+        }
+
+        return $left;
+    }
+
+    private function parseAdditive(): Expr
+    {
+        $left = $this->parseMultiplicative();
+
+        for (;;) {
+            if ($this->peek() instanceof PlusToken) {
+                $op = '+';
+            } elseif ($this->peek() instanceof MinusToken) {
+                $op = '-';
+            } else {
+                break;
+            }
+
+            $this->advance();
+            $left = $this->binary($left, $op, $this->parseMultiplicative());
+        }
+
+        return $left;
+    }
+
+    private function parseMultiplicative(): Expr
+    {
+        $left = $this->parseUnary();
+
+        for (;;) {
+            if ($this->peek() instanceof StarToken) {
+                $op = '*';
+            } elseif ($this->peek() instanceof SlashToken) {
+                $op = '/';
+            } elseif ($this->peek() instanceof PercentToken) {
+                $op = '%';
+            } else {
+                break;
+            }
+
+            $this->advance();
+            $left = $this->binary($left, $op, $this->parseUnary());
+        }
+
+        return $left;
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseUnary(): Expr
+    {
+        $token = $this->peek();
+
+        if ($token instanceof PlusToken) {
+            $this->advance();
+            $operand = $this->parseUnary();
+
+            return new UnaryExpr(
+                op: '+',
+                operand: $operand,
+                start: $token->start,
+                end: $operand->end,
+            );
+        }
+
+        if ($token instanceof MinusToken) {
+            $this->advance();
+            $operand = $this->parseUnary();
+
+            return new UnaryExpr(
+                op: '-',
+                operand: $operand,
+                start: $token->start,
+                end: $operand->end,
+            );
+        }
+
+        if ($token instanceof BitNotToken) {
+            $this->advance();
+            $operand = $this->parseUnary();
+
+            return new UnaryExpr(
+                op: '~',
+                operand: $operand,
+                start: $token->start,
+                end: $operand->end,
+            );
+        }
+
+        return $this->parseAtom();
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseAtom(): Expr
+    {
+        $token = $this->peek();
+
+        if ($token === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        if ($token instanceof LpToken) {
+            return $this->parseParen();
+        }
+
+        if ($token instanceof IntegerToken) {
+            return $this->parseIntegerLiteral();
+        }
+
+        if ($token instanceof StringToken) {
+            return $this->parseStringLiteral();
+        }
+
+        if ($this->isName($token)) {
+            return $this->parseDotPath($this->parseName());
+        }
+
+        throw $this->error('expected expression', $token);
+    }
+
+    /**
+     * Parenthesized expression: grouping for a single expression, a Vector
+     * when comma-separated.
+     *
+     * @throws ParseError
+     */
+    private function parseParen(): Expr
+    {
+        $lp = $this->advance();
+        $first = $this->parseExpr();
+
+        if ($this->peek() instanceof CommaToken) {
+            $items = [$first];
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $items[] = $this->parseExpr();
+            }
+
+            $rp = $this->expect(RpToken::class);
+
+            return new Vector(items: $items, start: $lp->start, end: $rp->end);
+        }
+
+        $this->expect(RpToken::class);
+
+        return $first;
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseInRhs(): InRhs
+    {
+        $token = $this->peek();
+
+        if ($token instanceof LpToken) {
+            $this->advance();
+
+            if ($this->peek() instanceof SelectToken) {
+                $select = $this->parseSelect();
+                $rp = $this->expect(RpToken::class);
+
+                return new InSelect(
+                    select: $select,
+                    start: $token->start,
+                    end: $rp->end,
                 );
             }
 
-            $expr = $this->parseDotPath($name);
+            $items = [];
 
-            return $this->finishSelectItem($expr, $start);
+            if ($this->peek() instanceof RpToken) {
+                // empty list: IN ()
+            } else {
+                $items[] = $this->parseExpr();
+
+                while ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    $items[] = $this->parseExpr();
+                }
+            }
+
+            $rp = $this->expect(RpToken::class);
+
+            return new InList(
+                items: $items,
+                start: $token->start,
+                end: $rp->end,
+            );
         }
 
-        $expr = $this->parseIntegerLiteral();
+        // Table or table-valued function
+        $name = $this->parseName();
+        $db = null;
 
-        return $this->finishSelectItem($expr, $start);
+        if (
+            $this->peek() instanceof DotToken
+            && $this->isName($this->peekAt(1))
+        ) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        }
+
+        $funcArgs = [];
+
+        if ($this->peek() instanceof LpToken) {
+            $this->advance();
+
+            if ($this->peek() instanceof RpToken) {
+                // f()
+            } else {
+                $funcArgs[] = $this->parseExpr();
+
+                while ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    $funcArgs[] = $this->parseExpr();
+                }
+            }
+
+            $this->expect(RpToken::class);
+        }
+
+        return new InTable(
+            name: $name,
+            db: $db,
+            funcArgs: $funcArgs,
+            start: ($db ?? $name)->start,
+            end: $name->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseStringLiteral(): StringLiteral
+    {
+        $token = $this->advance();
+        $value = \str_replace("''", "'", \substr($token->text, 1, -1));
+
+        return new StringLiteral(
+            value: $value,
+            start: $token->start,
+            end: $token->end,
+        );
+    }
+
+    private function binary(Expr $left, string $op, Expr $right): BinaryExpr
+    {
+        return new BinaryExpr(
+            op: $op,
+            left: $left,
+            right: $right,
+            start: $left->start,
+            end: $right->end,
+        );
     }
 
     /**
