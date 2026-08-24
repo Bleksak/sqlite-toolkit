@@ -15,7 +15,7 @@ abstract class AstNode
 Statements form the top of the tree; expressions are `Expr` subclasses.
 Lists are plain `list` (array) properties, in source order.
 Closed classification fields (`kind`, `type`, `mode`, `order`, `op`, …) are
-string-backed enums in the same namespace (`ConflictPolicyKind`, `SortOrder`,
+string-backed enums in the `Ast\Enum` sub-namespace (`ConflictPolicyKind`, `SortOrder`,
 `Distinct`, `JoinType`, `IsMode`, `CompoundOp`, `CurrentTimeKind`,
 `CteMaterialized`, `FrameKind`, `FrameExclude`, `FrameBoundKind`, `LikeOp`);
 their values are the historical lower-case strings.

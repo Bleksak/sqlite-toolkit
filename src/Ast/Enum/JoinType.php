@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteParser\Ast\Enum;
 
 enum JoinType: string
 {

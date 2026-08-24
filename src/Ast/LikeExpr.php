@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\LikeOp;
+
 final class LikeExpr extends Expr
 {
     public function __construct(

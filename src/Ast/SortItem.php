@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\SortNulls;
+use Bleksak\SqliteParser\Ast\Enum\SortOrder;
+
 final class SortItem extends AstNode
 {
     public function __construct(
