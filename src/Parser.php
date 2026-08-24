@@ -70,6 +70,7 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\Update;
 use Bleksak\SqliteParser\Ast\Upsert;
 use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Ast\ValuesSource;
@@ -316,6 +317,10 @@ final class Parser
             return $this->parseInsert($ctes, $spanStart);
         }
 
+        if ($token instanceof UpdateToken) {
+            return $this->parseUpdate($ctes, $spanStart);
+        }
+
         return $this->parseSelectCore($ctes, $recursive, $spanStart);
     }
 
@@ -324,8 +329,6 @@ final class Parser
      */
     private function parseInsert(?array $ctes, AbstractToken $startTok): Insert
     {
-        $policy = null;
-
         $keyword = $this->advance();
 
         if ($keyword instanceof ReplaceToken) {
@@ -334,48 +337,13 @@ final class Parser
                 start: $keyword->start,
                 end: $keyword->end,
             );
-        }
-
-        if ($this->peek() instanceof OrToken) {
-            $this->advance();
-            $orTok = $this->advance();
-
-            $kind = match (true) {
-                $orTok instanceof RollbackToken => ConflictPolicyKind::Rollback,
-                $orTok instanceof AbortToken => ConflictPolicyKind::Abort,
-                $orTok instanceof FailToken => ConflictPolicyKind::Fail,
-                $orTok instanceof IgnoreToken => ConflictPolicyKind::Ignore,
-                $orTok instanceof ReplaceToken => ConflictPolicyKind::Replace,
-                default => throw $this->error(
-                    'expected conflict policy',
-                    $orTok,
-                ),
-            };
-
-            $policy = new ConflictPolicy(
-                kind: $kind,
-                start: $orTok->start,
-                end: $orTok->end,
-            );
+        } else {
+            $policy = $this->parseOrConflict();
         }
 
         $this->expect(IntoToken::class);
 
-        $table = $this->parseName();
-        $db = null;
-
-        if ($this->peek() instanceof DotToken) {
-            $this->advance();
-            $db = $table;
-            $table = $this->parseName();
-        }
-
-        $alias = null;
-
-        if ($this->peek() instanceof AsToken) {
-            $this->advance();
-            $alias = $this->parseName();
-        }
+        [$table, $db, $alias] = $this->parseXFullname();
 
         $columns = null;
 
@@ -425,16 +393,14 @@ final class Parser
             $upserts[] = $this->parseUpsert();
         }
 
-        $returning = null;
+        $returning = $this->parseReturning();
         $end = $source->end;
 
         if ($upserts !== []) {
             $end = $upserts[\count($upserts) - 1]->end;
         }
 
-        if ($this->peek() instanceof ReturningToken) {
-            $this->advance();
-            $returning = $this->parseSelectItems();
+        if ($returning !== null) {
             $end = $returning[\count($returning) - 1]->end;
         }
 
@@ -507,6 +473,164 @@ final class Parser
             start: $on->start,
             end: $action->end,
         );
+    }
+
+    /**
+     * @param list<Cte>|null $ctes
+     */
+    private function parseUpdate(?array $ctes, AbstractToken $startTok): Update
+    {
+        $this->advance(); // UPDATE
+        $policy = $this->parseOrConflict();
+        [$table, $db, $alias] = $this->parseXFullname();
+        $indexHint = $this->parseIndexHint();
+        $this->expect(SetToken::class);
+        $sets = $this->parseSetItems();
+        $from = $this->parseFrom();
+        $where = null;
+
+        if ($this->peek() instanceof WhereToken) {
+            $this->advance();
+            $where = $this->parseExpr();
+        }
+
+        $returning = $this->parseReturning();
+
+        $end = $sets[\count($sets) - 1]->end;
+
+        if ($from !== null) {
+            $end = $from[\count($from) - 1]->end;
+        }
+
+        if ($where !== null) {
+            $end = $where->end;
+        }
+
+        if ($returning !== null) {
+            $end = $returning[\count($returning) - 1]->end;
+        }
+
+        return new Update(
+            ctes: $ctes,
+            table: $table,
+            db: $db,
+            alias: $alias,
+            policy: $policy,
+            indexHint: $indexHint,
+            sets: $sets,
+            from: $from,
+            where: $where,
+            returning: $returning,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * Parses the optional `OR <conflict-type>` after the INSERT/UPDATE keyword.
+     */
+    private function parseOrConflict(): ?ConflictPolicy
+    {
+        if (!$this->peek() instanceof OrToken) {
+            return null;
+        }
+
+        $this->advance();
+        $orTok = $this->advance();
+
+        $kind = match (true) {
+            $orTok instanceof RollbackToken => ConflictPolicyKind::Rollback,
+            $orTok instanceof AbortToken => ConflictPolicyKind::Abort,
+            $orTok instanceof FailToken => ConflictPolicyKind::Fail,
+            $orTok instanceof IgnoreToken => ConflictPolicyKind::Ignore,
+            $orTok instanceof ReplaceToken => ConflictPolicyKind::Replace,
+            default => throw $this->error('expected conflict policy', $orTok),
+        };
+
+        return new ConflictPolicy(
+            kind: $kind,
+            start: $orTok->start,
+            end: $orTok->end,
+        );
+    }
+
+    /**
+     * Parses `nm [DOT nm] [AS nm]`.
+     *
+     * @return array{0: Name, 1: ?Name, 2: ?Name} table, db, alias
+     */
+    private function parseXFullname(): array
+    {
+        $table = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $table;
+            $table = $this->parseName();
+        }
+
+        $alias = null;
+
+        if ($this->peek() instanceof AsToken) {
+            $this->advance();
+            $alias = $this->parseName();
+        }
+
+        return [$table, $db, $alias];
+    }
+
+    /**
+     * Parses `INDEXED BY name` | `NOT INDEXED`.
+     */
+    private function parseIndexHint(): ?IndexHint
+    {
+        $token = $this->peek();
+
+        if ($token instanceof IndexedToken) {
+            $hintTok = $this->advance();
+
+            if ($this->peek() instanceof ByToken) {
+                $this->advance();
+                $name = $this->parseName();
+
+                return new IndexHint(
+                    notIndexed: false,
+                    name: $name,
+                    start: $hintTok->start,
+                    end: $name->end,
+                );
+            }
+        } elseif (
+            $token instanceof NotToken
+            && $this->peekAt(1) instanceof IndexedToken
+        ) {
+            $hintTok = $this->advance();
+            $indexedTok = $this->advance();
+
+            return new IndexHint(
+                notIndexed: true,
+                name: null,
+                start: $hintTok->start,
+                end: $indexedTok->end,
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<SelectItem>|null
+     */
+    private function parseReturning(): ?array
+    {
+        if (!$this->peek() instanceof ReturningToken) {
+            return null;
+        }
+
+        $this->advance();
+
+        return $this->parseSelectItems();
     }
 
     /**
@@ -2446,36 +2570,7 @@ final class Parser
             $alias = $this->parseName();
         }
 
-        $indexHint = null;
-        $token = $this->peek();
-
-        if ($token instanceof IndexedToken) {
-            $hintTok = $this->advance();
-
-            if ($this->peek() instanceof ByToken) {
-                $this->advance();
-                $name = $this->parseName();
-                $indexHint = new IndexHint(
-                    notIndexed: false,
-                    name: $name,
-                    start: $hintTok->start,
-                    end: $name->end,
-                );
-            }
-        } elseif (
-            $token instanceof NotToken
-            && $this->peekAt(1) instanceof IndexedToken
-        ) {
-            $hintTok = $this->advance();
-            $indexedTok = $this->advance();
-
-            $indexHint = new IndexHint(
-                notIndexed: true,
-                name: null,
-                start: $hintTok->start,
-                end: $indexedTok->end,
-            );
-        }
+        $indexHint = $this->parseIndexHint();
 
         $end = $source->end;
 

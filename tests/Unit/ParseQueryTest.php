@@ -37,6 +37,7 @@ use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\Frame;
 use Bleksak\SqliteParser\Ast\FromTerm;
+use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 use Bleksak\SqliteParser\Ast\InSelect;
@@ -57,6 +58,7 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\Update;
 use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Ast\ValuesSource;
 use Bleksak\SqliteParser\Ast\Vector;
@@ -1057,6 +1059,171 @@ final class ParseQueryTest extends TestCase
                 self::assertCount(2, $vector->items);
             },
         ];
+        yield 'update basic' => [
+            'UPDATE t SET a = 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertSame('t', $upd->table->text);
+                self::assertNull($upd->db);
+                self::assertNull($upd->alias);
+                self::assertNull($upd->policy);
+                self::assertNull($upd->indexHint);
+                self::assertNull($upd->from);
+                self::assertNull($upd->where);
+                self::assertNull($upd->returning);
+                self::assertCount(1, $upd->sets);
+                self::assertSame('a', $upd->sets[0]->columns[0]->text);
+                self::assertSame(
+                    '1',
+                    self::lit(
+                        $upd->sets[0]->value,
+                        IntegerLiteral::class,
+                    )->value,
+                );
+            },
+        ];
+        yield 'update multiple sets' => [
+            'UPDATE t SET a = 1, b = 2, c = a + 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertCount(3, $upd->sets);
+                self::assertSame('c', $upd->sets[2]->columns[0]->text);
+                self::assertSame('+', self::bin($upd->sets[2]->value)->op);
+            },
+        ];
+        yield 'update where' => [
+            'UPDATE t SET a = 1 WHERE a < 5',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertSame('<', self::bin($upd->where)->op);
+            },
+        ];
+        yield 'update returning' => [
+            'UPDATE t SET a = 1 WHERE a < 5 RETURNING a, b',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                $returning = $upd->returning;
+                self::assertNotNull($returning);
+                self::assertCount(2, $returning);
+            },
+        ];
+        yield 'update alias' => [
+            'UPDATE t AS u SET a = 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertSame('u', $upd->alias?->text);
+            },
+        ];
+        yield 'update db qualified' => [
+            'UPDATE main.t SET a = 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertSame('main', $upd->db?->text);
+                self::assertSame('t', $upd->table->text);
+            },
+        ];
+        yield 'update quoted names' => [
+            'UPDATE "t" SET "a" = 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertSame('t', $upd->table->text);
+                self::assertTrue($upd->table->quoted);
+                self::assertSame('a', $upd->sets[0]->columns[0]->text);
+                self::assertTrue($upd->sets[0]->columns[0]->quoted);
+            },
+        ];
+        yield 'update from' => [
+            'UPDATE t SET a = u.x FROM u',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                $from = $upd->from;
+                self::assertNotNull($from);
+                self::assertCount(1, $from);
+                self::assertSame('u', $from[0]->source->name?->text);
+                self::assertCount(
+                    2,
+                    self::lit($upd->sets[0]->value, DotPath::class)->parts,
+                );
+            },
+        ];
+        yield 'update from multiple terms with where' => [
+            'UPDATE t SET a = 1 FROM u, v WHERE t.id = v.id',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                $from = $upd->from;
+                self::assertNotNull($from);
+                self::assertCount(2, $from);
+                self::assertSame('v', $from[1]->source->name?->text);
+                self::assertSame('=', self::bin($upd->where)->op);
+            },
+        ];
+        yield 'update from subquery' => [
+            'UPDATE t SET a = 1 FROM (SELECT id FROM s) f WHERE t.id = f.id',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                $from = $upd->from;
+                self::assertNotNull($from);
+                self::assertCount(1, $from);
+                self::assertSame('f', $from[0]->alias?->text);
+                self::assertNotNull($from[0]->source->select);
+            },
+        ];
+        yield 'update indexed by' => [
+            'UPDATE t INDEXED BY idx SET a = 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertInstanceOf(IndexHint::class, $upd->indexHint);
+                $hint = $upd->indexHint;
+                self::assertFalse($hint->notIndexed);
+                self::assertSame('idx', $hint->name?->text);
+            },
+        ];
+        yield 'update not indexed' => [
+            'UPDATE t NOT INDEXED SET a = 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertInstanceOf(IndexHint::class, $upd->indexHint);
+                $hint = $upd->indexHint;
+                self::assertTrue($hint->notIndexed);
+                self::assertNull($hint->name);
+            },
+        ];
+        yield 'update or rollback' => [
+            'UPDATE OR ROLLBACK t SET a = 1',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                $policy = $upd->policy;
+                self::assertInstanceOf(ConflictPolicy::class, $policy);
+                self::assertSame(ConflictPolicyKind::Rollback, $policy->kind);
+            },
+        ];
+        yield 'update with cte' => [
+            'WITH c AS (SELECT 1 AS v) UPDATE t SET a = v FROM c',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                $ctes = $upd->ctes;
+                self::assertNotNull($ctes);
+                self::assertCount(1, $ctes);
+                self::assertSame('c', $ctes[0]->name->text);
+            },
+        ];
+        yield 'update tuple set' => [
+            'UPDATE t SET (a, b) = (1, 2)',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertCount(1, $upd->sets);
+                self::assertCount(2, $upd->sets[0]->columns);
+                self::assertSame('a', $upd->sets[0]->columns[0]->text);
+                self::assertInstanceOf(Vector::class, $upd->sets[0]->value);
+            },
+        ];
+        yield 'update tuple set from subquery' => [
+            'UPDATE t SET (a, b) = (SELECT x, y FROM s)',
+            static function (StatementInterface $s): void {
+                $upd = self::assertUpdate($s);
+                self::assertInstanceOf(Subquery::class, $upd->sets[0]->value);
+            },
+        ];
     }
 
     #[DataProvider('validQueries')]
@@ -1458,6 +1625,11 @@ final class ParseQueryTest extends TestCase
         yield 'insert upsert without source' => [
             'INSERT INTO t ON CONFLICT (a) DO NOTHING',
         ];
+        yield 'update without set' => ['UPDATE t'];
+        yield 'update set without value' => ['UPDATE t SET a ='];
+        yield 'update or without policy' => ['UPDATE OR t SET a = 1'];
+        yield 'update with limit' => ['UPDATE t SET a = 1 LIMIT 1'];
+        yield 'update with order by' => ['UPDATE t SET a = 1 ORDER BY a'];
     }
 
     #[DataProvider('invalidQueries')]
@@ -1477,6 +1649,13 @@ final class ParseQueryTest extends TestCase
     private static function assertInsert(StatementInterface $s): Insert
     {
         self::assertInstanceOf(Insert::class, $s);
+
+        return $s;
+    }
+
+    private static function assertUpdate(StatementInterface $s): Update
+    {
+        self::assertInstanceOf(Update::class, $s);
 
         return $s;
     }
