@@ -608,18 +608,16 @@ final class ParseQueryTest extends TestCase
         yield 'explain select' => [
             'EXPLAIN SELECT 1',
             static function (Statement $s): void {
-                $explain = self::assertInstanceOf(Explain::class, $s);
-                self::assertFalse($explain->queryPlan);
-                self::assertSelect($explain->statement);
+                self::assertInstanceOf(Explain::class, $s);
+                self::assertFalse($s->queryPlan);
+                self::assertSelect($s->statement);
             },
         ];
         yield 'explain query plan' => [
             'EXPLAIN QUERY PLAN SELECT 1',
             static function (Statement $s): void {
-                self::assertTrue(self::assertInstanceOf(
-                    Explain::class,
-                    $s,
-                )->queryPlan);
+                self::assertInstanceOf(Explain::class, $s);
+                self::assertTrue($s->queryPlan);
             },
         ];
         yield 'keywords as column names' => [

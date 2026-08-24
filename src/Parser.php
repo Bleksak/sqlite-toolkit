@@ -18,6 +18,7 @@ use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Exists;
+use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\FromSource;
@@ -81,6 +82,7 @@ use Bleksak\SqliteParser\Lexer\Token\EqToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
 use Bleksak\SqliteParser\Lexer\Token\ExceptToken;
 use Bleksak\SqliteParser\Lexer\Token\ExistsToken;
+use Bleksak\SqliteParser\Lexer\Token\ExplainToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeToken;
@@ -117,9 +119,11 @@ use Bleksak\SqliteParser\Lexer\Token\OrderToken;
 use Bleksak\SqliteParser\Lexer\Token\OrToken;
 use Bleksak\SqliteParser\Lexer\Token\OverToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
+use Bleksak\SqliteParser\Lexer\Token\PlanToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
 use Bleksak\SqliteParser\Lexer\Token\PtrToken;
 use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
+use Bleksak\SqliteParser\Lexer\Token\QueryToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
 use Bleksak\SqliteParser\Lexer\Token\RowToken;
@@ -160,7 +164,9 @@ final class Parser
         $this->pos = 0;
         $this->sql = $sql;
 
-        $statement = $this->parseSelect();
+        $statement = $this->peek() instanceof ExplainToken
+            ? $this->parseExplain()
+            : $this->parseSelect();
 
         if ($this->peek() instanceof SemicolonToken) {
             $this->advance();
@@ -169,6 +175,33 @@ final class Parser
         $this->expectEof();
 
         return $statement;
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseExplain(): Explain
+    {
+        $kw = $this->advance();
+        $queryPlan = false;
+
+        if (
+            $this->peek() instanceof QueryToken
+            && $this->peekAt(1) instanceof PlanToken
+        ) {
+            $this->advance();
+            $this->advance();
+            $queryPlan = true;
+        }
+
+        $statement = $this->parseSelect();
+
+        return new Explain(
+            queryPlan: $queryPlan,
+            statement: $statement,
+            start: $kw->start,
+            end: $statement->end,
+        );
     }
 
     /**
