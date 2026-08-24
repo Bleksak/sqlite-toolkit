@@ -70,6 +70,7 @@ use Bleksak\SqliteParser\Lexer\Token\CollateToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
+use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DescToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
@@ -114,12 +115,14 @@ use Bleksak\SqliteParser\Lexer\Token\OffsetToken;
 use Bleksak\SqliteParser\Lexer\Token\OnToken;
 use Bleksak\SqliteParser\Lexer\Token\OrderToken;
 use Bleksak\SqliteParser\Lexer\Token\OrToken;
+use Bleksak\SqliteParser\Lexer\Token\OverToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
 use Bleksak\SqliteParser\Lexer\Token\PtrToken;
 use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
+use Bleksak\SqliteParser\Lexer\Token\RowToken;
 use Bleksak\SqliteParser\Lexer\Token\RpToken;
 use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
@@ -440,6 +443,23 @@ final class Parser
             limit: $limit,
             start: $keyword->start,
             end: $end,
+        );
+    }
+
+    /**
+     * Parses a keyword token that is used as a plain identifier.
+     */
+    private function parseKeywordName(
+        #[\SensitiveParameter]
+        AbstractToken $token,
+    ): Name {
+        $this->advance();
+
+        return new Name(
+            text: $token->text,
+            quoted: false,
+            start: $token->start,
+            end: $token->end,
         );
     }
 
@@ -1540,11 +1560,7 @@ final class Parser
         $on = null;
         $using = null;
 
-        while (
-            $token instanceof CommaToken
-            || $token instanceof JoinToken
-            || $token instanceof JoinKwToken
-        ) {
+        while ($token instanceof CommaToken || $this->isJoinStart($token)) {
             $join = null;
             $joinEnd = null;
 
@@ -1770,7 +1786,9 @@ final class Parser
             );
         }
 
-        $name = $this->parseName();
+        $name = $token instanceof JoinKwToken && !$this->isJoinStart($token)
+            ? $this->parseKeywordName($token)
+            : $this->parseName();
         $db = null;
 
         if (
@@ -2051,8 +2069,64 @@ final class Parser
             || $token instanceof DblquotedToken
             || $token instanceof BackquotedToken
             || $token instanceof BracketToken
+            || $token instanceof StringToken
             || $token instanceof CaseToken
+            || $token instanceof CurrentToken
+            || $token instanceof OverToken
+            || $token instanceof RowToken
+            || $token instanceof MatchToken
+            || $token instanceof LikeKwToken
         );
+    }
+
+    /**
+     * Whether the token starts a join clause (a bare join keyword only
+     * counts when it is actually followed by JOIN).
+     */
+    private function isJoinStart(
+        #[\SensitiveParameter]
+        ?AbstractToken $token,
+    ): bool {
+        if ($token === null) {
+            return false;
+        }
+
+        if ($token instanceof JoinToken) {
+            return true;
+        }
+
+        if (!$token instanceof JoinKwToken) {
+            return false;
+        }
+
+        $word = \strtoupper($token->text);
+
+        if ($word === 'CROSS' || $word === 'NATURAL') {
+            return $this->peekAt(1) instanceof JoinToken;
+        }
+
+        if (
+            $word === 'LEFT'
+            || $word === 'RIGHT'
+            || $word === 'FULL'
+            || $word === 'INNER'
+        ) {
+            $next = $this->peekAt(1);
+
+            if ($next instanceof JoinToken) {
+                return true;
+            }
+
+            $outer = $this->peekAt(2);
+
+            return (
+                $next instanceof JoinKwToken
+                && \strtoupper($next->text) === 'OUTER'
+                && $outer instanceof JoinToken
+            );
+        }
+
+        return false;
     }
 
     /**
@@ -2075,11 +2149,12 @@ final class Parser
         $quoted =
             $token instanceof DblquotedToken
             || $token instanceof BackquotedToken
-            || $token instanceof BracketToken;
+            || $token instanceof BracketToken
+            || $token instanceof StringToken;
         $text = $token->text;
 
         if ($quoted) {
-            $text = \substr($text, 1, -1);
+            $text = \str_replace("''", "'", \substr($text, 1, -1));
         }
 
         return new Name(
