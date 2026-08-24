@@ -8,7 +8,6 @@ final class Call extends Expr
 {
     /**
      * @param list<Expr> $args
-     * @param 'distinct'|'all'|null $distinct
      * @param list<SortItem>|null $orderBy
      * @param WindowRef|null $window
      */
@@ -16,7 +15,7 @@ final class Call extends Expr
         public readonly Name $name,
         public readonly array $args,
         public readonly bool $star,
-        public readonly ?string $distinct,
+        public readonly ?Distinct $distinct,
         public readonly ?array $orderBy,
         public readonly ?Expr $filter,
         public readonly ?AstNode $window,

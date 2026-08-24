@@ -6,11 +6,8 @@ namespace Bleksak\SqliteParser\Ast;
 
 final class ConflictPolicy extends AstNode
 {
-    /**
-     * @param 'rollback'|'abort'|'fail'|'ignore'|'replace' $kind
-     */
     public function __construct(
-        public readonly string $kind,
+        public readonly ConflictPolicyKind $kind,
         int $start,
         int $end,
     ) {

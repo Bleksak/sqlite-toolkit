@@ -12,12 +12,17 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\CompoundOp;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\CompoundTerm;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
+use Bleksak\SqliteParser\Ast\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Cte;
+use Bleksak\SqliteParser\Ast\CteMaterialized;
 use Bleksak\SqliteParser\Ast\CurrentTime;
+use Bleksak\SqliteParser\Ast\CurrentTimeKind;
 use Bleksak\SqliteParser\Ast\DefaultValues;
+use Bleksak\SqliteParser\Ast\Distinct;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
@@ -27,6 +32,9 @@ use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\Frame;
 use Bleksak\SqliteParser\Ast\FrameBound;
+use Bleksak\SqliteParser\Ast\FrameBoundKind;
+use Bleksak\SqliteParser\Ast\FrameExclude;
+use Bleksak\SqliteParser\Ast\FrameKind;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\IndexHint;
@@ -38,8 +46,11 @@ use Bleksak\SqliteParser\Ast\Insert;
 use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\IsExpr;
+use Bleksak\SqliteParser\Ast\IsMode;
 use Bleksak\SqliteParser\Ast\Join;
+use Bleksak\SqliteParser\Ast\JoinType;
 use Bleksak\SqliteParser\Ast\LikeExpr;
+use Bleksak\SqliteParser\Ast\LikeOp;
 use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\NullLiteral;
@@ -51,6 +62,8 @@ use Bleksak\SqliteParser\Ast\SelectSource;
 use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Ast\SortItem;
+use Bleksak\SqliteParser\Ast\SortNulls;
+use Bleksak\SqliteParser\Ast\SortOrder;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\Statement;
 use Bleksak\SqliteParser\Ast\StringLiteral;
@@ -105,6 +118,7 @@ use Bleksak\SqliteParser\Lexer\Token\ExplainToken;
 use Bleksak\SqliteParser\Lexer\Token\FailToken;
 use Bleksak\SqliteParser\Lexer\Token\FilterToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
+use Bleksak\SqliteParser\Lexer\Token\FollowingToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupsToken;
@@ -150,6 +164,7 @@ use Bleksak\SqliteParser\Lexer\Token\PartitionToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlanToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
+use Bleksak\SqliteParser\Lexer\Token\PrecedingToken;
 use Bleksak\SqliteParser\Lexer\Token\PtrToken;
 use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
 use Bleksak\SqliteParser\Lexer\Token\QueryToken;
@@ -315,7 +330,7 @@ final class Parser
 
         if ($keyword instanceof ReplaceToken) {
             $policy = new ConflictPolicy(
-                kind: 'replace',
+                kind: ConflictPolicyKind::Replace,
                 start: $keyword->start,
                 end: $keyword->end,
             );
@@ -326,11 +341,11 @@ final class Parser
             $orTok = $this->advance();
 
             $kind = match (true) {
-                $orTok instanceof RollbackToken => 'rollback',
-                $orTok instanceof AbortToken => 'abort',
-                $orTok instanceof FailToken => 'fail',
-                $orTok instanceof IgnoreToken => 'ignore',
-                $orTok instanceof ReplaceToken => 'replace',
+                $orTok instanceof RollbackToken => ConflictPolicyKind::Rollback,
+                $orTok instanceof AbortToken => ConflictPolicyKind::Abort,
+                $orTok instanceof FailToken => ConflictPolicyKind::Fail,
+                $orTok instanceof IgnoreToken => ConflictPolicyKind::Ignore,
+                $orTok instanceof ReplaceToken => ConflictPolicyKind::Replace,
                 default => throw $this->error(
                     'expected conflict policy',
                     $orTok,
@@ -667,7 +682,7 @@ final class Parser
 
         $this->expect(AsToken::class);
 
-        $materialized = 'any';
+        $materialized = CteMaterialized::Any;
         $token = $this->peek();
 
         if (
@@ -676,10 +691,10 @@ final class Parser
         ) {
             $this->advance();
             $this->advance();
-            $materialized = 'no';
+            $materialized = CteMaterialized::No;
         } elseif ($token instanceof MaterializedToken) {
             $this->advance();
-            $materialized = 'yes';
+            $materialized = CteMaterialized::Yes;
         }
 
         $this->expect(LpToken::class);
@@ -720,11 +735,23 @@ final class Parser
             || $token instanceof IntersectToken
         ) {
             $opTok = $this->advance();
-            $op = \strtolower($opTok->text);
 
-            if ($op === 'union' && $this->peek() instanceof AllToken) {
+            if (
+                $opTok instanceof UnionToken
+                && $this->peek() instanceof AllToken
+            ) {
                 $this->advance();
-                $op .= ' all';
+                $op = CompoundOp::UnionAll;
+            } else {
+                $op = match (true) {
+                    $opTok instanceof UnionToken => CompoundOp::Union,
+                    $opTok instanceof ExceptToken => CompoundOp::Except,
+                    $opTok instanceof IntersectToken => CompoundOp::Intersect,
+                    default => throw $this->error(
+                        'unknown compound operator',
+                        $opTok,
+                    ),
+                };
             }
 
             $token = $this->peek();
@@ -768,15 +795,15 @@ final class Parser
     {
         $keyword = $this->expect(SelectToken::class);
 
-        $distinct = 'none';
+        $distinct = Distinct::None;
         $token = $this->peek();
 
         if ($token instanceof DistinctToken) {
             $this->advance();
-            $distinct = 'distinct';
+            $distinct = Distinct::Distinct;
         } elseif ($token instanceof AllToken) {
             $this->advance();
-            $distinct = 'all';
+            $distinct = Distinct::All;
         }
 
         $items = $this->parseSelectItems();
@@ -1139,7 +1166,7 @@ final class Parser
                 $left = new IsExpr(
                     left: $left,
                     right: null,
-                    mode: 'isnull',
+                    mode: IsMode::IsNull,
                     start: $left->start,
                     end: $token->end,
                 );
@@ -1151,7 +1178,7 @@ final class Parser
                 $left = new IsExpr(
                     left: $left,
                     right: null,
-                    mode: 'notnull',
+                    mode: IsMode::NotNull,
                     start: $left->start,
                     end: $token->end,
                 );
@@ -1164,7 +1191,7 @@ final class Parser
                 $left = new IsExpr(
                     left: $left,
                     right: null,
-                    mode: 'notnull',
+                    mode: IsMode::NotNull,
                     start: $left->start,
                     end: $null->end,
                 );
@@ -1182,9 +1209,9 @@ final class Parser
                 }
 
                 $op = match ($token->text) {
-                    'LIKE' => 'like',
-                    'GLOB' => 'glob',
-                    'REGEXP' => 'regexp',
+                    'LIKE' => LikeOp::Like,
+                    'GLOB' => LikeOp::Glob,
+                    'REGEXP' => LikeOp::Regexp,
                     default => throw $this->error(
                         'unknown like operator',
                         $token,
@@ -1209,7 +1236,7 @@ final class Parser
                 $left = new LikeExpr(
                     left: $left,
                     right: $right,
-                    op: 'match',
+                    op: LikeOp::Match,
                     not: $not,
                     escape: null,
                     start: $left->start,
@@ -1273,7 +1300,7 @@ final class Parser
             return new IsExpr(
                 left: $left,
                 right: $right,
-                mode: $not ? 'is' : 'isnot',
+                mode: $not ? IsMode::Is : IsMode::IsNot,
                 start: $left->start,
                 end: $right->end,
             );
@@ -1285,7 +1312,7 @@ final class Parser
             return new IsExpr(
                 left: $left,
                 right: null,
-                mode: $not ? 'isnot' : 'isnull',
+                mode: $not ? IsMode::IsNot : IsMode::IsNull,
                 start: $left->start,
                 end: $null->end,
             );
@@ -1296,7 +1323,7 @@ final class Parser
         return new IsExpr(
             left: $left,
             right: $right,
-            mode: $not ? 'isnot' : 'is',
+            mode: $not ? IsMode::IsNot : IsMode::Is,
             start: $left->start,
             end: $right->end,
         );
@@ -1597,8 +1624,18 @@ final class Parser
         if ($token instanceof CtimeKwToken) {
             $this->advance();
 
+            $kind = match ($token->text) {
+                'current_date' => CurrentTimeKind::Date,
+                'current_time' => CurrentTimeKind::Time,
+                'current_timestamp' => CurrentTimeKind::Timestamp,
+                default => throw $this->error(
+                    'unknown CURRENT keyword',
+                    $token,
+                ),
+            };
+
             return new CurrentTime(
-                kind: \substr($token->text, 8),
+                kind: $kind,
                 start: $token->start,
                 end: $token->end,
             );
@@ -1829,10 +1866,10 @@ final class Parser
         if (!$token instanceof RpToken) {
             if ($token instanceof DistinctToken) {
                 $this->advance();
-                $distinct = 'distinct';
+                $distinct = Distinct::Distinct;
             } elseif ($token instanceof AllToken) {
                 $this->advance();
-                $distinct = 'all';
+                $distinct = Distinct::All;
             } else {
                 $token = $this->peek();
             }
@@ -2002,13 +2039,13 @@ final class Parser
 
         if ($startTok instanceof RangeToken) {
             $this->advance();
-            $kind = 'range';
+            $kind = FrameKind::Range;
         } elseif ($startTok instanceof RowsToken) {
             $this->advance();
-            $kind = 'rows';
+            $kind = FrameKind::Rows;
         } elseif ($startTok instanceof GroupsToken) {
             $this->advance();
-            $kind = 'groups';
+            $kind = FrameKind::Groups;
         }
 
         if ($this->peek() instanceof BetweenToken) {
@@ -2031,16 +2068,16 @@ final class Parser
 
             if ($token instanceof NoToken) {
                 $excludeEnd = $this->expect(OthersToken::class)->end;
-                $exclude = 'no others';
+                $exclude = FrameExclude::NoOthers;
             } elseif ($token instanceof AllToken) {
-                $exclude = 'no others';
+                $exclude = FrameExclude::NoOthers;
             } elseif ($token instanceof CurrentToken) {
                 $excludeEnd = $this->expect(RowToken::class)->end;
-                $exclude = 'current row';
+                $exclude = FrameExclude::CurrentRow;
             } elseif ($token instanceof GroupToken) {
-                $exclude = 'group';
+                $exclude = FrameExclude::Group;
             } elseif ($token instanceof TiesToken) {
-                $exclude = 'ties';
+                $exclude = FrameExclude::Ties;
             }
         }
 
@@ -2080,8 +2117,19 @@ final class Parser
             $dir = $this->advance();
             $last = $dir;
 
+            $kind = match (true) {
+                $dir instanceof FollowingToken
+                    => FrameBoundKind::UnboundedFollowing,
+                $dir instanceof PrecedingToken
+                    => FrameBoundKind::UnboundedPreceding,
+                default => throw $this->error(
+                    'expected PRECEDING or FOLLOWING',
+                    $dir,
+                ),
+            };
+
             return new FrameBound(
-                kind: 'unbounded ' . \strtolower($dir->text),
+                kind: $kind,
                 expr: null,
                 start: $token->start,
                 end: $last->end,
@@ -2093,7 +2141,7 @@ final class Parser
             $last = $this->expect(RowToken::class);
 
             return new FrameBound(
-                kind: 'current row',
+                kind: FrameBoundKind::CurrentRow,
                 expr: null,
                 start: $token->start,
                 end: $last->end,
@@ -2103,8 +2151,17 @@ final class Parser
         $expr = $this->parseExpr();
         $dir = $this->advance();
 
+        $kind = match (true) {
+            $dir instanceof FollowingToken => FrameBoundKind::ExprFollowing,
+            $dir instanceof PrecedingToken => FrameBoundKind::ExprPreceding,
+            default => throw $this->error(
+                'expected PRECEDING or FOLLOWING',
+                $dir,
+            ),
+        };
+
         return new FrameBound(
-            kind: 'expr ' . \strtolower($dir->text),
+            kind: $kind,
             expr: $expr,
             start: $expr->start,
             end: $dir->end,
@@ -2148,10 +2205,10 @@ final class Parser
 
         if ($token instanceof AscToken) {
             $last = $this->advance();
-            $order = 'asc';
+            $order = SortOrder::Asc;
         } elseif ($token instanceof DescToken) {
             $last = $this->advance();
-            $order = 'desc';
+            $order = SortOrder::Desc;
         }
 
         $token = $this->peek();
@@ -2162,10 +2219,10 @@ final class Parser
 
             if ($token instanceof FirstToken) {
                 $last = $this->advance();
-                $nulls = 'first';
+                $nulls = SortNulls::First;
             } elseif ($token instanceof LastToken) {
                 $last = $this->advance();
-                $nulls = 'last';
+                $nulls = SortNulls::Last;
             } else {
                 throw $this->error('expected FIRST or LAST after NULL', $token);
             }
@@ -2255,8 +2312,8 @@ final class Parser
         $terms = [$this->parseFromTerm()];
 
         $token = $this->peek();
-        /** @var 'comma'|'cross'|'full'|'inner'|'left'|'natural'|'right' $type */
-        $type = '';
+        /** @var JoinType $type */
+        $type = JoinType::Inner;
         $on = null;
         $using = null;
 
@@ -2266,7 +2323,7 @@ final class Parser
 
             if ($token instanceof CommaToken) {
                 $this->advance();
-                $type = 'comma';
+                $type = JoinType::Comma;
                 $joinEnd = $token;
             } else {
                 [$type, $token, $joinEnd] = $this->parseJoinKw();
@@ -2276,9 +2333,9 @@ final class Parser
             $jTok = $this->peek();
 
             if ($jTok instanceof OnToken) {
-                if ($type === 'natural' || $type === 'cross') {
+                if ($type === JoinType::Natural || $type === JoinType::Cross) {
                     throw $this->error(
-                        "{$type} join cannot have an ON clause",
+                        "{$type->value} join cannot have an ON clause",
                         $jTok,
                     );
                 }
@@ -2331,7 +2388,7 @@ final class Parser
      * Consumes the join keywords up to and including JOIN.
      * The ON/USING clause belongs after the right-hand term and is parsed by the caller.
      *
-     * @return array{0: 'cross'|'full'|'inner'|'left'|'natural'|'right', 1: AbstractToken, 2: AbstractToken} type, first token, last token
+     * @return array{0: JoinType, 1: AbstractToken, 2: AbstractToken} type, first token, last token
      *
      * @throws ParseError
      */
@@ -2344,8 +2401,7 @@ final class Parser
         }
 
         $last = $startTok;
-        /** @var 'cross'|'full'|'inner'|'left'|'natural'|'right' $type */
-        $type = 'inner';
+        $type = JoinType::Inner;
 
         $token = $this->peek();
 
@@ -2354,15 +2410,15 @@ final class Parser
             $last = $this->advance();
 
             if ($word === 'CROSS') {
-                $type = 'cross';
+                $type = JoinType::Cross;
             } elseif ($word === 'NATURAL') {
-                $type = 'natural';
+                $type = JoinType::Natural;
             } elseif ($word === 'LEFT') {
-                $type = 'left';
+                $type = JoinType::Left;
             } elseif ($word === 'RIGHT') {
-                $type = 'right';
+                $type = JoinType::Right;
             } elseif ($word === 'FULL') {
-                $type = 'full';
+                $type = JoinType::Full;
             }
 
             $outer = $this->peek();

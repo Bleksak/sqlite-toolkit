@@ -14,8 +14,7 @@ final class SingleSelect extends AstNode implements SelectOp
      * @param list<SortItem> $orderBy
      */
     public function __construct(
-        /** @var 'none'|'all'|'distinct' */
-        public readonly string $distinct,
+        public readonly Distinct $distinct,
         public readonly array $items,
         public readonly ?array $from,
         public readonly ?Expr $where,

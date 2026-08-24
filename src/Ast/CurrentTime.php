@@ -6,9 +6,8 @@ namespace Bleksak\SqliteParser\Ast;
 
 final class CurrentTime extends Expr
 {
-    /** @param string $kind 'date' | 'time' | 'timestamp' */
     public function __construct(
-        public readonly string $kind,
+        public readonly CurrentTimeKind $kind,
         int $start,
         int $end,
     ) {

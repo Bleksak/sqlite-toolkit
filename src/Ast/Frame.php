@@ -9,15 +9,11 @@ namespace Bleksak\SqliteParser\Ast;
 // PHP limitation). Carries its own offsets instead.
 final class Frame
 {
-    /**
-     * @param 'groups'|'range'|'rows'|null $kind
-     * @param 'current row'|'group'|'no others'|'ties'|null $exclude
-     */
     public function __construct(
-        public readonly ?string $kind,
+        public readonly ?FrameKind $kind,
         public readonly FrameBound $start,
         public readonly ?FrameBound $end,
-        public readonly ?string $exclude,
+        public readonly ?FrameExclude $exclude,
         public readonly int $startOffset,
         public readonly int $endOffset,
     ) {}

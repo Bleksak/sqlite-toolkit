@@ -8,10 +8,8 @@ final class SortItem extends AstNode
 {
     public function __construct(
         public readonly Expr $expr,
-        /** @var 'asc'|'desc'|null */
-        public readonly ?string $order,
-        /** @var 'first'|'last'|null */
-        public readonly ?string $nulls,
+        public readonly ?SortOrder $order,
+        public readonly ?SortNulls $nulls,
         int $start,
         int $end,
     ) {

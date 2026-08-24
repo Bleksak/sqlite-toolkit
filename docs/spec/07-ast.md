@@ -14,6 +14,11 @@ abstract class AstNode
 
 Statements form the top of the tree; expressions are `Expr` subclasses.
 Lists are plain `list` (array) properties, in source order.
+Closed classification fields (`kind`, `type`, `mode`, `order`, `op`, …) are
+string-backed enums in the same namespace (`ConflictPolicyKind`, `SortOrder`,
+`Distinct`, `JoinType`, `IsMode`, `CompoundOp`, `CurrentTimeKind`,
+`CteMaterialized`, `FrameKind`, `FrameExclude`, `FrameBoundKind`, `LikeOp`);
+their values are the historical lower-case strings.
 
 ## Shared building blocks
 
@@ -33,14 +38,14 @@ final class TypeName extends AstNode   // declared column type / CAST target
 
 final class ConflictPolicy extends AstNode
 {   // ROLLBACK | ABORT | FAIL | IGNORE | REPLACE
-    public readonly string $kind;
+    public readonly ConflictPolicyKind $kind;
 }
 
 final class SortItem extends AstNode
 {
     public readonly Expr $expr;
-    public readonly ?string $order;   // 'asc' | 'desc' | null
-    public readonly ?string $nulls;   // 'first' | 'last' | null
+    public readonly ?SortOrder $order;
+    public readonly ?SortNulls $nulls;
 }
 
 final class Limit extends AstNode
@@ -83,7 +88,7 @@ final class FromSource extends AstNode
 
 final class Join extends AstNode
 {
-    public readonly string $type;   // 'comma' | 'inner' | 'cross' | 'natural'
+    public readonly JoinType $type;
                                     // | 'left' | 'right' | 'full'
     public readonly ?Expr $on;
     public readonly ?list<Name> $using;
@@ -116,7 +121,7 @@ final class Cte extends AstNode
 {
     public readonly Name $name;
     public readonly ?list<Name> $columns;
-    public readonly string $materialized;  // 'any' | 'yes' | 'no'
+    public readonly CteMaterialized $materialized;
     public readonly Select $select;
 }
 
@@ -124,7 +129,7 @@ interface SelectOp extends AstNode {}
 
 final class SingleSelect implements SelectOp
 {
-    public readonly string $distinct;      // 'none' | 'all' | 'distinct'
+    public readonly Distinct $distinct;    // none | all | distinct
     public readonly list<SelectItem> $items;
     public readonly ?list<FromTerm> $from;
     public readonly ?Expr $where;
@@ -148,7 +153,7 @@ final class CompoundSelect implements SelectOp
 
 final class CompoundTerm extends AstNode
 {
-    public readonly string $op;    // 'union' | 'union all' | 'except' | 'intersect'
+    public readonly CompoundOp $op;
     public readonly SelectOp $select;
 }
 ```
@@ -502,7 +507,7 @@ final class Parameter extends Expr
 }
 final class CurrentTime extends Expr
 {
-    public readonly string $kind;        // 'date' | 'time' | 'timestamp'
+    public readonly CurrentTimeKind $kind;
 }
 
 // names and calls
@@ -515,7 +520,7 @@ final class Call extends Expr
     public readonly Name $name;
     public readonly list<Expr> $args;    // empty for f()
     public readonly bool $star;          // f(*)
-    public readonly ?string $distinct;   // 'distinct' | 'all' | null
+    public readonly ?Distinct $distinct;
     public readonly ?list<SortItem> $orderBy;  // f(args ORDER BY …)
     public readonly ?Expr $filter;       // FILTER (WHERE e)
     public readonly ?WindowRef $window;  // OVER …
@@ -539,15 +544,14 @@ final class WindowSpec extends AstNode
 }
 final class Frame extends AstNode
 {
-    public readonly ?string $kind;       // 'range' | 'rows' | 'groups' | null (default range)
+    public readonly ?FrameKind $kind;       // default range
     public readonly FrameBound $start;
     public readonly ?FrameBound $end;    // null → CURRENT ROW
-    public readonly ?string $exclude;    // 'no others' | 'current row' | 'group' | 'ties'
+    public readonly ?FrameExclude $exclude;
 }
 final class FrameBound extends AstNode
 {
-    public readonly string $kind;        // 'unbounded preceding' | 'unbounded following'
-                                         // | 'current row' | 'expr preceding' | 'expr following'
+    public readonly FrameBoundKind $kind;
     public readonly ?Expr $expr;
 }
 
@@ -584,7 +588,7 @@ final class LikeExpr extends Expr
 {
     public readonly Expr $left;
     public readonly Expr $right;
-    public readonly string $op;          // 'like' | 'glob' | 'regexp' | 'match'
+    public readonly LikeOp $op;
     public readonly bool $not;
     public readonly ?Expr $escape;
 }
@@ -614,7 +618,7 @@ final class IsExpr extends Expr
 {
     public readonly Expr $left;
     public readonly ?Expr $right;        // null for ISNULL / NOTNULL forms
-    public readonly string $mode;        // 'is' | 'isnot' | 'isnull' | 'notnull'
+    public readonly IsMode $mode;
 }
 final class Exists extends Expr { public readonly Select $select; }
 final class Subquery extends Expr { public readonly Select $select; }
