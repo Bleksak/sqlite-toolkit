@@ -19,6 +19,7 @@ use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
+use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 use Bleksak\SqliteParser\Ast\InRhs;
@@ -26,6 +27,7 @@ use Bleksak\SqliteParser\Ast\InSelect;
 use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\IsExpr;
+use Bleksak\SqliteParser\Ast\Join;
 use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
@@ -79,10 +81,13 @@ use Bleksak\SqliteParser\Lexer\Token\GroupToken;
 use Bleksak\SqliteParser\Lexer\Token\GtToken;
 use Bleksak\SqliteParser\Lexer\Token\HavingToken;
 use Bleksak\SqliteParser\Lexer\Token\IdToken;
+use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
 use Bleksak\SqliteParser\Lexer\Token\InToken;
 use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
 use Bleksak\SqliteParser\Lexer\Token\IsToken;
+use Bleksak\SqliteParser\Lexer\Token\JoinKwToken;
+use Bleksak\SqliteParser\Lexer\Token\JoinToken;
 use Bleksak\SqliteParser\Lexer\Token\LastToken;
 use Bleksak\SqliteParser\Lexer\Token\LeToken;
 use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
@@ -98,6 +103,7 @@ use Bleksak\SqliteParser\Lexer\Token\NotToken;
 use Bleksak\SqliteParser\Lexer\Token\NullsToken;
 use Bleksak\SqliteParser\Lexer\Token\NullToken;
 use Bleksak\SqliteParser\Lexer\Token\OffsetToken;
+use Bleksak\SqliteParser\Lexer\Token\OnToken;
 use Bleksak\SqliteParser\Lexer\Token\OrderToken;
 use Bleksak\SqliteParser\Lexer\Token\OrToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
@@ -113,6 +119,7 @@ use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
 use Bleksak\SqliteParser\Lexer\Token\ThenToken;
+use Bleksak\SqliteParser\Lexer\Token\UsingToken;
 use Bleksak\SqliteParser\Lexer\Token\VariableToken;
 use Bleksak\SqliteParser\Lexer\Token\WhenToken;
 
@@ -1279,7 +1286,146 @@ final class Parser
 
         $this->advance();
 
-        return [$this->parseFromTerm()];
+        return $this->parseFromTerms();
+    }
+
+    /**
+     * @return list<FromTerm>
+     *
+     * @throws ParseError
+     */
+    private function parseFromTerms(): array
+    {
+        $terms = [$this->parseFromTerm()];
+
+        $token = $this->peek();
+        /** @var 'comma'|'cross'|'full'|'inner'|'left'|'natural'|'right' $type */
+        $type = '';
+        $on = null;
+        $using = null;
+
+        while (
+            $token instanceof CommaToken
+            || $token instanceof JoinToken
+            || $token instanceof JoinKwToken
+        ) {
+            $join = null;
+            $joinEnd = null;
+
+            if ($token instanceof CommaToken) {
+                $this->advance();
+                $type = 'comma';
+                $joinEnd = $token;
+            } else {
+                [$type, $token, $joinEnd] = $this->parseJoinKw();
+            }
+
+            $term = $this->parseFromTerm();
+            $jTok = $this->peek();
+
+            if ($jTok instanceof OnToken) {
+                if ($type === 'natural' || $type === 'cross') {
+                    throw $this->error(
+                        "{$type} join cannot have an ON clause",
+                        $jTok,
+                    );
+                }
+
+                $this->advance();
+                $on = $this->parseExpr();
+                $joinEnd = $on;
+            } elseif ($jTok instanceof UsingToken) {
+                $this->advance();
+                $this->expect(LpToken::class);
+
+                $using = [];
+                $name = $this->parseName();
+                $using[] = $name;
+                $joinEnd = $name;
+
+                while ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    $name = $this->parseName();
+                    $using[] = $name;
+                    $joinEnd = $name;
+                }
+
+                $joinEnd = $this->expect(RpToken::class);
+            }
+
+            $join = new Join(
+                type: $type,
+                on: $on,
+                using: $using,
+                start: $token->start,
+                end: $joinEnd->end,
+            );
+            $terms[] = new FromTerm(
+                source: $term->source,
+                alias: $term->alias,
+                indexHint: $term->indexHint,
+                join: $join,
+                start: $term->start,
+                end: \max($term->end, $join->end),
+            );
+
+            $token = $this->peek();
+        }
+
+        return $terms;
+    }
+
+    /**
+     * Consumes the join keywords up to and including JOIN.
+     * The ON/USING clause belongs after the right-hand term and is parsed by the caller.
+     *
+     * @return array{0: 'cross'|'full'|'inner'|'left'|'natural'|'right', 1: AbstractToken, 2: AbstractToken} type, first token, last token
+     *
+     * @throws ParseError
+     */
+    private function parseJoinKw(): array
+    {
+        $startTok = $this->peek();
+
+        if ($startTok === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        $last = $startTok;
+        /** @var 'cross'|'full'|'inner'|'left'|'natural'|'right' $type */
+        $type = 'inner';
+
+        $token = $this->peek();
+
+        if ($token instanceof JoinKwToken) {
+            $word = \strtoupper($token->text);
+            $last = $this->advance();
+
+            if ($word === 'CROSS') {
+                $type = 'cross';
+            } elseif ($word === 'NATURAL') {
+                $type = 'natural';
+            } elseif ($word === 'LEFT') {
+                $type = 'left';
+            } elseif ($word === 'RIGHT') {
+                $type = 'right';
+            } elseif ($word === 'FULL') {
+                $type = 'full';
+            }
+
+            $outer = $this->peek();
+
+            if (
+                $outer instanceof JoinKwToken
+                && \strtoupper($outer->text) === 'OUTER'
+            ) {
+                $last = $this->advance();
+            }
+        }
+
+        $last = $this->expect(JoinToken::class);
+
+        return [$type, $startTok, $last];
     }
 
     /**
@@ -1287,6 +1433,107 @@ final class Parser
      */
     private function parseFromTerm(): FromTerm
     {
+        $source = $this->parseFromSource();
+        $alias = null;
+        $token = $this->peek();
+
+        if ($token instanceof AsToken) {
+            $this->advance();
+            $alias = $this->parseName();
+        } elseif ($this->isName($token)) {
+            $alias = $this->parseName();
+        }
+
+        $indexHint = null;
+        $token = $this->peek();
+
+        if ($token instanceof IndexedToken) {
+            $hintTok = $this->advance();
+
+            if ($this->peek() instanceof ByToken) {
+                $this->advance();
+                $name = $this->parseName();
+                $indexHint = new IndexHint(
+                    notIndexed: false,
+                    name: $name,
+                    start: $hintTok->start,
+                    end: $name->end,
+                );
+            }
+        } elseif (
+            $token instanceof NotToken
+            && $this->peekAt(1) instanceof IndexedToken
+        ) {
+            $hintTok = $this->advance();
+            $indexedTok = $this->advance();
+
+            $indexHint = new IndexHint(
+                notIndexed: true,
+                name: null,
+                start: $hintTok->start,
+                end: $indexedTok->end,
+            );
+        }
+
+        $end = $source->end;
+
+        if ($alias !== null) {
+            $end = $alias->end;
+        }
+
+        if ($indexHint !== null) {
+            $end = $indexHint->end;
+        }
+
+        return new FromTerm(
+            source: $source,
+            alias: $alias,
+            indexHint: $indexHint,
+            join: null,
+            start: $source->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseFromSource(): FromSource
+    {
+        $token = $this->peek();
+
+        if ($token instanceof LpToken) {
+            if ($this->peekAt(1) instanceof SelectToken) {
+                $lp = $this->advance();
+                $select = $this->parseSelect();
+                $rp = $this->expect(RpToken::class);
+
+                return new FromSource(
+                    name: null,
+                    db: null,
+                    funcArgs: [],
+                    select: $select,
+                    parenTerms: null,
+                    start: $lp->start,
+                    end: $rp->end,
+                );
+            }
+
+            $lp = $this->advance();
+            $terms = $this->parseFromTerms();
+            $rp = $this->expect(RpToken::class);
+
+            return new FromSource(
+                name: null,
+                db: null,
+                funcArgs: [],
+                select: null,
+                parenTerms: $terms,
+                start: $lp->start,
+                end: $rp->end,
+            );
+        }
+
         $name = $this->parseName();
         $db = null;
 
@@ -1299,7 +1546,33 @@ final class Parser
             $name = $this->parseName();
         }
 
-        $source = new FromSource(
+        if ($this->peek() instanceof LpToken) {
+            $lp = $this->advance();
+            $args = [];
+
+            if (!$this->peek() instanceof RpToken) {
+                $args[] = $this->parseExpr();
+
+                while ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    $args[] = $this->parseExpr();
+                }
+            }
+
+            $rp = $this->expect(RpToken::class);
+
+            return new FromSource(
+                name: $name,
+                db: $db,
+                funcArgs: $args,
+                select: null,
+                parenTerms: null,
+                start: ($db ?? $name)->start,
+                end: $rp->end,
+            );
+        }
+
+        return new FromSource(
             name: $name,
             db: $db,
             funcArgs: [],
@@ -1307,24 +1580,6 @@ final class Parser
             parenTerms: null,
             start: ($db ?? $name)->start,
             end: $name->end,
-        );
-
-        $alias = null;
-
-        if ($this->peek() instanceof AsToken) {
-            $this->advance();
-            $alias = $this->parseName();
-        } elseif ($this->isName($this->peek())) {
-            $alias = $this->parseName();
-        }
-
-        return new FromTerm(
-            source: $source,
-            alias: $alias,
-            indexHint: null,
-            join: null,
-            start: ($db ?? $name)->start,
-            end: ($alias ?? $name)->end,
         );
     }
 
