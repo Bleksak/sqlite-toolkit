@@ -21,7 +21,9 @@ use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\IsExpr;
 use Bleksak\SqliteParser\Ast\LikeExpr;
+use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
@@ -67,6 +69,7 @@ use Bleksak\SqliteParser\Lexer\Token\IsToken;
 use Bleksak\SqliteParser\Lexer\Token\LastToken;
 use Bleksak\SqliteParser\Lexer\Token\LeToken;
 use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
+use Bleksak\SqliteParser\Lexer\Token\LimitToken;
 use Bleksak\SqliteParser\Lexer\Token\LpToken;
 use Bleksak\SqliteParser\Lexer\Token\LShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\LtToken;
@@ -77,6 +80,7 @@ use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
 use Bleksak\SqliteParser\Lexer\Token\NotToken;
 use Bleksak\SqliteParser\Lexer\Token\NullsToken;
 use Bleksak\SqliteParser\Lexer\Token\NullToken;
+use Bleksak\SqliteParser\Lexer\Token\OffsetToken;
 use Bleksak\SqliteParser\Lexer\Token\OrderToken;
 use Bleksak\SqliteParser\Lexer\Token\OrToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
@@ -89,6 +93,7 @@ use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
 use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
+use Bleksak\SqliteParser\Lexer\Token\VariableToken;
 
 final class Parser
 {
@@ -156,6 +161,12 @@ final class Parser
             $orderBy = $this->parseSortItems();
         }
 
+        $limit = null;
+
+        if ($this->peek() instanceof LimitToken) {
+            $limit = $this->parseLimit();
+        }
+
         $end = $items[\count($items) - 1]->end;
 
         if ($from !== null) {
@@ -174,6 +185,10 @@ final class Parser
             $end = $having->end;
         }
 
+        if ($limit !== null) {
+            $end = $limit->end;
+        }
+
         return new Select(
             ctes: null,
             recursive: false,
@@ -186,7 +201,7 @@ final class Parser
                 having: $having,
                 window: [],
                 orderBy: $orderBy,
-                limit: null,
+                limit: $limit,
                 start: $keyword->start,
                 end: $end,
             ),
@@ -769,6 +784,22 @@ final class Parser
             return $this->parseStringLiteral();
         }
 
+        if ($token instanceof VariableToken) {
+            $this->advance();
+            $name = \substr($token->text, 1);
+
+            return new Parameter(
+                prefix: $token->text[0],
+                name: $name,
+                // ponytail: unnamed-parameter index by first appearance, when testGetParametersFirstAppearanceOrder is targeted
+                index: preg_match('/^[0-9]+$/', $name) === 1
+                    ? (int) $name
+                    : null,
+                start: $token->start,
+                end: $token->end,
+            );
+        }
+
         if ($this->isName($token)) {
             $name = $this->parseName();
 
@@ -1076,6 +1107,32 @@ final class Parser
             nulls: $nulls,
             start: $start->start,
             end: $last->end,
+        );
+    }
+
+    /**
+     * LIMIT count [ , count | OFFSET count ].
+     *
+     * @throws ParseError
+     */
+    private function parseLimit(): Limit
+    {
+        $kw = $this->advance();
+        $count = $this->parseExpr();
+        $offset = null;
+
+        $token = $this->peek();
+
+        if ($token instanceof CommaToken || $token instanceof OffsetToken) {
+            $this->advance();
+            $offset = $this->parseExpr();
+        }
+
+        return new Limit(
+            count: $count,
+            offset: $offset,
+            start: $kw->start,
+            end: ($offset ?? $count)->end,
         );
     }
 
