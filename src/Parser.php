@@ -7,6 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AstNode;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\BinaryExpr;
+use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CollateExpr;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Expr;
@@ -24,6 +25,7 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
+use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\Statement;
 use Bleksak\SqliteParser\Ast\StringLiteral;
@@ -31,7 +33,9 @@ use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\Vector;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
+use Bleksak\SqliteParser\Lexer\Token\AllToken;
 use Bleksak\SqliteParser\Lexer\Token\AndToken;
+use Bleksak\SqliteParser\Lexer\Token\AscToken;
 use Bleksak\SqliteParser\Lexer\Token\AsToken;
 use Bleksak\SqliteParser\Lexer\Token\BackquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\BetweenToken;
@@ -39,14 +43,17 @@ use Bleksak\SqliteParser\Lexer\Token\BitAndToken;
 use Bleksak\SqliteParser\Lexer\Token\BitNotToken;
 use Bleksak\SqliteParser\Lexer\Token\BitOrToken;
 use Bleksak\SqliteParser\Lexer\Token\BracketToken;
+use Bleksak\SqliteParser\Lexer\Token\ByToken;
 use Bleksak\SqliteParser\Lexer\Token\CollateToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
+use Bleksak\SqliteParser\Lexer\Token\DescToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
 use Bleksak\SqliteParser\Lexer\Token\EqToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
+use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeToken;
 use Bleksak\SqliteParser\Lexer\Token\GtToken;
@@ -55,6 +62,7 @@ use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
 use Bleksak\SqliteParser\Lexer\Token\InToken;
 use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
 use Bleksak\SqliteParser\Lexer\Token\IsToken;
+use Bleksak\SqliteParser\Lexer\Token\LastToken;
 use Bleksak\SqliteParser\Lexer\Token\LeToken;
 use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
 use Bleksak\SqliteParser\Lexer\Token\LpToken;
@@ -65,7 +73,9 @@ use Bleksak\SqliteParser\Lexer\Token\MinusToken;
 use Bleksak\SqliteParser\Lexer\Token\NeToken;
 use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
 use Bleksak\SqliteParser\Lexer\Token\NotToken;
+use Bleksak\SqliteParser\Lexer\Token\NullsToken;
 use Bleksak\SqliteParser\Lexer\Token\NullToken;
+use Bleksak\SqliteParser\Lexer\Token\OrderToken;
 use Bleksak\SqliteParser\Lexer\Token\OrToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
@@ -717,7 +727,13 @@ final class Parser
         }
 
         if ($this->isName($token)) {
-            return $this->parseDotPath($this->parseName());
+            $name = $this->parseName();
+
+            if ($this->peek() instanceof LpToken) {
+                return $this->parseCall($name);
+            }
+
+            return $this->parseDotPath($name);
         }
 
         throw $this->error('expected expression', $token);
@@ -887,6 +903,141 @@ final class Parser
             parts: $parts,
             start: $first->start,
             end: $last->end,
+        );
+    }
+
+    /**
+     * Function call: name ( [DISTINCT|ALL] ( expr, ... | * ) [ORDER BY …] ).
+     *
+     * @throws ParseError
+     */
+    private function parseCall(Name $name): Call
+    {
+        $this->expect(LpToken::class);
+        $star = false;
+        $distinct = null;
+        $args = [];
+
+        $token = $this->peek();
+
+        if (!$token instanceof RpToken) {
+            if ($token instanceof DistinctToken) {
+                $this->advance();
+                $distinct = 'distinct';
+            } elseif ($token instanceof AllToken) {
+                $this->advance();
+                $distinct = 'all';
+            } else {
+                $token = $this->peek();
+            }
+
+            if ($token instanceof StarToken) {
+                $this->advance();
+                $star = true;
+            } else {
+                $args[] = $this->parseExpr();
+
+                while ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    $args[] = $this->parseExpr();
+                }
+            }
+        }
+
+        $orderBy = null;
+
+        if ($this->peek() instanceof OrderToken) {
+            $this->advance();
+            $this->expect(ByToken::class);
+            $orderBy = $this->parseSortItems();
+        }
+
+        $rp = $this->expect(RpToken::class);
+
+        return new Call(
+            name: $name,
+            args: $args,
+            star: $star,
+            distinct: $distinct,
+            orderBy: $orderBy,
+            filter: null,
+            window: null,
+            start: $name->start,
+            end: $rp->end,
+        );
+    }
+
+    /**
+     * @return list<SortItem>
+     *
+     * @throws ParseError
+     */
+    private function parseSortItems(): array
+    {
+        $items = [$this->parseSortItem()];
+
+        while ($this->peek() instanceof CommaToken) {
+            $this->advance();
+            $items[] = $this->parseSortItem();
+        }
+
+        return $items;
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseSortItem(): SortItem
+    {
+        $start = $this->peek();
+
+        if ($start === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        $expr = $this->parseExpr();
+        $order = null;
+        $nulls = null;
+
+        $token = $this->peek();
+
+        if ($token instanceof AscToken) {
+            $this->advance();
+            $order = 'asc';
+        } elseif ($token instanceof DescToken) {
+            $this->advance();
+            $order = 'desc';
+        }
+
+        $token = $this->peek();
+
+        if ($token instanceof NullsToken) {
+            $this->advance();
+            $token = $this->peek();
+
+            if ($token instanceof FirstToken) {
+                $this->advance();
+                $nulls = 'first';
+            } elseif ($token instanceof LastToken) {
+                $this->advance();
+                $nulls = 'last';
+            } else {
+                throw $this->error('expected FIRST or LAST after NULL', $token);
+            }
+        }
+
+        $end = $this->peek();
+
+        if ($end === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        return new SortItem(
+            expr: $expr,
+            order: $order,
+            nulls: $nulls,
+            start: $start->start,
+            end: $end->end,
         );
     }
 
