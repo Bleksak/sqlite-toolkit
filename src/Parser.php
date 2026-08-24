@@ -7,10 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AstNode;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\BinaryExpr;
+use Bleksak\SqliteParser\Ast\BlobLiteral;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CollateExpr;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Expr;
+use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\InExpr;
@@ -23,6 +25,7 @@ use Bleksak\SqliteParser\Ast\IsExpr;
 use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
@@ -44,6 +47,7 @@ use Bleksak\SqliteParser\Lexer\Token\BetweenToken;
 use Bleksak\SqliteParser\Lexer\Token\BitAndToken;
 use Bleksak\SqliteParser\Lexer\Token\BitNotToken;
 use Bleksak\SqliteParser\Lexer\Token\BitOrToken;
+use Bleksak\SqliteParser\Lexer\Token\BlobToken;
 use Bleksak\SqliteParser\Lexer\Token\BracketToken;
 use Bleksak\SqliteParser\Lexer\Token\ByToken;
 use Bleksak\SqliteParser\Lexer\Token\CollateToken;
@@ -86,6 +90,8 @@ use Bleksak\SqliteParser\Lexer\Token\OrToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
 use Bleksak\SqliteParser\Lexer\Token\PtrToken;
+use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
+use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RpToken;
 use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
@@ -777,7 +783,37 @@ final class Parser
         }
 
         if ($token instanceof IntegerToken) {
-            return $this->parseIntegerLiteral();
+            return $this->parseInteger($token);
+        }
+
+        if ($token instanceof RealToken) {
+            $this->advance();
+
+            return new FloatLiteral(
+                value: $token->text,
+                start: $token->start,
+                end: $token->end,
+            );
+        }
+
+        if ($token instanceof QnumberToken) {
+            return $this->parseQnumber();
+        }
+
+        if ($token instanceof BlobToken) {
+            $this->advance();
+
+            return new BlobLiteral(
+                hex: \substr($token->text, 2, -1),
+                start: $token->start,
+                end: $token->end,
+            );
+        }
+
+        if ($token instanceof NullToken) {
+            $this->advance();
+
+            return new NullLiteral(start: $token->start, end: $token->end);
         }
 
         if ($token instanceof StringToken) {
@@ -1222,11 +1258,93 @@ final class Parser
     }
 
     /**
+     * Integer literal, or a float when the lexer split a trailing dot
+     * ('1.', '1.e5').
+     *
      * @throws ParseError
      */
-    private function parseIntegerLiteral(): IntegerLiteral
+    private function parseInteger(
+        #[\SensitiveParameter]
+        IntegerToken $token,
+    ): Expr {
+        $next = $this->peekAt(1);
+
+        if ($next instanceof DotToken) {
+            $this->advance();
+            $this->advance();
+            $text = $token->text . '.';
+            $end = $next->end;
+
+            $after = $this->peek();
+
+            if (
+                $after instanceof IdToken
+                && \preg_match('/^[eE][+-]?[0-9]+$/', $after->text) === 1
+            ) {
+                $this->advance();
+                $text .= $after->text;
+                $end = $after->end;
+            }
+
+            return new FloatLiteral(
+                value: $text,
+                start: $token->start,
+                end: $end,
+            );
+        }
+
+        return $this->parseIntegerLiteral($token);
+    }
+
+    /**
+     * Underscore-bearing number: every underscore must sit between two
+     * digits, then the underscores are stripped and the value dispatched
+     * as hex/decimal integer or float.
+     *
+     * @throws ParseError
+     */
+    private function parseQnumber(): Expr
     {
-        $token = $this->expect(IntegerToken::class);
+        $token = $this->advance();
+        $text = $token->text;
+
+        if (\preg_match('/^_|_$|__|_[._eE+\-]|[._eE+\-]_/', $text) === 1) {
+            throw $this->error('malformed number', $token);
+        }
+
+        $text = \str_replace('_', '', $text);
+
+        if (\preg_match('/^0[xX][0-9A-Fa-f]+$/', $text) === 1) {
+            return new IntegerLiteral(
+                value: (string) \hexdec($text),
+                start: $token->start,
+                end: $token->end,
+            );
+        }
+
+        if (\strpbrk($text, '.eE') !== false) {
+            return new FloatLiteral(
+                value: $text,
+                start: $token->start,
+                end: $token->end,
+            );
+        }
+
+        return new IntegerLiteral(
+            value: $text,
+            start: $token->start,
+            end: $token->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseIntegerLiteral(
+        #[\SensitiveParameter]
+        IntegerToken $token,
+    ): IntegerLiteral {
+        $this->advance();
 
         $value = $token->text;
 
