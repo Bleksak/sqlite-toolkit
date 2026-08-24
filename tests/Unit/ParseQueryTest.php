@@ -374,10 +374,9 @@ final class ParseQueryTest extends TestCase
         yield 'case simple' => [
             'SELECT CASE WHEN a THEN 1 ELSE 2 END FROM t',
             static function (Statement $s): void {
-                $case = self::assertInstanceOf(
-                    CaseExpr::class,
-                    self::single($s)->items[0]->expr,
-                );
+                $expr = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(CaseExpr::class, $expr);
+                $case = $expr;
                 self::assertNull($case->operand);
                 self::assertCount(1, $case->whens);
                 self::assertInstanceOf(When::class, $case->whens[0]);
@@ -387,10 +386,9 @@ final class ParseQueryTest extends TestCase
         yield 'case with operand' => [
             'SELECT CASE b WHEN 1 THEN \'x\' WHEN 2 THEN \'y\' END FROM t',
             static function (Statement $s): void {
-                $case = self::assertInstanceOf(
-                    CaseExpr::class,
-                    self::single($s)->items[0]->expr,
-                );
+                $expr = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(CaseExpr::class, $expr);
+                $case = $expr;
                 self::assertInstanceOf(DotPath::class, $case->operand);
                 self::assertCount(2, $case->whens);
                 self::assertNull($case->elseExpr);
@@ -417,10 +415,9 @@ final class ParseQueryTest extends TestCase
         yield 'cast' => [
             'SELECT CAST(a AS VARCHAR(255)) FROM t',
             static function (Statement $s): void {
-                $cast = self::assertInstanceOf(
-                    Cast::class,
-                    self::single($s)->items[0]->expr,
-                );
+                $expr = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(Cast::class, $expr);
+                $cast = $expr;
                 self::assertSame('VARCHAR(255)', $cast->type->raw);
                 self::assertSame(255, $cast->type->precision);
             },
@@ -672,10 +669,8 @@ final class ParseQueryTest extends TestCase
             'SELECT current_date FROM t',
             static function (Statement $s): void {
                 $expr = self::single($s)->items[0]->expr;
-                self::assertSame(
-                    'date',
-                    self::assertInstanceOf(CurrentTime::class, $expr)->kind,
-                );
+                self::assertInstanceOf(CurrentTime::class, $expr);
+                self::assertSame('date', $expr->kind);
             },
         ];
         yield 'quoted identifier forms' => [

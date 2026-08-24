@@ -9,8 +9,12 @@ use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\BinaryExpr;
 use Bleksak\SqliteParser\Ast\BlobLiteral;
 use Bleksak\SqliteParser\Ast\Call;
+use Bleksak\SqliteParser\Ast\CaseExpr;
+use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DotPath;
+use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\FromSource;
@@ -34,8 +38,11 @@ use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\Statement;
 use Bleksak\SqliteParser\Ast\StringLiteral;
+use Bleksak\SqliteParser\Ast\Subquery;
+use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\Vector;
+use Bleksak\SqliteParser\Ast\When;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\AllToken;
@@ -50,15 +57,21 @@ use Bleksak\SqliteParser\Lexer\Token\BitOrToken;
 use Bleksak\SqliteParser\Lexer\Token\BlobToken;
 use Bleksak\SqliteParser\Lexer\Token\BracketToken;
 use Bleksak\SqliteParser\Lexer\Token\ByToken;
+use Bleksak\SqliteParser\Lexer\Token\CaseToken;
+use Bleksak\SqliteParser\Lexer\Token\CastToken;
 use Bleksak\SqliteParser\Lexer\Token\CollateToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
+use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DescToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
+use Bleksak\SqliteParser\Lexer\Token\ElseToken;
+use Bleksak\SqliteParser\Lexer\Token\EndToken;
 use Bleksak\SqliteParser\Lexer\Token\EqToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
+use Bleksak\SqliteParser\Lexer\Token\ExistsToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeToken;
@@ -99,7 +112,9 @@ use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
 use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
+use Bleksak\SqliteParser\Lexer\Token\ThenToken;
 use Bleksak\SqliteParser\Lexer\Token\VariableToken;
+use Bleksak\SqliteParser\Lexer\Token\WhenToken;
 
 final class Parser
 {
@@ -107,6 +122,8 @@ final class Parser
     private array $tokens = [];
 
     private int $pos = 0;
+
+    private string $sql = '';
 
     /**
      * Parses a single command. The trailing semicolon is optional and is
@@ -118,6 +135,7 @@ final class Parser
     {
         $this->tokens = \iterator_to_array(new Lexer($sql)->tokens(), false);
         $this->pos = 0;
+        $this->sql = $sql;
 
         $statement = $this->parseSelect();
 
@@ -136,6 +154,17 @@ final class Parser
     private function parseSelect(): Select
     {
         $keyword = $this->expect(SelectToken::class);
+
+        $distinct = 'none';
+        $token = $this->peek();
+
+        if ($token instanceof DistinctToken) {
+            $this->advance();
+            $distinct = 'distinct';
+        } elseif ($token instanceof AllToken) {
+            $this->advance();
+            $distinct = 'all';
+        }
 
         $items = $this->parseSelectItems();
         $from = $this->parseFrom();
@@ -199,7 +228,7 @@ final class Parser
             ctes: null,
             recursive: false,
             body: new SingleSelect(
-                distinct: 'none',
+                distinct: $distinct,
                 items: $items,
                 from: $from,
                 where: null,
@@ -779,6 +808,10 @@ final class Parser
         }
 
         if ($token instanceof LpToken) {
+            if ($this->peekAt(1) instanceof SelectToken) {
+                return $this->parseSubquery();
+            }
+
             return $this->parseParen();
         }
 
@@ -818,6 +851,44 @@ final class Parser
 
         if ($token instanceof StringToken) {
             return $this->parseStringLiteral();
+        }
+
+        if (
+            $token instanceof CaseToken
+            && (
+                $this->peekAt(1) instanceof WhenToken
+                || $this->isName($this->peekAt(1))
+                && $this->peekAt(2) instanceof WhenToken
+            )
+        ) {
+            return $this->parseCase();
+        }
+
+        if ($token instanceof CastToken) {
+            return $this->parseCast();
+        }
+
+        if ($token instanceof ExistsToken) {
+            $kw = $this->advance();
+            $this->expect(LpToken::class);
+            $select = $this->parseSelect();
+            $rp = $this->expect(RpToken::class);
+
+            return new Exists(
+                select: $select,
+                start: $kw->start,
+                end: $rp->end,
+            );
+        }
+
+        if ($token instanceof CtimeKwToken) {
+            $this->advance();
+
+            return new CurrentTime(
+                kind: \substr($token->text, 8),
+                start: $token->start,
+                end: $token->end,
+            );
         }
 
         if ($token instanceof VariableToken) {
@@ -1258,6 +1329,124 @@ final class Parser
     }
 
     /**
+     * @throws ParseError
+     */
+    private function parseSubquery(): Subquery
+    {
+        $lp = $this->advance();
+        $select = $this->parseSelect();
+        $rp = $this->expect(RpToken::class);
+
+        return new Subquery(select: $select, start: $lp->start, end: $rp->end);
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseCase(): CaseExpr
+    {
+        $kw = $this->advance();
+        $operand = null;
+
+        $token = $this->peek();
+
+        if (!$token instanceof WhenToken) {
+            $operand = $this->parseExpr();
+            $token = $this->peek();
+        }
+
+        $whens = [];
+
+        while ($token instanceof WhenToken) {
+            $this->advance();
+            $cond = $this->parseExpr();
+            $this->expect(ThenToken::class);
+            $result = $this->parseExpr();
+
+            $whens[] = new When(
+                cond: $cond,
+                result: $result,
+                start: $token->start,
+                end: $result->end,
+            );
+
+            $token = $this->peek();
+        }
+
+        $elseExpr = null;
+
+        if ($token instanceof ElseToken) {
+            $this->advance();
+            $elseExpr = $this->parseExpr();
+        }
+
+        $endTok = $this->expect(EndToken::class);
+
+        return new CaseExpr(
+            operand: $operand,
+            whens: $whens,
+            elseExpr: $elseExpr,
+            start: $kw->start,
+            end: $endTok->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseCast(): Cast
+    {
+        $kw = $this->advance();
+        $this->expect(LpToken::class);
+        $expr = $this->parseExpr();
+        $this->expect(AsToken::class);
+        $type = $this->parseTypeName();
+        $rp = $this->expect(RpToken::class);
+
+        return new Cast(
+            expr: $expr,
+            type: $type,
+            start: $kw->start,
+            end: $rp->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseTypeName(): TypeName
+    {
+        $name = $this->advance();
+        $precision = null;
+        $scale = null;
+        $last = $name;
+
+        if ($this->peek() instanceof LpToken) {
+            $this->advance();
+            $intTok = $this->expect(IntegerToken::class);
+            $precision = (int) $intTok->text;
+            $last = $intTok;
+
+            if ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $intTok2 = $this->expect(IntegerToken::class);
+                $scale = (int) $intTok2->text;
+                $last = $intTok2;
+            }
+
+            $last = $this->expect(RpToken::class);
+        }
+
+        return new TypeName(
+            raw: \substr($this->sql, $name->start, $last->end - $name->start),
+            precision: $precision,
+            scale: $scale,
+            start: $name->start,
+            end: $last->end,
+        );
+    }
+
+    /**
      * Integer literal, or a float when the lexer split a trailing dot
      * ('1.', '1.e5').
      *
@@ -1371,6 +1560,7 @@ final class Parser
             || $token instanceof DblquotedToken
             || $token instanceof BackquotedToken
             || $token instanceof BracketToken
+            || $token instanceof CaseToken
         );
     }
 
