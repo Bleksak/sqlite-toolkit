@@ -554,10 +554,8 @@ final class ParseQueryTest extends TestCase
         yield 'compound union' => [
             'SELECT 1 UNION SELECT 2',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(
-                    CompoundSelect::class,
-                    self::assertSelect($s)->body,
-                );
+                $body = self::assertSelect($s)->body;
+                self::assertInstanceOf(CompoundSelect::class, $body);
                 self::assertCount(1, $body->terms);
                 self::assertSame('union', $body->terms[0]->op);
             },
@@ -583,10 +581,8 @@ final class ParseQueryTest extends TestCase
         yield 'compound chain left to right' => [
             'SELECT 1 UNION SELECT 2 EXCEPT SELECT 3',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(
-                    CompoundSelect::class,
-                    self::assertSelect($s)->body,
-                );
+                $body = self::assertSelect($s)->body;
+                self::assertInstanceOf(CompoundSelect::class, $body);
                 self::assertCount(2, $body->terms);
                 self::assertSame('union', $body->terms[0]->op);
                 self::assertSame('except', $body->terms[1]->op);
@@ -595,20 +591,16 @@ final class ParseQueryTest extends TestCase
         yield 'values as compound term' => [
             'VALUES (1) UNION SELECT 2',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(
-                    CompoundSelect::class,
-                    self::assertSelect($s)->body,
-                );
+                $body = self::assertSelect($s)->body;
+                self::assertInstanceOf(CompoundSelect::class, $body);
                 self::assertInstanceOf(Values::class, $body->first);
             },
         ];
         yield 'values rows' => [
             'VALUES (1, 2), (3, 4)',
             static function (Statement $s): void {
-                $body = self::assertInstanceOf(
-                    Values::class,
-                    self::assertSelect($s)->body,
-                );
+                $body = self::assertSelect($s)->body;
+                self::assertInstanceOf(Values::class, $body);
                 self::assertCount(2, $body->rows);
                 self::assertCount(2, $body->rows[1]);
             },

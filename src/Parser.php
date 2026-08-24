@@ -12,6 +12,9 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\CompoundSelect;
+use Bleksak\SqliteParser\Ast\CompoundTerm;
+use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Exists;
@@ -35,6 +38,7 @@ use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
+use Bleksak\SqliteParser\Ast\SelectOp;
 use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
@@ -43,6 +47,7 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Ast\Vector;
 use Bleksak\SqliteParser\Ast\When;
 use Bleksak\SqliteParser\Lexer\Lexer;
@@ -73,6 +78,7 @@ use Bleksak\SqliteParser\Lexer\Token\ElseToken;
 use Bleksak\SqliteParser\Lexer\Token\EndToken;
 use Bleksak\SqliteParser\Lexer\Token\EqToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
+use Bleksak\SqliteParser\Lexer\Token\ExceptToken;
 use Bleksak\SqliteParser\Lexer\Token\ExistsToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
@@ -83,6 +89,7 @@ use Bleksak\SqliteParser\Lexer\Token\HavingToken;
 use Bleksak\SqliteParser\Lexer\Token\IdToken;
 use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
+use Bleksak\SqliteParser\Lexer\Token\IntersectToken;
 use Bleksak\SqliteParser\Lexer\Token\InToken;
 use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
 use Bleksak\SqliteParser\Lexer\Token\IsToken;
@@ -96,6 +103,7 @@ use Bleksak\SqliteParser\Lexer\Token\LpToken;
 use Bleksak\SqliteParser\Lexer\Token\LShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\LtToken;
 use Bleksak\SqliteParser\Lexer\Token\MatchToken;
+use Bleksak\SqliteParser\Lexer\Token\MaterializedToken;
 use Bleksak\SqliteParser\Lexer\Token\MinusToken;
 use Bleksak\SqliteParser\Lexer\Token\NeToken;
 use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
@@ -111,6 +119,7 @@ use Bleksak\SqliteParser\Lexer\Token\PlusToken;
 use Bleksak\SqliteParser\Lexer\Token\PtrToken;
 use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
+use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
 use Bleksak\SqliteParser\Lexer\Token\RpToken;
 use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
@@ -119,9 +128,13 @@ use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
 use Bleksak\SqliteParser\Lexer\Token\ThenToken;
+use Bleksak\SqliteParser\Lexer\Token\UnionToken;
 use Bleksak\SqliteParser\Lexer\Token\UsingToken;
+use Bleksak\SqliteParser\Lexer\Token\ValuesToken;
 use Bleksak\SqliteParser\Lexer\Token\VariableToken;
 use Bleksak\SqliteParser\Lexer\Token\WhenToken;
+use Bleksak\SqliteParser\Lexer\Token\WhereToken;
+use Bleksak\SqliteParser\Lexer\Token\WithToken;
 
 final class Parser
 {
@@ -160,6 +173,180 @@ final class Parser
      */
     private function parseSelect(): Select
     {
+        $startTok = $this->peek();
+
+        if ($startTok === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        $ctes = null;
+        $recursive = false;
+
+        if ($startTok instanceof WithToken) {
+            $this->advance();
+            [$ctes, $recursive] = $this->parseCtes();
+        }
+
+        $body = $this->parseSelectOp();
+
+        /** @var AstNode&SelectOp $body */
+
+        return new Select(
+            ctes: $ctes,
+            recursive: $recursive,
+            body: $body,
+            start: $startTok->start,
+            end: $body->end,
+        );
+    }
+
+    /**
+     * Parses the CTE list after WITH.
+     *
+     * @return array{0: list<Cte>, 1: bool}
+     *
+     * @throws ParseError
+     */
+    private function parseCtes(): array
+    {
+        $recursive = false;
+
+        if ($this->peek() instanceof RecursiveToken) {
+            $this->advance();
+            $recursive = true;
+        }
+
+        $ctes = [$this->parseCte()];
+
+        while ($this->peek() instanceof CommaToken) {
+            $this->advance();
+            $ctes[] = $this->parseCte();
+        }
+
+        return [$ctes, $recursive];
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseCte(): Cte
+    {
+        $name = $this->parseName();
+        $columns = null;
+
+        if ($this->peek() instanceof LpToken) {
+            $this->advance();
+            $columns = [$this->parseName()];
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $columns[] = $this->parseName();
+            }
+
+            $this->expect(RpToken::class);
+        }
+
+        $this->expect(AsToken::class);
+
+        $materialized = 'any';
+        $token = $this->peek();
+
+        if (
+            $token instanceof NotToken
+            && $this->peekAt(1) instanceof MaterializedToken
+        ) {
+            $this->advance();
+            $this->advance();
+            $materialized = 'no';
+        } elseif ($token instanceof MaterializedToken) {
+            $this->advance();
+            $materialized = 'yes';
+        }
+
+        $this->expect(LpToken::class);
+        $select = $this->parseSelect();
+        $rp = $this->expect(RpToken::class);
+
+        return new Cte(
+            name: $name,
+            columns: $columns,
+            materialized: $materialized,
+            select: $select,
+            start: $name->start,
+            end: $rp->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseSelectOp(): SelectOp
+    {
+        $token = $this->peek();
+
+        if ($token instanceof SelectToken) {
+            $first = $this->parseSingleSelect();
+        } elseif ($token instanceof ValuesToken) {
+            $first = $this->parseValues();
+        } else {
+            throw $this->error('expected SELECT or VALUES');
+        }
+
+        $terms = [];
+        $token = $this->peek();
+
+        while (
+            $token instanceof UnionToken
+            || $token instanceof ExceptToken
+            || $token instanceof IntersectToken
+        ) {
+            $opTok = $this->advance();
+            $op = \strtolower($opTok->text);
+
+            if ($op === 'union' && $this->peek() instanceof AllToken) {
+                $this->advance();
+                $op .= ' all';
+            }
+
+            $token = $this->peek();
+
+            if ($token instanceof SelectToken) {
+                $select = $this->parseSingleSelect();
+            } elseif ($token instanceof ValuesToken) {
+                $select = $this->parseValues();
+            } else {
+                throw $this->error('expected SELECT or VALUES');
+            }
+
+            $terms[] = new CompoundTerm(
+                op: $op,
+                select: $select,
+                start: $opTok->start,
+                end: $select->end,
+            );
+
+            $token = $this->peek();
+        }
+
+        if ($terms === []) {
+            return $first;
+        }
+
+        $last = $terms[\count($terms) - 1];
+
+        return new CompoundSelect(
+            first: $first,
+            terms: $terms,
+            start: $first->start,
+            end: $last->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseSingleSelect(): SingleSelect
+    {
         $keyword = $this->expect(SelectToken::class);
 
         $distinct = 'none';
@@ -175,6 +362,12 @@ final class Parser
 
         $items = $this->parseSelectItems();
         $from = $this->parseFrom();
+        $where = null;
+
+        if ($this->peek() instanceof WhereToken) {
+            $this->advance();
+            $where = $this->parseExpr();
+        }
 
         $groupBy = [];
         $having = null;
@@ -215,6 +408,10 @@ final class Parser
             $end = $from[\count($from) - 1]->end;
         }
 
+        if ($where !== null) {
+            $end = $where->end;
+        }
+
         if ($groupBy !== []) {
             $end = $groupBy[\count($groupBy) - 1]->end;
         }
@@ -231,25 +428,64 @@ final class Parser
             $end = $limit->end;
         }
 
-        return new Select(
-            ctes: null,
-            recursive: false,
-            body: new SingleSelect(
-                distinct: $distinct,
-                items: $items,
-                from: $from,
-                where: null,
-                groupBy: $groupBy,
-                having: $having,
-                window: [],
-                orderBy: $orderBy,
-                limit: $limit,
-                start: $keyword->start,
-                end: $end,
-            ),
+        return new SingleSelect(
+            distinct: $distinct,
+            items: $items,
+            from: $from,
+            where: $where,
+            groupBy: $groupBy,
+            having: $having,
+            window: [],
+            orderBy: $orderBy,
+            limit: $limit,
             start: $keyword->start,
             end: $end,
         );
+    }
+
+    /**
+     * @return array{0: list<Expr>, 1: AbstractToken}
+     *
+     * @throws ParseError
+     */
+    private function parseValueRow(): array
+    {
+        $this->expect(LpToken::class);
+        $row = [];
+
+        if (!$this->peek() instanceof RpToken) {
+            $row[] = $this->parseExpr();
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $row[] = $this->parseExpr();
+            }
+        }
+
+        $rp = $this->expect(RpToken::class);
+
+        return [$row, $rp];
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseValues(): Values
+    {
+        $keyword = $this->expect(ValuesToken::class);
+        $rows = [];
+        [$row, $rp] = $this->parseValueRow();
+        $rows[] = $row;
+        $end = $rp->end;
+
+        while ($this->peek() instanceof CommaToken) {
+            $this->advance();
+            [$row, $rp] = $this->parseValueRow();
+            $rows[] = $row;
+            $end = $rp->end;
+        }
+
+        return new Values(rows: $rows, start: $keyword->start, end: $end);
     }
 
     /**
