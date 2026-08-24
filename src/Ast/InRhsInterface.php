@@ -7,4 +7,4 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Right-hand side of an IN expression.
  */
-interface InRhs {}
+interface InRhsInterface {}

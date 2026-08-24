@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class DoNothing extends AstNode implements UpsertAction
+final class DoNothing extends AstNode implements UpsertActionInterface
 {
     public function __construct(int $start, int $end)
     {

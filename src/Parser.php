@@ -45,7 +45,7 @@ use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
-use Bleksak\SqliteParser\Ast\InRhs;
+use Bleksak\SqliteParser\Ast\InRhsInterface;
 use Bleksak\SqliteParser\Ast\InSelect;
 use Bleksak\SqliteParser\Ast\Insert;
 use Bleksak\SqliteParser\Ast\InTable;
@@ -59,13 +59,13 @@ use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Ast\SelectOp;
+use Bleksak\SqliteParser\Ast\SelectOpInterface;
 use Bleksak\SqliteParser\Ast\SelectSource;
 use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
-use Bleksak\SqliteParser\Ast\Statement;
+use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\TypeName;
@@ -222,7 +222,7 @@ final class Parser
      *
      * @throws ParseError
      */
-    public function parseStatement(string $sql): Statement
+    public function parseStatement(string $sql): StatementInterface
     {
         $this->reset($sql);
 
@@ -240,7 +240,7 @@ final class Parser
     /**
      * Parses a script of semicolon-separated statements.
      *
-     * @return list<Statement>
+     * @return list<StatementInterface>
      *
      * @throws ParseError
      */
@@ -286,7 +286,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseStatementCore(): Statement
+    private function parseStatementCore(): StatementInterface
     {
         $token = $this->peek();
 
@@ -428,7 +428,7 @@ final class Parser
         $returning = null;
         $end = $source->end;
 
-        if (\count($upserts) > 0) {
+        if ($upserts !== []) {
             $end = $upserts[\count($upserts) - 1]->end;
         }
 
@@ -623,7 +623,7 @@ final class Parser
     ): Select {
         $body = $this->parseSelectOp();
 
-        /** @var AstNode&SelectOp $body */
+        /** @var AstNode&SelectOpInterface $body */
 
         return new Select(
             ctes: $ctes,
@@ -714,7 +714,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseSelectOp(): SelectOp
+    private function parseSelectOp(): SelectOpInterface
     {
         $token = $this->peek();
 
@@ -1101,7 +1101,7 @@ final class Parser
     {
         $left = $this->parseCollate();
 
-        for (;;) {
+        while (true) {
             $token = $this->peek();
             $next = $this->peekAt(1);
             $not = false;
@@ -1357,7 +1357,7 @@ final class Parser
     {
         $left = $this->parseConcat();
 
-        for (;;) {
+        while (true) {
             $ptr = $this->peek();
 
             if (!$ptr instanceof PtrToken || $ptr->text !== '->>') {
@@ -1390,7 +1390,7 @@ final class Parser
     {
         $left = $this->parseBitOr();
 
-        for (;;) {
+        while (true) {
             $ptr = $this->peek();
 
             if (!$ptr instanceof PtrToken || $ptr->text !== '->') {
@@ -1432,7 +1432,7 @@ final class Parser
     {
         $left = $this->parseAdditive();
 
-        for (;;) {
+        while (true) {
             if ($this->peek() instanceof LShiftToken) {
                 $op = '<<';
             } elseif ($this->peek() instanceof RShiftToken) {
@@ -1452,7 +1452,7 @@ final class Parser
     {
         $left = $this->parseMultiplicative();
 
-        for (;;) {
+        while (true) {
             if ($this->peek() instanceof PlusToken) {
                 $op = '+';
             } elseif ($this->peek() instanceof MinusToken) {
@@ -1472,7 +1472,7 @@ final class Parser
     {
         $left = $this->parseUnary();
 
-        for (;;) {
+        while (true) {
             if ($this->peek() instanceof StarToken) {
                 $op = '*';
             } elseif ($this->peek() instanceof SlashToken) {
@@ -1714,7 +1714,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseInRhs(): InRhs
+    private function parseInRhs(): InRhsInterface
     {
         $token = $this->peek();
 
@@ -2318,9 +2318,6 @@ final class Parser
         $using = null;
 
         while ($token instanceof CommaToken || $this->isJoinStart($token)) {
-            $join = null;
-            $joinEnd = null;
-
             if ($token instanceof CommaToken) {
                 $this->advance();
                 $type = JoinType::Comma;
@@ -2350,13 +2347,11 @@ final class Parser
                 $using = [];
                 $name = $this->parseName();
                 $using[] = $name;
-                $joinEnd = $name;
 
                 while ($this->peek() instanceof CommaToken) {
                     $this->advance();
                     $name = $this->parseName();
                     $using[] = $name;
-                    $joinEnd = $name;
                 }
 
                 $joinEnd = $this->expect(RpToken::class);
@@ -2400,14 +2395,13 @@ final class Parser
             throw $this->error('unexpected end of input');
         }
 
-        $last = $startTok;
         $type = JoinType::Inner;
 
         $token = $this->peek();
 
         if ($token instanceof JoinKwToken) {
             $word = \strtoupper($token->text);
-            $last = $this->advance();
+            $this->advance();
 
             if ($word === 'CROSS') {
                 $type = JoinType::Cross;
@@ -2427,7 +2421,7 @@ final class Parser
                 $outer instanceof JoinKwToken
                 && \strtoupper($outer->text) === 'OUTER'
             ) {
-                $last = $this->advance();
+                $this->advance();
             }
         }
 
@@ -2557,7 +2551,7 @@ final class Parser
         }
 
         if ($this->peek() instanceof LpToken) {
-            $lp = $this->advance();
+            $this->advance();
             $args = [];
 
             if (!$this->peek() instanceof RpToken) {
@@ -2690,13 +2684,11 @@ final class Parser
             $this->advance();
             $intTok = $this->expect(IntegerToken::class);
             $precision = (int) $intTok->text;
-            $last = $intTok;
 
             if ($this->peek() instanceof CommaToken) {
                 $this->advance();
                 $intTok2 = $this->expect(IntegerToken::class);
                 $scale = (int) $intTok2->text;
-                $last = $intTok2;
             }
 
             $last = $this->expect(RpToken::class);

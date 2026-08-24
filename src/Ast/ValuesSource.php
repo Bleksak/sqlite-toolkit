@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class ValuesSource extends AstNode implements InsertSource
+final class ValuesSource extends AstNode implements InsertSourceInterface
 {
     /**
      * @param list<list<Expr>> $rows

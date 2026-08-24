@@ -2,7 +2,7 @@
 
 The `select` family, faithful to the reference grammar.
 
-## Statement shape
+## StatementInterface shape
 
 ```ebnf
 select       ::= [WITH [RECURSIVE] wq-list] select-body

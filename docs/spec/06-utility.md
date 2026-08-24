@@ -94,7 +94,7 @@ reindex ::= REINDEX | REINDEX nm dbnm-opt
 analyze ::= ANALYZE | ANALYZE nm dbnm-opt
 ```
 
-## Statement inventory
+## StatementInterface inventory
 
 For completeness, every `cmd` the parser must dispatch on:
 

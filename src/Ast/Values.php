@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Values extends AstNode implements SelectOp
+final class Values extends AstNode implements SelectOpInterface
 {
     /**
      * @param list<list<Expr>> $rows

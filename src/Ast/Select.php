@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Select extends AstNode implements Statement
+final class Select extends AstNode implements StatementInterface
 {
     /**
      * @param list<Cte>|null $ctes from WITH
@@ -12,7 +12,7 @@ final class Select extends AstNode implements Statement
     public function __construct(
         public readonly ?array $ctes,
         public readonly bool $recursive,
-        public readonly SelectOp $body,
+        public readonly SelectOpInterface $body,
         int $start,
         int $end,
     ) {

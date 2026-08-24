@@ -10,7 +10,7 @@ final class CompoundTerm extends AstNode
 {
     public function __construct(
         public readonly CompoundOp $op,
-        public readonly SelectOp $select,
+        public readonly SelectOpInterface $select,
         int $start,
         int $end,
     ) {

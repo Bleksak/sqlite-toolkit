@@ -7,4 +7,4 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Marker for the source rows of an INSERT statement.
  */
-interface InsertSource {}
+interface InsertSourceInterface {}

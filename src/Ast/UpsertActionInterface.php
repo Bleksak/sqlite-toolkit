@@ -7,4 +7,4 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Marker for the action of an upsert (ON CONFLICT DO ...).
  */
-interface UpsertAction {}
+interface UpsertActionInterface {}

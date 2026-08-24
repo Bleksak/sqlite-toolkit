@@ -7,4 +7,4 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Marker for all top-level statements.
  */
-interface Statement {}
+interface StatementInterface {}

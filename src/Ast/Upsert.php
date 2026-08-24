@@ -12,7 +12,7 @@ final class Upsert extends AstNode
     public function __construct(
         public readonly ?array $target,
         public readonly ?Expr $targetWhere,
-        public readonly UpsertAction $action,
+        public readonly UpsertActionInterface $action,
         int $start,
         int $end,
     ) {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 /**
- * Case expression. The spec names this class "Case", which PHP cannot
- * declare as a class name; the alias below restores that name.
+ * Case expression (the SQLite grammar names this "Case", a reserved
+ * word PHP cannot use as a class name).
  */
 final class CaseExpr extends Expr
 {
@@ -23,5 +23,3 @@ final class CaseExpr extends Expr
         parent::__construct($start, $end);
     }
 }
-
-class_alias(CaseExpr::class, 'Bleksak\SqliteParser\Ast\Case');

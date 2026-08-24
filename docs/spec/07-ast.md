@@ -98,23 +98,23 @@ final class Join extends AstNode
 ## Statements
 
 ```php
-interface Statement extends AstNode {}
+interface StatementInterface extends AstNode {}
 
-final class Explain implements Statement
+final class Explain implements StatementInterface
 {
     public readonly bool $queryPlan;      // EXPLAIN QUERY PLAN
-    public readonly Statement $statement;
+    public readonly StatementInterface $statement;
 }
 ```
 
 ### Query
 
 ```php
-final class Select implements Statement
+final class Select implements StatementInterface
 {
     public readonly ?list<Cte> $ctes;        // from WITH
     public readonly bool $recursive;       // WITH RECURSIVE
-    public readonly SelectOp $body;
+    public readonly SelectOpInterface $body;
 }
 
 final class Cte extends AstNode
@@ -125,9 +125,9 @@ final class Cte extends AstNode
     public readonly Select $select;
 }
 
-interface SelectOp extends AstNode {}
+interface SelectOpInterface extends AstNode {}
 
-final class SingleSelect implements SelectOp
+final class SingleSelect implements SelectOpInterface
 {
     public readonly Distinct $distinct;    // none | all | distinct
     public readonly list<SelectItem> $items;
@@ -140,28 +140,28 @@ final class SingleSelect implements SelectOp
     public readonly ?Limit $limit;
 }
 
-final class Values implements SelectOp
+final class Values implements SelectOpInterface
 {
     public readonly list<list<Expr>> $rows;
 }
 
-final class CompoundSelect implements SelectOp
+final class CompoundSelect implements SelectOpInterface
 {
-    public readonly SelectOp $first;
+    public readonly SelectOpInterface $first;
     public readonly list<CompoundTerm> $terms;  // the rest, in order
 }
 
 final class CompoundTerm extends AstNode
 {
     public readonly CompoundOp $op;
-    public readonly SelectOp $select;
+    public readonly SelectOpInterface $select;
 }
 ```
 
 ### DML
 
 ```php
-final class Insert implements Statement
+final class Insert implements StatementInterface
 {
     public readonly ?list<Cte> $ctes;
     public readonly Name $table;
@@ -169,32 +169,32 @@ final class Insert implements Statement
     public readonly ?Name $alias;          // INSERT INTO t AS x … (xfullname)
     public readonly ?ConflictPolicy $policy;    // OR <type>; REPLACE sets it too
     public readonly ?list<Name> $columns;
-    public readonly InsertSource $source;
+    public readonly InsertSourceInterface $source;
     public readonly list<Upsert> $upserts;    // 0..n ON CONFLICT groups; >1 only if the first had a target
     public readonly ?list<SelectItem> $returning;    // RETURNING; null if absent (allowed on all sources)
 }
 
-interface InsertSource extends AstNode {}
-final class ValuesSource implements InsertSource { public readonly list<list<Expr>> $rows; }
-final class SelectSource implements InsertSource { public readonly Select $select; }
-final class DefaultValues implements InsertSource {}
+interface InsertSourceInterface extends AstNode {}
+final class ValuesSource implements InsertSourceInterface { public readonly list<list<Expr>> $rows; }
+final class SelectSource implements InsertSourceInterface { public readonly Select $select; }
+final class DefaultValues implements InsertSourceInterface {}
 
 final class Upsert extends AstNode
 {
     public readonly ?list<SortItem> $target;    // ON CONFLICT (cols)
     public readonly ?Expr $targetWhere;
-    public readonly UpsertAction $action;
+    public readonly UpsertActionInterface $action;
 }
 
-interface UpsertAction extends AstNode {}
-final class DoNothing implements UpsertAction {}
-final class DoUpdate implements UpsertAction
+interface UpsertActionInterface extends AstNode {}
+final class DoNothing implements UpsertActionInterface {}
+final class DoUpdate implements UpsertActionInterface
 {
     public readonly list<SetItem> $sets;
     public readonly ?Expr $where;
 }
 
-final class Update implements Statement
+final class Update implements StatementInterface
 {
     public readonly ?list<Cte> $ctes;
     public readonly Name $table;
@@ -215,7 +215,7 @@ final class SetItem extends AstNode
     public readonly Expr $value;
 }
 
-final class Delete implements Statement
+final class Delete implements StatementInterface
 {
     public readonly ?list<Cte> $ctes;
     public readonly Name $table;
@@ -231,7 +231,7 @@ final class Delete implements Statement
 ### DDL
 
 ```php
-final class CreateTable implements Statement
+final class CreateTable implements StatementInterface
 {
     public readonly ?Name $db;
     public readonly Name $name;
@@ -350,7 +350,7 @@ final class FkAction extends AstNode
     public readonly string $kind;
 }
 
-final class CreateIndex implements Statement
+final class CreateIndex implements StatementInterface
 {
     public readonly ?Name $db;
     public readonly Name $name;
@@ -361,7 +361,7 @@ final class CreateIndex implements Statement
     public readonly ?Expr $where;
 }
 
-final class CreateView implements Statement
+final class CreateView implements StatementInterface
 {
     public readonly ?Name $db;
     public readonly Name $name;
@@ -371,7 +371,7 @@ final class CreateView implements Statement
     public readonly Select $select;
 }
 
-final class CreateTrigger implements Statement
+final class CreateTrigger implements StatementInterface
 {
     public readonly ?Name $db;
     public readonly Name $name;
@@ -383,7 +383,7 @@ final class CreateTrigger implements Statement
     public readonly ?Name $onTableDb;
     public readonly bool $forEachRow;    // default true even when omitted
     public readonly ?Expr $when;
-    public readonly list<Statement> $body;   // Update/Insert/Delete/Select
+    public readonly list<StatementInterface> $body;   // Update/Insert/Delete/Select
 }
 
 final class TriggerEvent extends AstNode
@@ -392,7 +392,7 @@ final class TriggerEvent extends AstNode
     public readonly ?list<Name> $columns;   // UPDATE OF a, b
 }
 
-final class CreateVirtualTable implements Statement
+final class CreateVirtualTable implements StatementInterface
 {
     public readonly ?Name $db;
     public readonly Name $name;
@@ -402,7 +402,7 @@ final class CreateVirtualTable implements Statement
     public readonly list<Token> $args;   // opaque token stream, as written
 }
 
-final class Drop implements Statement
+final class Drop implements StatementInterface
 {
     public readonly string $kind;        // 'table' | 'index' | 'view' | 'trigger'
     public readonly Name $name;
@@ -410,7 +410,7 @@ final class Drop implements Statement
     public readonly bool $ifExists;
 }
 
-final class AlterTable implements Statement
+final class AlterTable implements StatementInterface
 {
     public readonly Name $table;
     public readonly ?Name $db;
@@ -444,26 +444,26 @@ final class AddCheckAction implements AlterAction
 ### Utility
 
 ```php
-final class Begin implements Statement
+final class Begin implements StatementInterface
 {
     public readonly string $mode;        // 'deferred' | 'immediate' | 'exclusive'
     public readonly ?Name $name;         // BEGIN TRANSACTION nm (accepted, unchecked)
 }
-final class Commit implements Statement { public readonly ?Name $name; }   // COMMIT [TRANSACTION] [nm]
-final class Rollback implements Statement { public readonly ?Name $name; } // ROLLBACK [TRANSACTION] [nm]
-final class Savepoint implements Statement { public readonly Name $name; }
-final class ReleaseSavepoint implements Statement { public readonly Name $name; }
-final class RollbackTo implements Statement { public readonly Name $name; }
+final class Commit implements StatementInterface { public readonly ?Name $name; }   // COMMIT [TRANSACTION] [nm]
+final class Rollback implements StatementInterface { public readonly ?Name $name; } // ROLLBACK [TRANSACTION] [nm]
+final class Savepoint implements StatementInterface { public readonly Name $name; }
+final class ReleaseSavepoint implements StatementInterface { public readonly Name $name; }
+final class RollbackTo implements StatementInterface { public readonly Name $name; }
 
-final class Attach implements Statement
+final class Attach implements StatementInterface
 {
     public readonly Expr $filename;
     public readonly Expr $alias;         // string literal or id
     public readonly ?Expr $key;
 }
-final class Detach implements Statement { public readonly Expr $name; }
+final class Detach implements StatementInterface { public readonly Expr $name; }
 
-final class Pragma implements Statement
+final class Pragma implements StatementInterface
 {
     public readonly Name $name;
     public readonly ?Name $db;
@@ -472,17 +472,17 @@ final class Pragma implements Statement
                                          // or a plain word like WAL (→ string value)
 }
 
-final class Vacuum implements Statement
+final class Vacuum implements StatementInterface
 {
     public readonly ?Name $db;
     public readonly ?Expr $into;
 }
-final class Reindex implements Statement
+final class Reindex implements StatementInterface
 {
     public readonly ?Name $name;
     public readonly ?Name $db;
 }
-final class Analyze implements Statement
+final class Analyze implements StatementInterface
 {
     public readonly ?Name $name;
     public readonly ?Name $db;
@@ -602,13 +602,13 @@ final class BetweenExpr extends Expr
 final class InExpr extends Expr
 {
     public readonly Expr $expr;          // may be a Vector
-    public readonly InRhs $rhs;
+    public readonly InRhsInterface $rhs;
     public readonly bool $not;
 }
-interface InRhs extends AstNode {}
-final class InList extends InRhs   { public readonly list<Expr> $items; }
-final class InSelect extends InRhs { public readonly Select $select; }
-final class InTable extends InRhs
+interface InRhsInterface extends AstNode {}
+final class InList extends InRhsInterface   { public readonly list<Expr> $items; }
+final class InSelect extends InRhsInterface { public readonly Select $select; }
+final class InTable extends InRhsInterface
 {
     public readonly Name $name;
     public readonly ?Name $db;
@@ -624,7 +624,7 @@ final class Exists extends Expr { public readonly Select $select; }
 final class Subquery extends Expr { public readonly Select $select; }
 final class Star extends Expr {}          // the * in SELECT * / f(*)
 
-final class Case extends Expr
+final class CaseExpr extends Expr
 {
     public readonly ?Expr $operand;
     public readonly list<When> $whens;   // size ≥ 1
@@ -647,8 +647,8 @@ final class Raise extends Expr
 ```php
 final class Parser
 {
-    public function parseStatement(string $sql): Statement;   // one cmd (trailing ; optional)
-    public function parseScript(string $sql): list<Statement>; // all cmds, empty ones skipped
+    public function parseStatement(string $sql): StatementInterface;   // one cmd (trailing ; optional)
+    public function parseScript(string $sql): list<StatementInterface>; // all cmds, empty ones skipped
     public function getParameters(): list<Parameter>;          // in first-appearance order
 }
 ```

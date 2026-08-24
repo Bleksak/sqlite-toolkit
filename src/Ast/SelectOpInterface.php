@@ -7,4 +7,4 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Marker for query bodies (single, compound, values).
  */
-interface SelectOp {}
+interface SelectOpInterface {}
