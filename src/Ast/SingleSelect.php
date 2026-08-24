@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bleksak\SqliteParser\Ast;
+
+final class SingleSelect extends AstNode implements SelectOp
+{
+    /**
+     * @param list<SelectItem> $items
+     * @param list<FromTerm>|null $from
+     * @param list<Expr> $groupBy
+     * @param list<WindowDefn> $window
+     * @param list<SortItem> $orderBy
+     */
+    public function __construct(
+        /** @var 'none'|'all'|'distinct' */
+        public readonly string $distinct,
+        public readonly array $items,
+        public readonly ?array $from,
+        public readonly ?Expr $where,
+        public readonly array $groupBy,
+        public readonly ?Expr $having,
+        public readonly array $window,
+        public readonly array $orderBy,
+        public readonly ?Limit $limit,
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
+}

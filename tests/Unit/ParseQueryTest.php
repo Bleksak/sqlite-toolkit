@@ -692,10 +692,8 @@ final class ParseQueryTest extends TestCase
         yield 'dot path db table column' => [
             'SELECT main.t.a FROM t',
             static function (Statement $s): void {
-                $path = self::assertInstanceOf(
-                    DotPath::class,
-                    self::single($s)->items[0]->expr,
-                );
+                $path = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(DotPath::class, $path);
                 self::assertCount(3, $path->parts);
             },
         ];
