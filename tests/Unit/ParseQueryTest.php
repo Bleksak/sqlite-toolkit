@@ -15,6 +15,7 @@ use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DefaultValues;
+use Bleksak\SqliteParser\Ast\Delete;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
@@ -1224,6 +1225,110 @@ final class ParseQueryTest extends TestCase
                 self::assertInstanceOf(Subquery::class, $upd->sets[0]->value);
             },
         ];
+        yield 'delete basic' => [
+            'DELETE FROM t',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                self::assertSame('t', $del->table->text);
+                self::assertNull($del->db);
+                self::assertNull($del->alias);
+                self::assertNull($del->indexHint);
+                self::assertNull($del->where);
+                self::assertNull($del->returning);
+            },
+        ];
+        yield 'delete where' => [
+            'DELETE FROM t WHERE a < 5',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                self::assertSame('<', self::bin($del->where)->op);
+            },
+        ];
+        yield 'delete returning' => [
+            'DELETE FROM t WHERE a = 1 RETURNING a, b',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                $returning = $del->returning;
+                self::assertNotNull($returning);
+                self::assertCount(2, $returning);
+            },
+        ];
+        yield 'delete returning star' => [
+            'DELETE FROM t RETURNING *',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                $returning = $del->returning;
+                self::assertNotNull($returning);
+                self::assertCount(1, $returning);
+                self::assertInstanceOf(Star::class, $returning[0]->expr);
+            },
+        ];
+        yield 'delete alias' => [
+            'DELETE FROM t AS u WHERE u.a = 1',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                self::assertSame('u', $del->alias?->text);
+                self::assertCount(
+                    2,
+                    self::lit(
+                        self::bin($del->where)->left,
+                        DotPath::class,
+                    )->parts,
+                );
+            },
+        ];
+        yield 'delete db qualified' => [
+            'DELETE FROM main.t WHERE a = 1',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                self::assertSame('main', $del->db?->text);
+                self::assertSame('t', $del->table->text);
+            },
+        ];
+        yield 'delete quoted names' => [
+            'DELETE FROM "t" WHERE "a" = 1',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                self::assertSame('t', $del->table->text);
+                self::assertTrue($del->table->quoted);
+                $left = self::bin($del->where)->left;
+                $path = self::lit($left, DotPath::class);
+                self::assertCount(1, $path->parts);
+                self::assertSame('a', $path->parts[0]->text);
+                self::assertTrue($path->parts[0]->quoted);
+            },
+        ];
+        yield 'delete indexed by' => [
+            'DELETE FROM t INDEXED BY i WHERE a = 1',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                self::assertInstanceOf(IndexHint::class, $del->indexHint);
+                $hint = $del->indexHint;
+                self::assertFalse($hint->notIndexed);
+                self::assertSame('i', $hint->name?->text);
+            },
+        ];
+        yield 'delete not indexed' => [
+            'DELETE FROM t NOT INDEXED WHERE a = 1',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                self::assertInstanceOf(IndexHint::class, $del->indexHint);
+                $hint = $del->indexHint;
+                self::assertTrue($hint->notIndexed);
+                self::assertNull($hint->name);
+            },
+        ];
+        yield 'delete with cte' => [
+            'WITH c AS (SELECT id FROM s) DELETE FROM t WHERE a IN (SELECT v FROM c)',
+            static function (StatementInterface $s): void {
+                $del = self::assertDelete($s);
+                $ctes = $del->ctes;
+                self::assertNotNull($ctes);
+                self::assertCount(1, $ctes);
+                self::assertSame('c', $ctes[0]->name->text);
+                self::assertInstanceOf(InExpr::class, $del->where);
+            },
+        ];
     }
 
     #[DataProvider('validQueries')]
@@ -1630,6 +1735,11 @@ final class ParseQueryTest extends TestCase
         yield 'update or without policy' => ['UPDATE OR t SET a = 1'];
         yield 'update with limit' => ['UPDATE t SET a = 1 LIMIT 1'];
         yield 'update with order by' => ['UPDATE t SET a = 1 ORDER BY a'];
+        yield 'delete without table' => ['DELETE FROM'];
+        yield 'delete dangling where' => ['DELETE FROM t WHERE'];
+        yield 'delete or conflict' => ['DELETE OR ABORT FROM t'];
+        yield 'delete with from clause' => ['DELETE FROM t FROM u'];
+        yield 'delete with limit' => ['DELETE FROM t LIMIT 1'];
     }
 
     #[DataProvider('invalidQueries')]
@@ -1656,6 +1766,13 @@ final class ParseQueryTest extends TestCase
     private static function assertUpdate(StatementInterface $s): Update
     {
         self::assertInstanceOf(Update::class, $s);
+
+        return $s;
+    }
+
+    private static function assertDelete(StatementInterface $s): Delete
+    {
+        self::assertInstanceOf(Delete::class, $s);
 
         return $s;
     }

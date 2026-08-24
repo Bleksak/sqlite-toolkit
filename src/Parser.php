@@ -18,6 +18,7 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DefaultValues;
+use Bleksak\SqliteParser\Ast\Delete;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
@@ -104,6 +105,7 @@ use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DefaultToken;
+use Bleksak\SqliteParser\Lexer\Token\DeleteToken;
 use Bleksak\SqliteParser\Lexer\Token\DescToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DoToken;
@@ -321,6 +323,10 @@ final class Parser
             return $this->parseUpdate($ctes, $spanStart);
         }
 
+        if ($token instanceof DeleteToken) {
+            return $this->parseDelete($ctes, $spanStart);
+        }
+
         return $this->parseSelectCore($ctes, $recursive, $spanStart);
     }
 
@@ -519,6 +525,51 @@ final class Parser
             indexHint: $indexHint,
             sets: $sets,
             from: $from,
+            where: $where,
+            returning: $returning,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * @param list<Cte>|null $ctes
+     */
+    private function parseDelete(?array $ctes, AbstractToken $startTok): Delete
+    {
+        $this->advance(); // DELETE
+        $this->expect(FromToken::class);
+        [$table, $db, $alias] = $this->parseXFullname();
+        $indexHint = $this->parseIndexHint();
+        $where = null;
+
+        if ($this->peek() instanceof WhereToken) {
+            $this->advance();
+            $where = $this->parseExpr();
+        }
+
+        $returning = $this->parseReturning();
+
+        $end = ($alias ?? $table)->end;
+
+        if ($indexHint !== null) {
+            $end = $indexHint->end;
+        }
+
+        if ($where !== null) {
+            $end = $where->end;
+        }
+
+        if ($returning !== null) {
+            $end = $returning[\count($returning) - 1]->end;
+        }
+
+        return new Delete(
+            ctes: $ctes,
+            table: $table,
+            db: $db,
+            alias: $alias,
+            indexHint: $indexHint,
             where: $where,
             returning: $returning,
             start: $startTok->start,
