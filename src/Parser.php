@@ -152,6 +152,16 @@ final class Parser
 
     private string $sql = '';
 
+    /** @var list<Parameter> */
+    private array $seenParameters = [];
+
+    /**
+     * Named parameters by prefix.name, for first-appearance dedupe.
+     *
+     * @var array<string, Parameter>
+     */
+    private array $parameterMap = [];
+
     /**
      * Parses a single command. The trailing semicolon is optional and is
      * synthesized at EOF.
@@ -160,13 +170,9 @@ final class Parser
      */
     public function parseStatement(string $sql): Statement
     {
-        $this->tokens = \iterator_to_array(new Lexer($sql)->tokens(), false);
-        $this->pos = 0;
-        $this->sql = $sql;
+        $this->reset($sql);
 
-        $statement = $this->peek() instanceof ExplainToken
-            ? $this->parseExplain()
-            : $this->parseSelect();
+        $statement = $this->parseStatementCore();
 
         if ($this->peek() instanceof SemicolonToken) {
             $this->advance();
@@ -175,6 +181,62 @@ final class Parser
         $this->expectEof();
 
         return $statement;
+    }
+
+    /**
+     * Parses a script of semicolon-separated statements.
+     *
+     * @return list<Statement>
+     *
+     * @throws ParseError
+     */
+    public function parseScript(string $sql): array
+    {
+        $this->reset($sql);
+
+        $statements = [];
+
+        while ($this->peek() !== null) {
+            if ($this->peek() instanceof SemicolonToken) {
+                $this->advance();
+                continue;
+            }
+
+            $statements[] = $this->parseStatementCore();
+
+            if ($this->peek() instanceof SemicolonToken) {
+                $this->advance();
+            }
+        }
+
+        return $statements;
+    }
+
+    /**
+     * @return list<Parameter>
+     */
+    public function getParameters(): array
+    {
+        return $this->seenParameters;
+    }
+
+    private function reset(string $sql): void
+    {
+        $this->tokens = \iterator_to_array(new Lexer($sql)->tokens(), false);
+        $this->pos = 0;
+        $this->sql = $sql;
+        $this->seenParameters = [];
+        $this->parameterMap = [];
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseStatementCore(): Statement
+    {
+        return $this->peek() instanceof ExplainToken
+            ? $this->parseExplain()
+            : $this->parseSelect();
     }
 
     /**
@@ -1189,18 +1251,30 @@ final class Parser
 
         if ($token instanceof VariableToken) {
             $this->advance();
+            $prefix = $token->text[0];
             $name = \substr($token->text, 1);
+            $key = $prefix . $name;
 
-            return new Parameter(
-                prefix: $token->text[0],
+            // bare ? parameters are positional: each occurrence is new
+            if ($key !== '?' && isset($this->parameterMap[$key])) {
+                return $this->parameterMap[$key];
+            }
+
+            $parameter = new Parameter(
+                prefix: $prefix,
                 name: $name,
-                // ponytail: unnamed-parameter index by first appearance, when testGetParametersFirstAppearanceOrder is targeted
-                index: preg_match('/^[0-9]+$/', $name) === 1
-                    ? (int) $name
-                    : null,
+                index: \count($this->seenParameters) + 1,
                 start: $token->start,
                 end: $token->end,
             );
+
+            if ($key !== '?') {
+                $this->parameterMap[$key] = $parameter;
+            }
+
+            $this->seenParameters[] = $parameter;
+
+            return $parameter;
         }
 
         if ($this->isName($token)) {

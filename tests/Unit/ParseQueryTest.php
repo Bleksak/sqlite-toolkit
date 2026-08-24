@@ -1021,7 +1021,7 @@ final class ParseQueryTest extends TestCase
     {
         $parser = new Parser();
         $statements = $parser->parseScript(
-            'SELECT 1; SELECT 2;; -- comment\n; SELECT 3',
+            "SELECT 1; SELECT 2;; -- comment\n; SELECT 3",
         );
         self::assertCount(3, $statements);
         foreach ($statements as $i => $statement) {
