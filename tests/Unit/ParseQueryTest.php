@@ -145,8 +145,9 @@ final class ParseQueryTest extends TestCase
                 $order = self::single($s)->orderBy;
                 self::assertCount(3, $order);
                 self::assertSame('desc', $order[0]->order);
-                self::assertSame('last', $order[0]->nulls);
+                self::assertNull($order[0]->nulls);
                 self::assertNull($order[1]->order);
+                self::assertSame('last', $order[1]->nulls);
                 self::assertSame(
                     '1',
                     self::lit($order[2]->expr, IntegerLiteral::class)->value,

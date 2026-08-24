@@ -56,7 +56,9 @@ use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeToken;
+use Bleksak\SqliteParser\Lexer\Token\GroupToken;
 use Bleksak\SqliteParser\Lexer\Token\GtToken;
+use Bleksak\SqliteParser\Lexer\Token\HavingToken;
 use Bleksak\SqliteParser\Lexer\Token\IdToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
 use Bleksak\SqliteParser\Lexer\Token\InToken;
@@ -126,10 +128,51 @@ final class Parser
 
         $items = $this->parseSelectItems();
         $from = $this->parseFrom();
-        $last = $from === null
-            ? $items[\count($items) - 1]
-            : $from[\count($from) - 1];
-        $end = $last->end;
+
+        $groupBy = [];
+        $having = null;
+
+        if ($this->peek() instanceof GroupToken) {
+            $this->advance();
+            $this->expect(ByToken::class);
+            $groupBy[] = $this->parseExpr();
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $groupBy[] = $this->parseExpr();
+            }
+
+            if ($this->peek() instanceof HavingToken) {
+                $this->advance();
+                $having = $this->parseExpr();
+            }
+        }
+
+        $orderBy = [];
+
+        if ($this->peek() instanceof OrderToken) {
+            $this->advance();
+            $this->expect(ByToken::class);
+            $orderBy = $this->parseSortItems();
+        }
+
+        $end = $items[\count($items) - 1]->end;
+
+        if ($from !== null) {
+            $end = $from[\count($from) - 1]->end;
+        }
+
+        if ($groupBy !== []) {
+            $end = $groupBy[\count($groupBy) - 1]->end;
+        }
+
+        if ($orderBy !== []) {
+            $end = $orderBy[\count($orderBy) - 1]->end;
+        }
+
+        if ($having !== null) {
+            $end = $having->end;
+        }
 
         return new Select(
             ctes: null,
@@ -139,10 +182,10 @@ final class Parser
                 items: $items,
                 from: $from,
                 where: null,
-                groupBy: [],
-                having: null,
+                groupBy: $groupBy,
+                having: $having,
                 window: [],
-                orderBy: [],
+                orderBy: $orderBy,
                 limit: null,
                 start: $keyword->start,
                 end: $end,
@@ -998,14 +1041,15 @@ final class Parser
         $expr = $this->parseExpr();
         $order = null;
         $nulls = null;
+        $last = $expr;
 
         $token = $this->peek();
 
         if ($token instanceof AscToken) {
-            $this->advance();
+            $last = $this->advance();
             $order = 'asc';
         } elseif ($token instanceof DescToken) {
-            $this->advance();
+            $last = $this->advance();
             $order = 'desc';
         }
 
@@ -1016,20 +1060,14 @@ final class Parser
             $token = $this->peek();
 
             if ($token instanceof FirstToken) {
-                $this->advance();
+                $last = $this->advance();
                 $nulls = 'first';
             } elseif ($token instanceof LastToken) {
-                $this->advance();
+                $last = $this->advance();
                 $nulls = 'last';
             } else {
                 throw $this->error('expected FIRST or LAST after NULL', $token);
             }
-        }
-
-        $end = $this->peek();
-
-        if ($end === null) {
-            throw $this->error('unexpected end of input');
         }
 
         return new SortItem(
@@ -1037,7 +1075,7 @@ final class Parser
             order: $order,
             nulls: $nulls,
             start: $start->start,
-            end: $end->end,
+            end: $last->end,
         );
     }
 
