@@ -91,7 +91,7 @@ final class ParseQueryTest extends TestCase
                 $one = self::single($s);
                 self::assertCount(2, $one->items);
                 self::assertCount(1, $one->from);
-                self::assertSame('t', $one->from[0]->source->name->text);
+                self::assertSame('t', $one->from[0]?->source?->name?->text);
             },
         ];
         yield 'star' => [
@@ -106,17 +106,17 @@ final class ParseQueryTest extends TestCase
             'SELECT t.* FROM t',
             static function (Statement $s): void {
                 $item = self::single($s)->items[0];
-                self::assertSame('t', $item->starTable->text);
+                self::assertSame('t', $item->starTable?->text);
             },
         ];
         yield 'aliases' => [
             "SELECT 1 AS x, 2 y, 3 AS 'z' FROM t",
             static function (Statement $s): void {
                 $items = self::single($s)->items;
-                self::assertSame('x', $items[0]->alias->text);
-                self::assertSame('y', $items[1]->alias->text);
-                self::assertSame('z', $items[2]->alias->text);
-                self::assertTrue($items[2]->alias->quoted);
+                self::assertSame('x', $items[0]->alias?->text);
+                self::assertSame('y', $items[1]->alias?->text);
+                self::assertSame('z', $items[2]->alias?->text);
+                self::assertTrue($items[2]->alias?->quoted);
             },
         ];
         yield 'distinct and all' => [
@@ -160,11 +160,11 @@ final class ParseQueryTest extends TestCase
                 self::assertSame(
                     '5',
                     self::lit(
-                        self::single($s)->limit->count,
+                        self::single($s)->limit?->count,
                         IntegerLiteral::class,
                     )->value,
                 );
-                self::assertNull(self::single($s)->limit->offset);
+                self::assertNull(self::single($s)->limit?->offset);
             },
         ];
         yield 'limit offset' => [
@@ -173,7 +173,7 @@ final class ParseQueryTest extends TestCase
                 self::assertSame(
                     '3',
                     self::lit(
-                        self::single($s)->limit->offset,
+                        self::single($s)->limit?->offset,
                         IntegerLiteral::class,
                     )->value,
                 );
@@ -185,11 +185,11 @@ final class ParseQueryTest extends TestCase
                 $limit = self::single($s)->limit;
                 self::assertSame(
                     '5',
-                    self::lit($limit->count, IntegerLiteral::class)->value,
+                    self::lit($limit?->count, IntegerLiteral::class)->value,
                 );
                 self::assertSame(
                     '3',
-                    self::lit($limit->offset, IntegerLiteral::class)->value,
+                    self::lit($limit?->offset, IntegerLiteral::class)->value,
                 );
             },
         ];
@@ -198,7 +198,7 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 self::assertInstanceOf(
                     Parameter::class,
-                    self::single($s)->limit->count,
+                    self::single($s)->limit?->count,
                 );
             },
         ];
@@ -277,12 +277,12 @@ final class ParseQueryTest extends TestCase
                     static fn(SelectItem $i): Expr => $i->expr,
                     self::single($s)->items,
                 );
-                self::assertSame('?', $exprs[0]->prefix);
-                self::assertSame(':', $exprs[1]->prefix);
-                self::assertSame('name', $exprs[1]->name);
-                self::assertSame('$', $exprs[2]->prefix);
-                self::assertSame('#', $exprs[3]->prefix);
-                self::assertSame('7', $exprs[4]->name);
+                self::assertSame('?', $exprs[0]?->prefix);
+                self::assertSame(':', $exprs[1]?->prefix);
+                self::assertSame('name', $exprs[1]?->name);
+                self::assertSame('$', $exprs[2]?->prefix);
+                self::assertSame('#', $exprs[3]?->prefix);
+                self::assertSame('7', $exprs[4]?->name);
             },
         ];
         yield 'function calls' => [
@@ -308,41 +308,38 @@ final class ParseQueryTest extends TestCase
         yield 'filter and over' => [
             'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t',
             static function (Statement $s): void {
-                $call = self::assertInstanceOf(
-                    Call::class,
-                    self::single($s)->items[0]->expr,
-                );
+                $expr = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(Call::class, $expr);
+                $call = $expr;
                 self::assertInstanceOf(BinaryExpr::class, $call->filter);
-                self::assertSame('w', $call->window->name->text);
+                self::assertSame('w', $call->window?->name?->text);
             },
         ];
         yield 'window spec' => [
             'SELECT sum(x) OVER (PARTITION BY y ORDER BY z ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t',
             static function (Statement $s): void {
-                $call = self::assertInstanceOf(
-                    Call::class,
-                    self::single($s)->items[0]->expr,
-                );
-                $spec = $call->window->spec;
-                self::assertCount(1, $spec->partitionBy);
-                self::assertCount(1, $spec->orderBy);
-                self::assertSame('rows', $spec->frame->kind);
-                self::assertSame('expr preceding', $spec->frame->start->kind);
-                self::assertNotNull($spec->frame->end);
+                $expr = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(Call::class, $expr);
+                $call = $expr;
+                $spec = $call->window?->spec;
+                self::assertCount(1, $spec?->partitionBy);
+                self::assertCount(1, $spec?->orderBy);
+                self::assertSame('rows', $spec?->frame?->kind);
+                self::assertSame('expr preceding', $spec->frame?->start?->kind);
+                self::assertNotNull($spec->frame?->end);
                 self::assertSame('current row', $spec->frame->end->kind);
             },
         ];
         yield 'window spec range single bound' => [
             'SELECT sum(x) OVER (RANGE UNBOUNDED PRECEDING) FROM t',
             static function (Statement $s): void {
-                $call = self::assertInstanceOf(
-                    Call::class,
-                    self::single($s)->items[0]->expr,
-                );
-                $frame = $call->window->spec->frame;
-                self::assertSame('range', $frame->kind);
-                self::assertSame('unbounded preceding', $frame->start->kind);
-                self::assertNull($frame->end);
+                $expr = self::single($s)->items[0]->expr;
+                self::assertInstanceOf(Call::class, $expr);
+                $call = $expr;
+                $frame = $call->window?->spec?->frame;
+                self::assertSame('range', $frame?->kind);
+                self::assertSame('unbounded preceding', $frame?->start?->kind);
+                self::assertNull($frame?->end);
             },
         ];
         yield 'window groups and exclude' => [
@@ -351,7 +348,7 @@ final class ParseQueryTest extends TestCase
                 $frame = self::frameOf($s);
                 self::assertSame('groups', $frame->kind);
                 self::assertSame('current row', $frame->start->kind);
-                self::assertSame('expr following', $frame->end->kind);
+                self::assertSame('expr following', $frame->end?->kind);
                 self::assertSame('ties', $frame->exclude);
             },
         ];
@@ -368,7 +365,7 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 $one = self::single($s);
                 self::assertCount(2, $one->window);
-                self::assertSame('w1', $one->window[1]->spec->base->text);
+                self::assertSame('w1', $one->window[1]->spec->base?->text);
             },
         ];
         yield 'case simple' => [
@@ -427,8 +424,8 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 $from = self::single($s)->from;
                 self::assertCount(2, $from);
-                self::assertNull($from[0]->join);
-                self::assertInstanceOf(Join::class, $from[1]->join);
+                self::assertNull($from[0]?->join);
+                self::assertInstanceOf(Join::class, $from[1]?->join);
                 self::assertSame('inner', $from[1]->join->type);
                 self::assertInstanceOf(BinaryExpr::class, $from[1]->join->on);
             },
@@ -475,20 +472,20 @@ final class ParseQueryTest extends TestCase
             'SELECT * FROM (a JOIN b ON a.x = b.x) AS j JOIN c ON j.y = c.y',
             static function (Statement $s): void {
                 $from = self::single($s)->from;
-                $paren = $from[0]->source;
-                self::assertCount(2, $paren->parenTerms);
-                self::assertSame('j', $from[0]->alias->text);
-                self::assertSame('inner', $from[1]->join->type);
+                $paren = $from[0]?->source;
+                self::assertCount(2, $paren?->parenTerms);
+                self::assertSame('j', $from[0]?->alias?->text);
+                self::assertSame('inner', $from[1]?->join?->type);
             },
         ];
         yield 'database qualified table' => [
             'SELECT * FROM main.t AS x INDEXED BY i',
             static function (Statement $s): void {
                 $term = self::single($s)->from[0];
-                self::assertSame('main', $term->source->db->text);
-                self::assertSame('x', $term->alias->text);
-                self::assertSame('i', $term->indexHint->name->text);
-                self::assertFalse($term->indexHint->notIndexed);
+                self::assertSame('main', $term?->source?->db?->text);
+                self::assertSame('x', $term?->alias?->text);
+                self::assertSame('i', $term?->indexHint?->name?->text);
+                self::assertFalse($term->indexHint?->notIndexed);
             },
         ];
         yield 'not indexed' => [
@@ -496,21 +493,23 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 self::assertTrue(self::single(
                     $s,
-                )->from[0]->indexHint->notIndexed);
+                )->from[0]?->indexHint?->notIndexed);
             },
         ];
         yield 'table valued function' => [
             'SELECT * FROM generate_series(1, 10) AS g',
             static function (Statement $s): void {
-                $source = self::single($s)->from[0]->source;
-                self::assertCount(2, $source->funcArgs);
-                self::assertSame('g', self::single($s)->from[0]->alias->text);
+                $source = self::single($s)->from[0]?->source;
+                self::assertCount(2, $source?->funcArgs);
+                self::assertSame('g', self::single($s)->from[0]?->alias?->text);
             },
         ];
         yield 'subquery in from' => [
             'SELECT * FROM (SELECT 1 AS x) AS s',
             static function (Statement $s): void {
-                self::assertNotNull(self::single($s)->from[0]->source->select);
+                self::assertNotNull(self::single(
+                    $s,
+                )->from[0]?->source?->select);
             },
         ];
         yield 'cte simple' => [
@@ -518,16 +517,16 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 $select = self::assertSelect($s);
                 self::assertCount(1, $select->ctes);
-                self::assertSame('a', $select->ctes[0]->name->text);
-                self::assertSame('any', $select->ctes[0]->materialized);
+                self::assertSame('a', $select->ctes[0]?->name?->text);
+                self::assertSame('any', $select->ctes[0]?->materialized);
             },
         ];
         yield 'cte columns and materialized' => [
             'WITH x("a") AS MATERIALIZED (SELECT 1) SELECT * FROM x',
             static function (Statement $s): void {
                 $cte = self::assertSelect($s)->ctes[0];
-                self::assertSame('a', $cte->columns[0]->text);
-                self::assertSame('yes', $cte->materialized);
+                self::assertSame('a', $cte?->columns[0]?->text);
+                self::assertSame('yes', $cte?->materialized);
             },
         ];
         yield 'cte not materialized' => [
@@ -535,7 +534,7 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 self::assertSame(
                     'no',
-                    self::assertSelect($s)->ctes[0]->materialized,
+                    self::assertSelect($s)->ctes[0]?->materialized,
                 );
             },
         ];
@@ -544,10 +543,10 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 $select = self::assertSelect($s);
                 self::assertTrue($select->recursive);
-                self::assertSame('n', $select->ctes[0]->columns[0]->text);
+                self::assertSame('n', $select->ctes[0]?->columns[0]?->text);
                 self::assertInstanceOf(
                     CompoundSelect::class,
-                    $select->ctes[0]->select->body,
+                    $select->ctes[0]?->select?->body,
                 );
             },
         ];
@@ -642,7 +641,7 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 self::assertSame(
                     'left',
-                    self::single($s)->from[0]->source->name->text,
+                    self::single($s)->from[0]?->source?->name?->text,
                 );
             },
         ];
@@ -651,7 +650,7 @@ final class ParseQueryTest extends TestCase
             static function (Statement $s): void {
                 self::assertSame(
                     'row',
-                    self::single($s)->items[0]->alias->text,
+                    self::single($s)->items[0]->alias?->text,
                 );
             },
         ];
@@ -667,12 +666,12 @@ final class ParseQueryTest extends TestCase
             'SELECT "a b", `c` d FROM [tab] AS \'q\'',
             static function (Statement $s): void {
                 $items = self::single($s)->items;
-                self::assertSame('a b', $items[0]->expr->parts[0]->text);
+                self::assertSame('a b', $items[0]->expr?->parts[0]->text);
                 self::assertTrue($items[0]->expr->parts[0]->quoted);
-                self::assertSame('d', $items[1]->alias->text);
+                self::assertSame('d', $items[1]->alias?->text);
                 $term = self::single($s)->from[0];
-                self::assertSame('tab', $term->source->name->text);
-                self::assertSame('q', $term->alias->text);
+                self::assertSame('tab', $term?->source?->name?->text);
+                self::assertSame('q', $term?->alias?->text);
             },
         ];
         yield 'dot path db table column' => [
@@ -962,7 +961,7 @@ final class ParseQueryTest extends TestCase
             static function (Expr $e): void {
                 self::assertInstanceOf(InExpr::class, $e);
                 self::assertInstanceOf(InTable::class, $e->rhs);
-                self::assertSame('t2', $e->rhs->name->text);
+                self::assertSame('t2', $e->rhs->name?->text);
             },
         ];
         yield 'in table function' => [
@@ -1159,13 +1158,18 @@ final class ParseQueryTest extends TestCase
 
     private static function frameOf(Statement $s): Frame
     {
-        $call = self::assertInstanceOf(
-            Call::class,
-            self::single($s)->items[0]->expr,
-        );
-        $window = self::assertNotNull($call->window);
-        $spec = self::assertNotNull($window->spec);
+        $expr = self::single($s)->items[0]->expr;
+        self::assertInstanceOf(Call::class, $expr);
+        $call = $expr;
 
-        return self::assertNotNull($spec->frame);
+        self::assertNotNull($call->window);
+        $window = $call->window;
+
+        self::assertNotNull($window->spec);
+        $spec = $window->spec;
+
+        self::assertNotNull($spec->frame);
+
+        return $spec->frame;
     }
 }

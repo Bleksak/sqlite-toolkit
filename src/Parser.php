@@ -21,6 +21,8 @@ use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
+use Bleksak\SqliteParser\Ast\Frame;
+use Bleksak\SqliteParser\Ast\FrameBound;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\IndexHint;
@@ -51,6 +53,9 @@ use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Ast\Vector;
 use Bleksak\SqliteParser\Ast\When;
+use Bleksak\SqliteParser\Ast\WindowDefn;
+use Bleksak\SqliteParser\Ast\WindowRef;
+use Bleksak\SqliteParser\Ast\WindowSpec;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\AllToken;
@@ -81,11 +86,14 @@ use Bleksak\SqliteParser\Lexer\Token\EndToken;
 use Bleksak\SqliteParser\Lexer\Token\EqToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
 use Bleksak\SqliteParser\Lexer\Token\ExceptToken;
+use Bleksak\SqliteParser\Lexer\Token\ExcludeToken;
 use Bleksak\SqliteParser\Lexer\Token\ExistsToken;
 use Bleksak\SqliteParser\Lexer\Token\ExplainToken;
+use Bleksak\SqliteParser\Lexer\Token\FilterToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeToken;
+use Bleksak\SqliteParser\Lexer\Token\GroupsToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupToken;
 use Bleksak\SqliteParser\Lexer\Token\GtToken;
 use Bleksak\SqliteParser\Lexer\Token\HavingToken;
@@ -110,6 +118,7 @@ use Bleksak\SqliteParser\Lexer\Token\MaterializedToken;
 use Bleksak\SqliteParser\Lexer\Token\MinusToken;
 use Bleksak\SqliteParser\Lexer\Token\NeToken;
 use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
+use Bleksak\SqliteParser\Lexer\Token\NoToken;
 use Bleksak\SqliteParser\Lexer\Token\NotToken;
 use Bleksak\SqliteParser\Lexer\Token\NullsToken;
 use Bleksak\SqliteParser\Lexer\Token\NullToken;
@@ -117,15 +126,19 @@ use Bleksak\SqliteParser\Lexer\Token\OffsetToken;
 use Bleksak\SqliteParser\Lexer\Token\OnToken;
 use Bleksak\SqliteParser\Lexer\Token\OrderToken;
 use Bleksak\SqliteParser\Lexer\Token\OrToken;
+use Bleksak\SqliteParser\Lexer\Token\OthersToken;
 use Bleksak\SqliteParser\Lexer\Token\OverToken;
+use Bleksak\SqliteParser\Lexer\Token\PartitionToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlanToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
 use Bleksak\SqliteParser\Lexer\Token\PtrToken;
 use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
 use Bleksak\SqliteParser\Lexer\Token\QueryToken;
+use Bleksak\SqliteParser\Lexer\Token\RangeToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
+use Bleksak\SqliteParser\Lexer\Token\RowsToken;
 use Bleksak\SqliteParser\Lexer\Token\RowToken;
 use Bleksak\SqliteParser\Lexer\Token\RpToken;
 use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
@@ -135,12 +148,15 @@ use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
 use Bleksak\SqliteParser\Lexer\Token\ThenToken;
+use Bleksak\SqliteParser\Lexer\Token\TiesToken;
+use Bleksak\SqliteParser\Lexer\Token\UnboundedToken;
 use Bleksak\SqliteParser\Lexer\Token\UnionToken;
 use Bleksak\SqliteParser\Lexer\Token\UsingToken;
 use Bleksak\SqliteParser\Lexer\Token\ValuesToken;
 use Bleksak\SqliteParser\Lexer\Token\VariableToken;
 use Bleksak\SqliteParser\Lexer\Token\WhenToken;
 use Bleksak\SqliteParser\Lexer\Token\WhereToken;
+use Bleksak\SqliteParser\Lexer\Token\WindowToken;
 use Bleksak\SqliteParser\Lexer\Token\WithToken;
 
 final class Parser
@@ -486,6 +502,36 @@ final class Parser
             }
         }
 
+        $window = [];
+
+        if ($this->peek() instanceof WindowToken) {
+            $this->advance();
+            $wName = $this->parseName();
+            $this->expect(AsToken::class);
+            $wSpec = $this->parseWindowSpec();
+
+            $window[] = new WindowDefn(
+                name: $wName,
+                spec: $wSpec,
+                start: $wName->start,
+                end: $wSpec->end,
+            );
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $wName = $this->parseName();
+                $this->expect(AsToken::class);
+                $wSpec = $this->parseWindowSpec();
+
+                $window[] = new WindowDefn(
+                    name: $wName,
+                    spec: $wSpec,
+                    start: $wName->start,
+                    end: $wSpec->end,
+                );
+            }
+        }
+
         $orderBy = [];
 
         if ($this->peek() instanceof OrderToken) {
@@ -522,6 +568,10 @@ final class Parser
             $end = $having->end;
         }
 
+        if ($window !== []) {
+            $end = $window[\count($window) - 1]->end;
+        }
+
         if ($limit !== null) {
             $end = $limit->end;
         }
@@ -533,7 +583,7 @@ final class Parser
             where: $where,
             groupBy: $groupBy,
             having: $having,
-            window: [],
+            window: $window,
             orderBy: $orderBy,
             limit: $limit,
             start: $keyword->start,
@@ -1505,16 +1555,254 @@ final class Parser
 
         $rp = $this->expect(RpToken::class);
 
+        $filter = null;
+        $window = null;
+
+        if ($this->peek() instanceof FilterToken) {
+            $this->advance();
+            $this->expect(LpToken::class);
+            $this->expect(WhereToken::class);
+            $filter = $this->parseExpr();
+            $this->expect(RpToken::class);
+        }
+
+        if ($this->peek() instanceof OverToken) {
+            $window = $this->parseWindowRef();
+        }
+
+        $end = $rp->end;
+
+        if ($filter !== null) {
+            $end = $filter->end;
+        }
+
+        if ($window !== null) {
+            $end = $window->end;
+        }
+
         return new Call(
             name: $name,
             args: $args,
             star: $star,
             distinct: $distinct,
             orderBy: $orderBy,
-            filter: null,
-            window: null,
+            filter: $filter,
+            window: $window,
             start: $name->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseWindowRef(): WindowRef
+    {
+        $over = $this->advance();
+        $spec = null;
+        $name = null;
+
+        if ($this->peek() instanceof LpToken) {
+            $spec = $this->parseWindowSpec();
+        } else {
+            $name = $this->parseName();
+        }
+
+        return new WindowRef(
+            spec: $spec,
+            name: $name,
+            start: $over->start,
+            end: $spec->end ?? $name->end ?? $over->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseWindowSpec(): WindowSpec
+    {
+        $lp = $this->expect(LpToken::class);
+        $base = null;
+        $partitionBy = [];
+        $orderBy = [];
+        $frame = null;
+
+        $first = $this->peek();
+        $second = $this->peekAt(1);
+
+        if (
+            $first instanceof IdToken
+            && (
+                $second instanceof PartitionToken
+                || $second instanceof OrderToken
+                || $second instanceof RowsToken
+                || $second instanceof RangeToken
+                || $second instanceof GroupsToken
+                || $second instanceof BetweenToken
+                || $second instanceof ExcludeToken
+                || $second instanceof RpToken
+            )
+        ) {
+            $base = $this->parseName();
+        }
+
+        while (true) {
+            $token = $this->peek();
+
+            if ($token instanceof PartitionToken) {
+                $this->advance();
+                $this->expect(ByToken::class);
+                $partitionBy[] = $this->parseExpr();
+
+                while ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    $partitionBy[] = $this->parseExpr();
+                }
+            } elseif ($token instanceof OrderToken) {
+                $this->advance();
+                $this->expect(ByToken::class);
+                $orderBy = $this->parseSortItems();
+            } elseif ($token instanceof RpToken) {
+                break;
+            } else {
+                $frame = $this->parseFrame();
+                break;
+            }
+        }
+
+        $rp = $this->expect(RpToken::class);
+
+        return new WindowSpec(
+            base: $base,
+            partitionBy: $partitionBy,
+            orderBy: $orderBy,
+            frame: $frame,
+            start: $lp->start,
             end: $rp->end,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseFrame(): Frame
+    {
+        $startTok = $this->peek();
+
+        if ($startTok === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        $kind = null;
+
+        if ($startTok instanceof RangeToken) {
+            $this->advance();
+            $kind = 'range';
+        } elseif ($startTok instanceof RowsToken) {
+            $this->advance();
+            $kind = 'rows';
+        } elseif ($startTok instanceof GroupsToken) {
+            $this->advance();
+            $kind = 'groups';
+        }
+
+        if ($this->peek() instanceof BetweenToken) {
+            $this->advance();
+            $bound = $this->parseFrameBound();
+            $this->expect(AndToken::class);
+            $end = $this->parseFrameBound();
+        } else {
+            $bound = $this->parseFrameBound();
+            $end = null;
+        }
+
+        $exclude = null;
+        $excludeEnd = null;
+
+        if ($this->peek() instanceof ExcludeToken) {
+            $this->advance();
+            $token = $this->advance();
+            $excludeEnd = $token->end;
+
+            if ($token instanceof NoToken) {
+                $excludeEnd = $this->expect(OthersToken::class)->end;
+                $exclude = 'no others';
+            } elseif ($token instanceof AllToken) {
+                $exclude = 'no others';
+            } elseif ($token instanceof CurrentToken) {
+                $excludeEnd = $this->expect(RowToken::class)->end;
+                $exclude = 'current row';
+            } elseif ($token instanceof GroupToken) {
+                $exclude = 'group';
+            } elseif ($token instanceof TiesToken) {
+                $exclude = 'ties';
+            }
+        }
+
+        $endOffset = $bound->end;
+
+        if ($end !== null) {
+            $endOffset = $end->end;
+        }
+
+        if ($excludeEnd !== null) {
+            $endOffset = $excludeEnd;
+        }
+
+        return new Frame(
+            kind: $kind,
+            start: $bound,
+            end: $end,
+            exclude: $exclude,
+            startOffset: $startTok->start,
+            endOffset: $endOffset,
+        );
+    }
+
+    /**
+     * @throws ParseError
+     */
+    private function parseFrameBound(): FrameBound
+    {
+        $token = $this->peek();
+
+        if ($token === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        if ($token instanceof UnboundedToken) {
+            $this->advance();
+            $dir = $this->advance();
+            $last = $dir;
+
+            return new FrameBound(
+                kind: 'unbounded ' . \strtolower($dir->text),
+                expr: null,
+                start: $token->start,
+                end: $last->end,
+            );
+        }
+
+        if ($token instanceof CurrentToken) {
+            $this->advance();
+            $last = $this->expect(RowToken::class);
+
+            return new FrameBound(
+                kind: 'current row',
+                expr: null,
+                start: $token->start,
+                end: $last->end,
+            );
+        }
+
+        $expr = $this->parseExpr();
+        $dir = $this->advance();
+
+        return new FrameBound(
+            kind: 'expr ' . \strtolower($dir->text),
+            expr: $expr,
+            start: $expr->start,
+            end: $dir->end,
         );
     }
 
