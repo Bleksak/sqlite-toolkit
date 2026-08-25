@@ -31,6 +31,7 @@ use Bleksak\SqliteParser\Ast\ConstraintNamed;
 use Bleksak\SqliteParser\Ast\ConstraintNamedTable;
 use Bleksak\SqliteParser\Ast\CreateIndex;
 use Bleksak\SqliteParser\Ast\CreateTable;
+use Bleksak\SqliteParser\Ast\CreateView;
 use Bleksak\SqliteParser\Ast\CreateVirtualTable;
 use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
@@ -765,9 +766,78 @@ final class Parser
             return $this->parseCreateIndex($unique, $startTok);
         }
 
+        if ($this->peek() instanceof ViewToken) {
+            return $this->parseCreateView($temp, $startTok);
+        }
+
         throw $this->error(
-            'expected TABLE, VIRTUAL TABLE, or INDEX after CREATE',
+            'expected TABLE, VIRTUAL TABLE, INDEX, or VIEW after CREATE',
             $this->peek(),
+        );
+    }
+
+    /**
+     * Parses `VIEW [IF NOT EXISTS] fullname [LP nm {COMMA nm} RP] AS select`.
+     * Column names are bare names; COLLATE / ASC / DESC are rejected.
+     *
+     * @throws ParseError
+     */
+    private function parseCreateView(
+        bool $temp,
+        AbstractToken $startTok,
+    ): CreateView {
+        $this->advance(); // VIEW
+
+        $ifNotExists = false;
+
+        if ($this->peek() instanceof IfToken) {
+            $this->advance();
+            $this->expect(NotToken::class);
+            $this->expect(ExistsToken::class);
+            $ifNotExists = true;
+        }
+
+        $name = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        }
+
+        $columns = null;
+
+        if ($this->peek() instanceof LeftParenToken) {
+            $this->advance();
+            $columns = [];
+
+            while (true) {
+                $columns[] = $this->parseName();
+
+                if (!$this->peek() instanceof CommaToken) {
+                    break;
+                }
+
+                $this->advance();
+            }
+
+            $this->expect(RightParenToken::class);
+        }
+
+        $this->expect(AsToken::class);
+
+        $select = $this->parseSelect();
+
+        return new CreateView(
+            db: $db,
+            name: $name,
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            columns: $columns,
+            select: $select,
+            start: $startTok->start,
+            end: $select->end,
         );
     }
 
