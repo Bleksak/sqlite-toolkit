@@ -1245,6 +1245,38 @@ final class ParseQueryTest extends TestCase
                 self::assertSame(ConflictPolicyKind::Rollback, $policy->kind);
             },
         ];
+        yield 'update or fail' => [
+            'UPDATE OR FAIL t SET a = 1',
+            static function (StatementInterface $s): void {
+                $policy = self::assertUpdate($s)->policy;
+                self::assertInstanceOf(ConflictPolicy::class, $policy);
+                self::assertSame(ConflictPolicyKind::Fail, $policy->kind);
+            },
+        ];
+        yield 'update or ignore' => [
+            'UPDATE OR IGNORE t SET a = 1',
+            static function (StatementInterface $s): void {
+                $policy = self::assertUpdate($s)->policy;
+                self::assertInstanceOf(ConflictPolicy::class, $policy);
+                self::assertSame(ConflictPolicyKind::Ignore, $policy->kind);
+            },
+        ];
+        yield 'update or replace' => [
+            'UPDATE OR REPLACE t SET a = 1',
+            static function (StatementInterface $s): void {
+                $policy = self::assertUpdate($s)->policy;
+                self::assertInstanceOf(ConflictPolicy::class, $policy);
+                self::assertSame(ConflictPolicyKind::Replace, $policy->kind);
+            },
+        ];
+        yield 'update or abort' => [
+            'UPDATE OR ABORT t SET a = 1',
+            static function (StatementInterface $s): void {
+                $policy = self::assertUpdate($s)->policy;
+                self::assertInstanceOf(ConflictPolicy::class, $policy);
+                self::assertSame(ConflictPolicyKind::Abort, $policy->kind);
+            },
+        ];
         yield 'update with cte' => [
             'WITH c AS (SELECT 1 AS v) UPDATE t SET a = v FROM c',
             static function (StatementInterface $s): void {
