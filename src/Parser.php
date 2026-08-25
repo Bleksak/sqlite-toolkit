@@ -29,6 +29,7 @@ use Bleksak\SqliteParser\Ast\CompoundTerm;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\ConstraintNamed;
 use Bleksak\SqliteParser\Ast\ConstraintNamedTable;
+use Bleksak\SqliteParser\Ast\CreateIndex;
 use Bleksak\SqliteParser\Ast\CreateTable;
 use Bleksak\SqliteParser\Ast\CreateVirtualTable;
 use Bleksak\SqliteParser\Ast\Cte;
@@ -741,6 +742,13 @@ final class Parser
             $this->advance();
         }
 
+        $unique = false;
+
+        if ($this->peek() instanceof UniqueToken) {
+            $this->advance();
+            $unique = true;
+        }
+
         if ($this->peek() instanceof TableToken) {
             return $this->parseCreateTable($temp, $startTok);
         }
@@ -749,8 +757,16 @@ final class Parser
             return $this->parseCreateVirtualTable($temp, $startTok);
         }
 
+        if ($this->peek() instanceof IndexToken) {
+            if ($temp) {
+                throw $this->error('INDEX cannot be TEMP', $this->peek());
+            }
+
+            return $this->parseCreateIndex($unique, $startTok);
+        }
+
         throw $this->error(
-            'expected TABLE or VIRTUAL TABLE after CREATE',
+            'expected TABLE, VIRTUAL TABLE, or INDEX after CREATE',
             $this->peek(),
         );
     }
@@ -865,6 +881,66 @@ final class Parser
             ifNotExists: $ifNotExists,
             module: $module,
             args: $args,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * Parses `INDEX [IF NOT EXISTS] nm [DOT nm] ON nm LP sort-list RP
+     * [WHERE expr]`.
+     *
+     * @throws ParseError
+     */
+    private function parseCreateIndex(
+        bool $unique,
+        AbstractToken $startTok,
+    ): CreateIndex {
+        $this->advance(); // INDEX
+
+        $ifNotExists = false;
+
+        if ($this->peek() instanceof IfToken) {
+            $this->advance();
+            $this->expect(NotToken::class);
+            $this->expect(ExistsToken::class);
+            $ifNotExists = true;
+        }
+
+        $name = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        }
+
+        $this->expect(OnToken::class);
+
+        $table = $this->parseName();
+
+        $this->expect(LeftParenToken::class);
+        $columns = $this->parseSortNames();
+        $rp = $this->expect(RightParenToken::class);
+
+        $where = null;
+        $end = $rp->end;
+
+        if ($this->peek() instanceof WhereToken) {
+            $this->advance();
+            $where = $this->parseExpr();
+            $end = $where->end;
+        }
+
+        return new CreateIndex(
+            db: $db,
+            name: $name,
+            unique: $unique,
+            ifNotExists: $ifNotExists,
+            table: $table,
+            columns: $columns,
+            where: $where,
             start: $startTok->start,
             end: $end,
         );

@@ -3044,6 +3044,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create view without select' => ['CREATE VIEW v AS;'];
         yield 'create index without on' => ['CREATE INDEX i (a);'];
+        yield 'create temp index' => ['CREATE TEMP INDEX i ON t (a);'];
         yield 'create virtual table without using' => [
             'CREATE VIRTUAL TABLE v;',
         ];
