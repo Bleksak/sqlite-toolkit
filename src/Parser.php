@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\Analyze;
 use Bleksak\SqliteParser\Ast\AstNode;
 use Bleksak\SqliteParser\Ast\Attach;
 use Bleksak\SqliteParser\Ast\Begin;
@@ -64,6 +65,7 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Pragma;
+use Bleksak\SqliteParser\Ast\Reindex;
 use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
 use Bleksak\SqliteParser\Ast\Rollback;
 use Bleksak\SqliteParser\Ast\RollbackTo;
@@ -83,6 +85,7 @@ use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\Update;
 use Bleksak\SqliteParser\Ast\Upsert;
+use Bleksak\SqliteParser\Ast\Vacuum;
 use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Ast\ValuesSource;
 use Bleksak\SqliteParser\Ast\Vector;
@@ -94,6 +97,7 @@ use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\AllToken;
+use Bleksak\SqliteParser\Lexer\Token\AnalyzeToken;
 use Bleksak\SqliteParser\Lexer\Token\AndToken;
 use Bleksak\SqliteParser\Lexer\Token\AscToken;
 use Bleksak\SqliteParser\Lexer\Token\AsToken;
@@ -194,6 +198,7 @@ use Bleksak\SqliteParser\Lexer\Token\QueryToken;
 use Bleksak\SqliteParser\Lexer\Token\RangeToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
+use Bleksak\SqliteParser\Lexer\Token\ReindexToken;
 use Bleksak\SqliteParser\Lexer\Token\ReleaseToken;
 use Bleksak\SqliteParser\Lexer\Token\ReplaceToken;
 use Bleksak\SqliteParser\Lexer\Token\ReturningToken;
@@ -217,6 +222,7 @@ use Bleksak\SqliteParser\Lexer\Token\UnboundedToken;
 use Bleksak\SqliteParser\Lexer\Token\UnionToken;
 use Bleksak\SqliteParser\Lexer\Token\UpdateToken;
 use Bleksak\SqliteParser\Lexer\Token\UsingToken;
+use Bleksak\SqliteParser\Lexer\Token\VacuumToken;
 use Bleksak\SqliteParser\Lexer\Token\ValuesToken;
 use Bleksak\SqliteParser\Lexer\Token\VariableToken;
 use Bleksak\SqliteParser\Lexer\Token\WhenToken;
@@ -373,6 +379,18 @@ final class Parser
 
         if ($token instanceof PragmaToken) {
             return $this->parsePragma($spanStart);
+        }
+
+        if ($token instanceof VacuumToken) {
+            return $this->parseVacuum($spanStart);
+        }
+
+        if ($token instanceof ReindexToken) {
+            return $this->parseReindex($spanStart);
+        }
+
+        if ($token instanceof AnalyzeToken) {
+            return $this->parseAnalyze($spanStart);
         }
 
         $ctes = null;
@@ -1141,6 +1159,99 @@ final class Parser
         }
 
         throw $this->error('expected pragma value', $token);
+    }
+
+    /**
+     * Parses `VACUUM [nm] [INTO expr]`.
+     *
+     * @throws ParseError
+     */
+    private function parseVacuum(AbstractToken $startTok): Vacuum
+    {
+        $this->advance();
+
+        $db = null;
+        $token = $this->peek();
+
+        if ($token !== null && $this->isName($token)) {
+            $db = $this->parseName();
+        }
+
+        $into = null;
+
+        if ($this->peek() instanceof IntoToken) {
+            $this->advance();
+            $into = $this->parseExpr();
+        }
+
+        return new Vacuum(
+            db: $db,
+            into: $into,
+            start: $startTok->start,
+            end: ($into ?? $db ?? $startTok)->end,
+        );
+    }
+
+    /**
+     * Parses `REINDEX [nm [DOT nm]]`.
+     *
+     * @throws ParseError
+     */
+    private function parseReindex(AbstractToken $startTok): Reindex
+    {
+        $this->advance();
+
+        $name = null;
+        $db = null;
+        $token = $this->peek();
+
+        if ($token !== null && $this->isName($token)) {
+            $name = $this->parseName();
+
+            if ($this->peek() instanceof DotToken) {
+                $this->advance();
+                $db = $name;
+                $name = $this->parseName();
+            }
+        }
+
+        return new Reindex(
+            name: $name,
+            db: $db,
+            start: $startTok->start,
+            end: ($name ?? $startTok)->end,
+        );
+    }
+
+    /**
+     * Parses `ANALYZE [nm [DOT nm]]`.
+     *
+     * @throws ParseError
+     */
+    private function parseAnalyze(AbstractToken $startTok): Analyze
+    {
+        $this->advance();
+
+        $name = null;
+        $db = null;
+        $token = $this->peek();
+
+        if ($token !== null && $this->isName($token)) {
+            $name = $this->parseName();
+
+            if ($this->peek() instanceof DotToken) {
+                $this->advance();
+                $db = $name;
+                $name = $this->parseName();
+            }
+        }
+
+        return new Analyze(
+            name: $name,
+            db: $db,
+            start: $startTok->start,
+            end: ($name ?? $startTok)->end,
+        );
     }
 
     /**
