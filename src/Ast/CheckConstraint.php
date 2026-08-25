@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class CheckConstraint extends AbstractAstNode implements
+final readonly class CheckConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
     public function __construct(
-        public readonly Expr $expr,
+        public AbstractExpr $expr,
         int $start,
         int $end,
     ) {

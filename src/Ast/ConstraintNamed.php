@@ -7,12 +7,12 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * Named column constraint: `CONSTRAINT nm …`.
  */
-final class ConstraintNamed extends AbstractAstNode implements
+final readonly class ConstraintNamed extends AbstractAstNode implements
     ColumnConstraintInterface
 {
     public function __construct(
-        public readonly Name $name,
-        public readonly ColumnConstraintInterface $constraint,
+        public Name $name,
+        public ColumnConstraintInterface $constraint,
         int $start,
         int $end,
     ) {

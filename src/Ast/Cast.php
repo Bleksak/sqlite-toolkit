@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Cast extends Expr
+final readonly class Cast extends AbstractExpr
 {
     public function __construct(
-        public readonly Expr $expr,
-        public readonly TypeName $type,
+        public AbstractExpr $expr,
+        public TypeName $type,
         int $start,
         int $end,
     ) {

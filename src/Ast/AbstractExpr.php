@@ -7,4 +7,4 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Base class for all expression nodes.
  */
-class Expr extends AbstractAstNode {}
+abstract readonly class AbstractExpr extends AbstractAstNode {}

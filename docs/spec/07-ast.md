@@ -5,14 +5,14 @@ with public promoted properties. Every node — including names and
 literals — records source spans:
 
 ```php
-abstract class AbstractAstNode
+abstract readonly class AbstractAstNode
 {
-    public readonly int $start;  // byte offset of first byte
-    public readonly int $end;    // offset one past last byte
+    public int $start;  // byte offset of first byte
+    public int $end;    // offset one past last byte
 }
 ```
 
-Statements form the top of the tree; expressions are `Expr` subclasses.
+Statements form the top of the tree; expressions are `AbstractExpr` subclasses.
 Lists are plain `list` (array) properties, in source order.
 Closed classification fields (`kind`, `type`, `mode`, `order`, `op`, …) are
 string-backed enums in the `Ast\Enum` sub-namespace (`ConflictPolicyKind`, `SortOrder`,
@@ -23,7 +23,7 @@ their values are the historical lower-case strings.
 ## Shared building blocks
 
 ```php
-final class Name extends Expr
+final class Name extends AbstractExpr
 {
     public readonly string $text;    // as written, unquoted for quoted forms
     public readonly bool $quoted;    // true if " ", ` `, [ ] or ' ' quoted
@@ -43,15 +43,15 @@ final class ConflictPolicy extends AbstractAstNode
 
 final class SortItem extends AbstractAstNode
 {
-    public readonly Expr $expr;
+    public readonly AbstractExpr $expr;
     public readonly ?SortOrder $order;
     public readonly ?SortNulls $nulls;
 }
 
 final class Limit extends AbstractAstNode
 {
-    public readonly Expr $count;
-    public readonly ?Expr $offset;    // from OFFSET or the second of "LIMIT a, b"
+    public readonly AbstractExpr $count;
+    public readonly ?AbstractExpr $offset;    // from OFFSET or the second of "LIMIT a, b"
 }
 
 final class IndexHint extends AbstractAstNode
@@ -62,7 +62,7 @@ final class IndexHint extends AbstractAstNode
 
 final class SelectItem extends AbstractAstNode
 {
-    public readonly ?Expr $expr;               // expression form
+    public readonly ?AbstractExpr $expr;               // expression form
     public readonly ?Name $starTable;          // t.* form (expr is null)
     public readonly ?Name $alias;              // null = unaliased
 }
@@ -80,7 +80,7 @@ final class FromSource extends AbstractAstNode
 {
     public readonly ?Name $name;               // table
     public readonly ?Name $db;                 // db.table
-    public readonly list<Expr> $funcArgs;      // table-valued function args
+    public readonly list<AbstractExpr> $funcArgs;      // table-valued function args
     public readonly ?Select $select;           // subquery
     public readonly ?list<FromTerm> $parenTerms;  // ( t1 JOIN t2 … )
 }
@@ -90,7 +90,7 @@ final class Join extends AbstractAstNode
 {
     public readonly JoinType $type;
                                     // | 'left' | 'right' | 'full'
-    public readonly ?Expr $on;
+    public readonly ?AbstractExpr $on;
     public readonly ?list<Name> $using;
 }
 ```
@@ -132,9 +132,9 @@ final class SingleSelect implements SelectOpInterface
     public readonly Distinct $distinct;    // none | all | distinct
     public readonly list<SelectItem> $items;
     public readonly ?list<FromTerm> $from;
-    public readonly ?Expr $where;
-    public readonly list<Expr> $groupBy;
-    public readonly ?Expr $having;
+    public readonly ?AbstractExpr $where;
+    public readonly list<AbstractExpr> $groupBy;
+    public readonly ?AbstractExpr $having;
     public readonly list<WindowDefn> $window;
     public readonly list<SortItem> $orderBy;
     public readonly ?Limit $limit;
@@ -142,7 +142,7 @@ final class SingleSelect implements SelectOpInterface
 
 final class Values implements SelectOpInterface
 {
-    public readonly list<list<Expr>> $rows;
+    public readonly list<list<AbstractExpr>> $rows;
 }
 
 final class CompoundSelect implements SelectOpInterface
@@ -175,14 +175,14 @@ final class Insert implements StatementInterface
 }
 
 interface InsertSourceInterface extends AbstractAstNode {}
-final class ValuesSource implements InsertSourceInterface { public readonly list<list<Expr>> $rows; }
+final class ValuesSource implements InsertSourceInterface { public readonly list<list<AbstractExpr>> $rows; }
 final class SelectSource implements InsertSourceInterface { public readonly Select $select; }
 final class DefaultValues implements InsertSourceInterface {}
 
 final class Upsert extends AbstractAstNode
 {
     public readonly ?list<SortItem> $target;    // ON CONFLICT (cols)
-    public readonly ?Expr $targetWhere;
+    public readonly ?AbstractExpr $targetWhere;
     public readonly UpsertActionInterface $action;
 }
 
@@ -191,7 +191,7 @@ final class DoNothing implements UpsertActionInterface {}
 final class DoUpdate implements UpsertActionInterface
 {
     public readonly list<SetItem> $sets;
-    public readonly ?Expr $where;
+    public readonly ?AbstractExpr $where;
 }
 
 final class Update implements StatementInterface
@@ -204,7 +204,7 @@ final class Update implements StatementInterface
     public readonly ?IndexHint $indexHint;
     public readonly list<SetItem> $sets;
     public readonly ?list<FromTerm> $from;
-    public readonly ?Expr $where;
+    public readonly ?AbstractExpr $where;
     public readonly ?list<SelectItem> $returning;
     // NOTE: no ORDER BY / LIMIT — not accepted by the standard build
 }
@@ -212,7 +212,7 @@ final class Update implements StatementInterface
 final class SetItem extends AbstractAstNode
 {
     public readonly list<Name> $columns;   // size 1, or tuple (a, b) = (…)
-    public readonly Expr $value;
+    public readonly AbstractExpr $value;
 }
 
 final class Delete implements StatementInterface
@@ -222,7 +222,7 @@ final class Delete implements StatementInterface
     public readonly ?Name $db;
     public readonly ?Name $alias;          // DELETE FROM t AS x … (xfullname)
     public readonly ?IndexHint $indexHint;
-    public readonly ?Expr $where;
+    public readonly ?AbstractExpr $where;
     public readonly ?list<SelectItem> $returning;
     // NOTE: no ORDER BY / LIMIT — not accepted by the standard build
 }
@@ -269,7 +269,7 @@ final class ConstraintNamed extends AbstractAstNode
 }
 final class DefaultConstraint extends AbstractAstNode
 {
-    public readonly Expr $value;             // bare id became StringLiteral
+    public readonly AbstractExpr $value;             // bare id became StringLiteral
 }
 final class NullConstraint extends AbstractAstNode {}
 final class NotNullConstraint extends AbstractAstNode
@@ -288,7 +288,7 @@ final class UniqueConstraint extends AbstractAstNode
 }
 final class CheckConstraint extends AbstractAstNode
 {
-    public readonly Expr $expr;
+    public readonly AbstractExpr $expr;
 }
 final class ForeignKeyColumnConstraint extends AbstractAstNode
 {
@@ -307,7 +307,7 @@ final class CollateConstraint extends AbstractAstNode
 }
 final class GeneratedColumnConstraint extends AbstractAstNode
 {
-    public readonly Expr $expr;
+    public readonly AbstractExpr $expr;
     public readonly bool $stored;            // true = STORED, false = VIRTUAL
 }
 
@@ -330,7 +330,7 @@ final class UniqueTableConstraint extends AbstractAstNode
 }
 final class CheckTableConstraint extends AbstractAstNode
 {
-    public readonly Expr $expr;
+    public readonly AbstractExpr $expr;
     public readonly ?ConflictPolicy $onConflict;
 }
 final class ForeignKeyTableConstraint extends AbstractAstNode
@@ -358,7 +358,7 @@ final class CreateIndex implements StatementInterface
     public readonly bool $ifNotExists;
     public readonly Name $table;
     public readonly list<SortItem> $columns;
-    public readonly ?Expr $where;
+    public readonly ?AbstractExpr $where;
 }
 
 final class CreateView implements StatementInterface
@@ -382,7 +382,7 @@ final class CreateTrigger implements StatementInterface
     public readonly Name $onTable;
     public readonly ?Name $onTableDb;
     public readonly bool $forEachRow;    // default true even when omitted
-    public readonly ?Expr $when;
+    public readonly ?AbstractExpr $when;
     public readonly list<StatementInterface> $body;   // Update/Insert/Delete/Select
 }
 
@@ -436,7 +436,7 @@ final class AlterColumnNullAction implements AlterActionInterface
 final class AddCheckAction implements AlterActionInterface
 {
     public readonly ?Name $name;
-    public readonly Expr $expr;
+    public readonly AbstractExpr $expr;
     public readonly ?ConflictPolicy $onConflict;
 }
 ```
@@ -457,17 +457,17 @@ final class RollbackTo implements StatementInterface { public readonly Name $nam
 
 final class Attach implements StatementInterface
 {
-    public readonly Expr $filename;
-    public readonly Expr $alias;         // string literal or id
-    public readonly ?Expr $key;
+    public readonly AbstractExpr $filename;
+    public readonly AbstractExpr $alias;         // string literal or id
+    public readonly ?AbstractExpr $key;
 }
-final class Detach implements StatementInterface { public readonly Expr $name; }
+final class Detach implements StatementInterface { public readonly AbstractExpr $name; }
 
 final class Pragma implements StatementInterface
 {
     public readonly Name $name;
     public readonly ?Name $db;
-    public readonly ?Expr $value;        // numeric form; null = getter or word form
+    public readonly ?AbstractExpr $value;        // numeric form; null = getter or word form
     public readonly ?string $word;       // bare-word value: ON / DELETE / DEFAULT
                                          // or a plain word like WAL (→ string value)
 }
@@ -475,7 +475,7 @@ final class Pragma implements StatementInterface
 final class Vacuum implements StatementInterface
 {
     public readonly ?Name $db;
-    public readonly ?Expr $into;
+    public readonly ?AbstractExpr $into;
 }
 final class Reindex implements StatementInterface
 {
@@ -492,37 +492,37 @@ final class Analyze implements StatementInterface
 ## Expressions
 
 ```php
-abstract class Expr extends AbstractAstNode {}
+abstract class AbstractExpr extends AbstractAstNode {}
 
 // literals
-final class IntegerLiteral extends Expr { public readonly string $value; }   // decimal text, separators stripped
-final class FloatLiteral extends Expr   { public readonly string $value; }   // text, separators stripped
-final class StringLiteral extends Expr  { public readonly string $value; }   // decoded ('' → ')
-final class BlobLiteral extends Expr    { public readonly string $hex; }     // raw hex, no 0x/quotes
-final class Parameter extends Expr
+final class IntegerLiteral extends AbstractExpr { public readonly string $value; }   // decimal text, separators stripped
+final class FloatLiteral extends AbstractExpr   { public readonly string $value; }   // text, separators stripped
+final class StringLiteral extends AbstractExpr  { public readonly string $value; }   // decoded ('' → ')
+final class BlobLiteral extends AbstractExpr    { public readonly string $hex; }     // raw hex, no 0x/quotes
+final class Parameter extends AbstractExpr
 {
     public readonly string $prefix;      // '?' ':' '@' '$' '#'
     public readonly string $name;        // '' for bare ?, digits for ?N
     public readonly ?int $index;         // assigned by the parser, 1-based
 }
-final class CurrentTime extends Expr
+final class CurrentTime extends AbstractExpr
 {
     public readonly CurrentTimeKind $kind;
 }
 
 // names and calls
-final class DotPath extends Expr
+final class DotPath extends AbstractExpr
 {
     public readonly list<Name> $parts;   // 1..3: col / table.col / db.table.col
 }
-final class Call extends Expr
+final class Call extends AbstractExpr
 {
     public readonly Name $name;
-    public readonly list<Expr> $args;    // empty for f()
+    public readonly list<AbstractExpr> $args;    // empty for f()
     public readonly bool $star;          // f(*)
     public readonly ?Distinct $distinct;
     public readonly ?list<SortItem> $orderBy;  // f(args ORDER BY …)
-    public readonly ?Expr $filter;       // FILTER (WHERE e)
+    public readonly ?AbstractExpr $filter;       // FILTER (WHERE e)
     public readonly ?WindowRef $window;  // OVER …
 }
 final class WindowRef extends AbstractAstNode
@@ -538,7 +538,7 @@ final class WindowDefn extends AbstractAstNode
 final class WindowSpec extends AbstractAstNode
 {
     public readonly ?Name $base;
-    public readonly list<Expr> $partitionBy;
+    public readonly list<AbstractExpr> $partitionBy;
     public readonly list<SortItem> $orderBy;
     public readonly ?Frame $frame;
 }
@@ -552,93 +552,93 @@ final class Frame extends AbstractAstNode
 final class FrameBound extends AbstractAstNode
 {
     public readonly FrameBoundKind $kind;
-    public readonly ?Expr $expr;
+    public readonly ?AbstractExpr $expr;
 }
 
-final class Cast extends Expr
+final class Cast extends AbstractExpr
 {
-    public readonly Expr $expr;
+    public readonly AbstractExpr $expr;
     public readonly TypeName $type;
 }
-final class CollateExpr extends Expr
+final class CollateExpr extends AbstractExpr
 {
-    public readonly Expr $expr;
+    public readonly AbstractExpr $expr;
     public readonly Name $collation;
 }
-final class Vector extends Expr
+final class Vector extends AbstractExpr
 {
-    public readonly list<Expr> $items;   // size ≥ 2
+    public readonly list<AbstractExpr> $items;   // size ≥ 2
 }
 
 // operators
-final class UnaryExpr extends Expr
+final class UnaryExpr extends AbstractExpr
 {
     public readonly string $op;          // '+' | '-' | '~' | 'not'
-    public readonly Expr $operand;
+    public readonly AbstractExpr $operand;
 }
-final class BinaryExpr extends Expr
+final class BinaryExpr extends AbstractExpr
 {
     public readonly string $op;          // 'and' | 'or' | '=' | '!=' | '<' | '>' |
                                          // '<=' | '>=' | '+' | '-' | '*' | '/' | '%'
                                          // | '||' | '&' | '|' | '<<' | '>>' | '->' | '->>'
-    public readonly Expr $left;
-    public readonly Expr $right;
+    public readonly AbstractExpr $left;
+    public readonly AbstractExpr $right;
 }
-final class LikeExpr extends Expr
+final class LikeExpr extends AbstractExpr
 {
-    public readonly Expr $left;
-    public readonly Expr $right;
+    public readonly AbstractExpr $left;
+    public readonly AbstractExpr $right;
     public readonly LikeOp $op;
     public readonly bool $not;
-    public readonly ?Expr $escape;
+    public readonly ?AbstractExpr $escape;
 }
-final class BetweenExpr extends Expr
+final class BetweenExpr extends AbstractExpr
 {
-    public readonly Expr $expr;
-    public readonly Expr $low;
-    public readonly Expr $high;
+    public readonly AbstractExpr $expr;
+    public readonly AbstractExpr $low;
+    public readonly AbstractExpr $high;
     public readonly bool $not;
 }
-final class InExpr extends Expr
+final class InExpr extends AbstractExpr
 {
-    public readonly Expr $expr;          // may be a Vector
+    public readonly AbstractExpr $expr;          // may be a Vector
     public readonly InRhsInterface $rhs;
     public readonly bool $not;
 }
 interface InRhsInterface extends AbstractAstNode {}
-final class InList extends InRhsInterface   { public readonly list<Expr> $items; }
+final class InList extends InRhsInterface   { public readonly list<AbstractExpr> $items; }
 final class InSelect extends InRhsInterface { public readonly Select $select; }
 final class InTable extends InRhsInterface
 {
     public readonly Name $name;
     public readonly ?Name $db;
-    public readonly list<Expr> $funcArgs;
+    public readonly list<AbstractExpr> $funcArgs;
 }
-final class IsExpr extends Expr
+final class IsExpr extends AbstractExpr
 {
-    public readonly Expr $left;
-    public readonly ?Expr $right;        // null for ISNULL / NOTNULL forms
+    public readonly AbstractExpr $left;
+    public readonly ?AbstractExpr $right;        // null for ISNULL / NOTNULL forms
     public readonly IsMode $mode;
 }
-final class Exists extends Expr { public readonly Select $select; }
-final class Subquery extends Expr { public readonly Select $select; }
-final class Star extends Expr {}          // the * in SELECT * / f(*)
+final class Exists extends AbstractExpr { public readonly Select $select; }
+final class Subquery extends AbstractExpr { public readonly Select $select; }
+final class Star extends AbstractExpr {}          // the * in SELECT * / f(*)
 
-final class CaseExpr extends Expr
+final class CaseExpr extends AbstractExpr
 {
-    public readonly ?Expr $operand;
+    public readonly ?AbstractExpr $operand;
     public readonly list<When> $whens;   // size ≥ 1
-    public readonly ?Expr $elseExpr;
+    public readonly ?AbstractExpr $elseExpr;
 }
 final class When extends AbstractAstNode
 {
-    public readonly Expr $cond;
-    public readonly Expr $result;
+    public readonly AbstractExpr $cond;
+    public readonly AbstractExpr $result;
 }
-final class Raise extends Expr
+final class Raise extends AbstractExpr
 {
     public readonly string $mode;        // 'ignore' | 'rollback' | 'abort' | 'fail'
-    public readonly ?Expr $message;
+    public readonly ?AbstractExpr $message;
 }
 ```
 

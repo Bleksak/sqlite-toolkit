@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class UniqueTableConstraint extends AbstractAstNode implements
+final readonly class UniqueTableConstraint extends AbstractAstNode implements
     TableConstraintInterface
 {
     /**
      * @param list<SortItem> $columns
      */
     public function __construct(
-        public readonly array $columns,
-        public readonly ?ConflictPolicy $onConflict,
+        public array $columns,
+        public ?ConflictPolicy $onConflict,
         int $start,
         int $end,
     ) {

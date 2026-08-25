@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class ColumnListBody extends AbstractAstNode implements TableBodyInterface
+final readonly class ColumnListBody extends AbstractAstNode implements
+    TableBodyInterface
 {
     /**
      * @param list<ColumnDef> $columns
@@ -12,9 +13,9 @@ final class ColumnListBody extends AbstractAstNode implements TableBodyInterface
      * @param list<string> $options 'strict' | 'without rowid'
      */
     public function __construct(
-        public readonly array $columns,
-        public readonly array $constraints,
-        public readonly array $options,
+        public array $columns,
+        public array $constraints,
+        public array $options,
         int $start,
         int $end,
     ) {

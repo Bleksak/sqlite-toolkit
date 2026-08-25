@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class InList extends AbstractAstNode implements InRhsInterface
+final readonly class InList extends AbstractAstNode implements InRhsInterface
 {
     /**
-     * @param list<Expr> $items
+     * @param list<AbstractExpr> $items
      */
     public function __construct(
-        public readonly array $items,
+        public array $items,
         int $start,
         int $end,
     ) {

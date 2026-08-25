@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class TypeName extends AbstractAstNode
+final readonly class TypeName extends AbstractAstNode
 {
     /**
      * @param string $raw full type text, e.g. "VARCHAR(255)"
@@ -12,9 +12,9 @@ final class TypeName extends AbstractAstNode
      * @param int|null $scale second number, if any
      */
     public function __construct(
-        public readonly string $raw,
-        public readonly ?int $precision,
-        public readonly ?int $scale,
+        public string $raw,
+        public ?int $precision,
+        public ?int $scale,
         int $start,
         int $end,
     ) {

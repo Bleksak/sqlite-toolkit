@@ -10,14 +10,14 @@ use Bleksak\SqliteParser\Ast\Enum\FrameKind;
 // Does not extend AbstractAstNode: the frame bound properties $start/$end clash
 // with AbstractAstNode's int source-span properties (see CaseExpr for the same
 // PHP limitation). Carries its own offsets instead.
-final class Frame
+final readonly class Frame
 {
     public function __construct(
-        public readonly ?FrameKind $kind,
-        public readonly FrameBound $start,
-        public readonly ?FrameBound $end,
-        public readonly ?FrameExclude $exclude,
-        public readonly int $startOffset,
-        public readonly int $endOffset,
+        public ?FrameKind $kind,
+        public FrameBound $start,
+        public ?FrameBound $end,
+        public ?FrameExclude $exclude,
+        public int $startOffset,
+        public int $endOffset,
     ) {}
 }

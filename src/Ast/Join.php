@@ -6,13 +6,13 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
 
-final class Join extends AbstractAstNode
+final readonly class Join extends AbstractAstNode
 {
     public function __construct(
-        public readonly JoinType $type,
-        public readonly ?Expr $on,
+        public JoinType $type,
+        public ?AbstractExpr $on,
         /** @var list<Name>|null */
-        public readonly ?array $using,
+        public ?array $using,
         int $start,
         int $end,
     ) {

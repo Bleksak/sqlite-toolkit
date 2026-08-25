@@ -7,12 +7,12 @@ namespace Bleksak\SqliteParser\Ast;
 use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 
-final class SortItem extends AbstractAstNode
+final readonly class SortItem extends AbstractAstNode
 {
     public function __construct(
-        public readonly Expr $expr,
-        public readonly ?SortOrder $order,
-        public readonly ?SortNulls $nulls,
+        public AbstractExpr $expr,
+        public ?SortOrder $order,
+        public ?SortNulls $nulls,
         int $start,
         int $end,
     ) {

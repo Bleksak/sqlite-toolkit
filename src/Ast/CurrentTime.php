@@ -6,10 +6,10 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\CurrentTimeKind;
 
-final class CurrentTime extends Expr
+final readonly class CurrentTime extends AbstractExpr
 {
     public function __construct(
-        public readonly CurrentTimeKind $kind,
+        public CurrentTimeKind $kind,
         int $start,
         int $end,
     ) {

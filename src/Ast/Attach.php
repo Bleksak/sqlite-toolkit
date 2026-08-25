@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Attach extends AbstractAstNode implements StatementInterface
+final readonly class Attach extends AbstractAstNode implements
+    StatementInterface
 {
     public function __construct(
-        public readonly Expr $filename,
-        public readonly Name $alias,
-        public readonly ?Expr $key,
+        public AbstractExpr $filename,
+        public Name $alias,
+        public ?AbstractExpr $key,
         int $start,
         int $end,
     ) {

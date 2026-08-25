@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class InExpr extends Expr
+final readonly class InExpr extends AbstractExpr
 {
     public function __construct(
         /** may be a Vector */
-        public readonly Expr $expr,
-        public readonly InRhsInterface $rhs,
-        public readonly bool $not,
+        public AbstractExpr $expr,
+        public InRhsInterface $rhs,
+        public bool $not,
         int $start,
         int $end,
     ) {

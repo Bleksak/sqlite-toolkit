@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Commit extends AbstractAstNode implements StatementInterface
+final readonly class Commit extends AbstractAstNode implements
+    StatementInterface
 {
     public function __construct(
-        public readonly ?Name $name,
+        public ?Name $name,
         int $start,
         int $end,
     ) {

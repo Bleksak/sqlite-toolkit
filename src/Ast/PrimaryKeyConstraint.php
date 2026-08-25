@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class PrimaryKeyConstraint extends AbstractAstNode implements
+final readonly class PrimaryKeyConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
     public function __construct(
         /** DESC (no order = false). */
-        public readonly bool $desc,
-        public readonly ?ConflictPolicy $onConflict,
-        public readonly bool $autoincrement,
+        public bool $desc,
+        public ?ConflictPolicy $onConflict,
+        public bool $autoincrement,
         int $start,
         int $end,
     ) {

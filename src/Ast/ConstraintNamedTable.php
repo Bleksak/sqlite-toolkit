@@ -8,12 +8,12 @@ namespace Bleksak\SqliteParser\Ast;
  * Named table constraint: `CONSTRAINT nm …`. `constraint` is null for a
  * name-only entry (`CONSTRAINT nm` with no constraint body).
  */
-final class ConstraintNamedTable extends AbstractAstNode implements
+final readonly class ConstraintNamedTable extends AbstractAstNode implements
     TableConstraintInterface
 {
     public function __construct(
-        public readonly Name $name,
-        public readonly ?TableConstraintInterface $constraint,
+        public Name $name,
+        public ?TableConstraintInterface $constraint,
         int $start,
         int $end,
     ) {

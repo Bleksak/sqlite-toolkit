@@ -8,15 +8,15 @@ namespace Bleksak\SqliteParser\Ast;
  * Case expression (the SQLite grammar names this "Case", a reserved
  * word PHP cannot use as a class name).
  */
-final class CaseExpr extends Expr
+final readonly class CaseExpr extends AbstractExpr
 {
     /**
      * @param list<When> $whens size ≥ 1
      */
     public function __construct(
-        public readonly ?Expr $operand,
-        public readonly array $whens,
-        public readonly ?Expr $elseExpr,
+        public ?AbstractExpr $operand,
+        public array $whens,
+        public ?AbstractExpr $elseExpr,
         int $start,
         int $end,
     ) {

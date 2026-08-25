@@ -7,5 +7,5 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * NULL constraint (a meaningless-but-accepted constraint).
  */
-final class NullConstraint extends AbstractAstNode implements
+final readonly class NullConstraint extends AbstractAstNode implements
     ColumnConstraintInterface {}

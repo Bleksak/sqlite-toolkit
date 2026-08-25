@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class WindowRef extends AbstractAstNode
+final readonly class WindowRef extends AbstractAstNode
 {
     public function __construct(
-        public readonly ?WindowSpec $spec,
-        public readonly ?Name $name,
+        public ?WindowSpec $spec,
+        public ?Name $name,
         int $start,
         int $end,
     ) {

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class SelectItem extends AbstractAstNode
+final readonly class SelectItem extends AbstractAstNode
 {
     /**
      * Three shapes: expr, t.* (starTable), * (both null).
      */
     public function __construct(
-        public readonly ?Expr $expr,
-        public readonly ?Name $starTable,
-        public readonly ?Name $alias,
+        public ?AbstractExpr $expr,
+        public ?Name $starTable,
+        public ?Name $alias,
         int $start,
         int $end,
     ) {

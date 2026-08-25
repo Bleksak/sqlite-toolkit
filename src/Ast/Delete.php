@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Delete extends AbstractAstNode implements StatementInterface
+final readonly class Delete extends AbstractAstNode implements
+    StatementInterface
 {
     /**
      * @param list<Cte>|null $ctes
      * @param list<SelectItem>|null $returning
      */
     public function __construct(
-        public readonly ?array $ctes,
-        public readonly Name $table,
-        public readonly ?Name $db,
-        public readonly ?Name $alias,
-        public readonly ?IndexHint $indexHint,
-        public readonly ?Expr $where,
-        public readonly ?array $returning,
+        public ?array $ctes,
+        public Name $table,
+        public ?Name $db,
+        public ?Name $alias,
+        public ?IndexHint $indexHint,
+        public ?AbstractExpr $where,
+        public ?array $returning,
         int $start,
         int $end,
     ) {

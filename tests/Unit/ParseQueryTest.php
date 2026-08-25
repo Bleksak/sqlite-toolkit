@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Tests;
 
+use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\AddCheckAction;
 use Bleksak\SqliteParser\Ast\AddColumnAction;
 use Bleksak\SqliteParser\Ast\AlterColumnNullAction;
@@ -61,7 +62,6 @@ use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
-use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
 use Bleksak\SqliteParser\Ast\ForeignKeyTableConstraint;
@@ -2610,13 +2610,13 @@ final class ParseQueryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: Closure(Expr): void}>
+     * @return iterable<string, array{0: string, 1: Closure(AbstractExpr): void}>
      */
     public static function expressions(): iterable
     {
         yield 'precedence: a + b * c' => [
             'a + b * c',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('+', $outer->op);
                 self::assertSame('*', self::bin($outer->right)->op);
@@ -2624,7 +2624,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: a - b - c left assoc' => [
             'a - b - c',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('-', $outer->op);
                 self::assertSame('-', self::bin($outer->left)->op);
@@ -2632,7 +2632,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: not looser than and' => [
             'NOT a AND b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('and', $outer->op);
                 self::assertSame('not', self::un($outer->left)->op);
@@ -2640,7 +2640,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: not 1 = 2' => [
             'NOT 1 = 2',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $not = self::un($e);
                 self::assertSame('not', $not->op);
                 self::assertSame('=', self::bin($not->operand)->op);
@@ -2648,7 +2648,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: or below and' => [
             'a AND b OR c',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('or', $outer->op);
                 self::assertSame('and', self::bin($outer->left)->op);
@@ -2656,7 +2656,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: equality looser than comparison' => [
             'a < b AND c = d',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('and', $outer->op);
                 self::assertSame('<', self::bin($outer->left)->op);
@@ -2665,7 +2665,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: unary minus tighter than concat' => [
             '-1 || 2',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('||', $outer->op);
                 self::assertSame('-', self::un($outer->left)->op);
@@ -2673,7 +2673,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: unary minus tighter than times' => [
             '-a * b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('*', $outer->op);
                 self::assertSame('-', self::un($outer->left)->op);
@@ -2681,7 +2681,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: bitwise below plus' => [
             'a & b | c << d',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('|', $outer->op);
                 self::assertSame('&', self::bin($outer->left)->op);
@@ -2690,7 +2690,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: concat tighter than arrows' => [
             'a -> b || c ->> d',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('->>', $outer->op);
                 $inner = self::bin($outer->left);
@@ -2700,7 +2700,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'precedence: collate tighter than equality' => [
             "'a' = 'b' COLLATE NOCASE",
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('=', $outer->op);
                 self::assertSame(
@@ -2711,19 +2711,19 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'equality spellings' => [
             'a == b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertSame('=', self::bin($e)->op);
             },
         ];
         yield 'not-equality spellings' => [
             'a <> b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertSame('!=', self::bin($e)->op);
             },
         ];
         yield 'like with escape' => [
             'a LIKE b ESCAPE c',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(LikeExpr::class, $e);
                 $like = $e;
                 self::assertSame(LikeOp::Like, $like->op);
@@ -2733,7 +2733,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'not like' => [
             'a NOT LIKE b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(LikeExpr::class, $e);
                 $like = $e;
                 self::assertSame(LikeOp::Like, $like->op);
@@ -2742,28 +2742,28 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'glob regexp match' => [
             'a GLOB b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(LikeExpr::class, $e);
                 self::assertSame(LikeOp::Glob, $e->op);
             },
         ];
         yield 'regexp' => [
             'a REGEXP b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(LikeExpr::class, $e);
                 self::assertSame(LikeOp::Regexp, $e->op);
             },
         ];
         yield 'match' => [
             'a MATCH b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(LikeExpr::class, $e);
                 self::assertSame(LikeOp::Match, $e->op);
             },
         ];
         yield 'is null' => [
             'a IS NULL',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 $is = $e;
                 self::assertSame(IsMode::IsNull, $is->mode);
@@ -2771,42 +2771,42 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'is not null' => [
             'a IS NOT NULL',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::IsNot, $e->mode);
             },
         ];
         yield 'is and is not' => [
             'a IS b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::Is, $e->mode);
             },
         ];
         yield 'is not' => [
             'a IS NOT b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::IsNot, $e->mode);
             },
         ];
         yield 'is distinct from' => [
             'a IS DISTINCT FROM b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::IsNot, $e->mode);
             },
         ];
         yield 'is not distinct from' => [
             'a IS NOT DISTINCT FROM b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::Is, $e->mode);
             },
         ];
         yield 'isnull and notnull postfix' => [
             'a ISNULL',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::IsNull, $e->mode);
                 self::assertNull($e->right);
@@ -2814,21 +2814,21 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'notnull postfix' => [
             'a NOTNULL',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::NotNull, $e->mode);
             },
         ];
         yield 'not null postfix' => [
             'a NOT NULL',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
                 self::assertSame(IsMode::NotNull, $e->mode);
             },
         ];
         yield 'between' => [
             'a BETWEEN 1 AND 2',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(BetweenExpr::class, $e);
                 $between = $e;
                 self::assertFalse($between->not);
@@ -2840,7 +2840,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'not between binds before or' => [
             'a NOT BETWEEN 1 AND 2 OR b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
                 self::assertSame('or', $outer->op);
                 self::assertInstanceOf(BetweenExpr::class, $outer->left);
@@ -2848,7 +2848,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'in list' => [
             'a IN (1, 2, 3)',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(InExpr::class, $e);
                 $in = $e;
                 self::assertFalse($in->not);
@@ -2858,7 +2858,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'not in empty list' => [
             'a NOT IN ()',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(InExpr::class, $e);
                 $in = $e;
                 self::assertTrue($in->not);
@@ -2868,14 +2868,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'in select' => [
             'a IN (SELECT b FROM c)',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(InExpr::class, $e);
                 self::assertInstanceOf(InSelect::class, $e->rhs);
             },
         ];
         yield 'in table' => [
             'a IN t2',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(InExpr::class, $e);
                 self::assertInstanceOf(InTable::class, $e->rhs);
                 self::assertSame('t2', $e->rhs->name?->text);
@@ -2883,7 +2883,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'in table function' => [
             'a IN generate_series(1, 3)',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(InExpr::class, $e);
                 self::assertInstanceOf(InTable::class, $e->rhs);
                 self::assertCount(2, $e->rhs->funcArgs);
@@ -2891,7 +2891,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'row value in' => [
             '(a, b) IN ((1, 2), (3, 4))',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(InExpr::class, $e);
                 $in = $e;
                 self::assertInstanceOf(Vector::class, $in->expr);
@@ -2901,25 +2901,25 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'unary plus and bitnot' => [
             '+a',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertSame('+', self::un($e)->op);
             },
         ];
         yield 'bitnot' => [
             '~a',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertSame('~', self::un($e)->op);
             },
         ];
         yield 'arrow operators' => [
             'a -> b',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertSame('->', self::bin($e)->op);
             },
         ];
         yield 'parenthesized expression is grouping not vector' => [
             '(a)',
-            static function (Expr $e): void {
+            static function (AbstractExpr $e): void {
                 self::assertInstanceOf(DotPath::class, $e);
             },
         ];
@@ -3238,7 +3238,7 @@ final class ParseQueryTest extends TestCase
         return $t->body;
     }
 
-    private static function assertName(Expr $e): Name
+    private static function assertName(AbstractExpr $e): Name
     {
         self::assertInstanceOf(Name::class, $e);
 
@@ -3254,13 +3254,13 @@ final class ParseQueryTest extends TestCase
     }
 
     /**
-     * @template T of Expr
+     * @template T of AbstractExpr
      *
      * @param class-string<T> $class
      *
      * @return T
      */
-    private static function lit(?Expr $e, string $class): Expr
+    private static function lit(?AbstractExpr $e, string $class): AbstractExpr
     {
         self::assertNotNull($e);
         self::assertInstanceOf($class, $e);
@@ -3268,7 +3268,7 @@ final class ParseQueryTest extends TestCase
         return $e;
     }
 
-    private static function bin(?Expr $e): BinaryExpr
+    private static function bin(?AbstractExpr $e): BinaryExpr
     {
         self::assertNotNull($e);
         self::assertInstanceOf(BinaryExpr::class, $e);
@@ -3276,7 +3276,7 @@ final class ParseQueryTest extends TestCase
         return $e;
     }
 
-    private static function un(?Expr $e): UnaryExpr
+    private static function un(?AbstractExpr $e): UnaryExpr
     {
         self::assertNotNull($e);
         self::assertInstanceOf(UnaryExpr::class, $e);
@@ -3284,7 +3284,7 @@ final class ParseQueryTest extends TestCase
         return $e;
     }
 
-    private static function collate(?Expr $e): CollateExpr
+    private static function collate(?AbstractExpr $e): CollateExpr
     {
         self::assertNotNull($e);
         self::assertInstanceOf(CollateExpr::class, $e);
@@ -3293,14 +3293,14 @@ final class ParseQueryTest extends TestCase
     }
 
     /**
-     * @return list<Expr>
+     * @return list<AbstractExpr>
      */
     private static function exprs(StatementInterface $s): array
     {
         return array_map(self::exprOf(...), self::single($s)->items);
     }
 
-    private static function exprOf(SelectItem $i): Expr
+    private static function exprOf(SelectItem $i): AbstractExpr
     {
         self::assertNotNull($i->expr);
 

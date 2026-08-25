@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Vacuum extends AbstractAstNode implements StatementInterface
+final readonly class Vacuum extends AbstractAstNode implements
+    StatementInterface
 {
     public function __construct(
-        public readonly ?Name $db,
-        public readonly ?Expr $into,
+        public ?Name $db,
+        public ?AbstractExpr $into,
         int $start,
         int $end,
     ) {

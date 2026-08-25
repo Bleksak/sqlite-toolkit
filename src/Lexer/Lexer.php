@@ -178,7 +178,7 @@ use Bleksak\SqliteParser\Lexer\Token\WithoutToken;
 use Bleksak\SqliteParser\Lexer\Token\WithToken;
 use Bleksak\SqliteParser\ParseError;
 
-final class Lexer implements LexerInterface
+final readonly class Lexer implements LexerInterface
 {
     /** @var array<string, class-string<AbstractKeywordToken>> */
     private const array KEYWORDS = [
@@ -333,7 +333,7 @@ final class Lexer implements LexerInterface
     ];
 
     public function __construct(
-        private readonly string $sql,
+        private string $sql,
     ) {}
 
     /** @return iterable<AbstractToken> */

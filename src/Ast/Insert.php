@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Insert extends AbstractAstNode implements StatementInterface
+final readonly class Insert extends AbstractAstNode implements
+    StatementInterface
 {
     /**
      * @param list<Cte>|null $ctes
@@ -13,15 +14,15 @@ final class Insert extends AbstractAstNode implements StatementInterface
      * @param list<SelectItem>|null $returning
      */
     public function __construct(
-        public readonly ?array $ctes,
-        public readonly Name $table,
-        public readonly ?Name $db,
-        public readonly ?Name $alias,
-        public readonly ?ConflictPolicy $policy,
-        public readonly ?array $columns,
-        public readonly InsertSourceInterface $source,
-        public readonly array $upserts,
-        public readonly ?array $returning,
+        public ?array $ctes,
+        public Name $table,
+        public ?Name $db,
+        public ?Name $alias,
+        public ?ConflictPolicy $policy,
+        public ?array $columns,
+        public InsertSourceInterface $source,
+        public array $upserts,
+        public ?array $returning,
         int $start,
         int $end,
     ) {

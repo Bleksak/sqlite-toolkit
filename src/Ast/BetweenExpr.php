@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class BetweenExpr extends Expr
+final readonly class BetweenExpr extends AbstractExpr
 {
     public function __construct(
-        public readonly Expr $expr,
-        public readonly Expr $low,
-        public readonly Expr $high,
-        public readonly bool $not,
+        public AbstractExpr $expr,
+        public AbstractExpr $low,
+        public AbstractExpr $high,
+        public bool $not,
         int $start,
         int $end,
     ) {

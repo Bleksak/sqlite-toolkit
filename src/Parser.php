@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Analyze;
 use Bleksak\SqliteParser\Ast\AsSelectBody;
 use Bleksak\SqliteParser\Ast\Attach;
@@ -55,7 +56,6 @@ use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
-use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
@@ -2223,7 +2223,7 @@ final class Parser
      * Parses a pragma value: a (signed) number becomes an expression, a
      * word (ON / DELETE / DEFAULT or a plain id) is kept as text.
      *
-     * @return array{0: ?Expr, 1: ?string, 2: int} value, word, end
+     * @return array{0: ?AbstractExpr, 1: ?string, 2: int} value, word, end
      *
      * @throws ParseError
      */
@@ -2730,7 +2730,7 @@ final class Parser
     }
 
     /**
-     * @return array{0: list<Expr>, 1: AbstractToken}
+     * @return array{0: list<AbstractExpr>, 1: AbstractToken}
      *
      * @throws ParseError
      */
@@ -2837,12 +2837,12 @@ final class Parser
         return $this->finishSelectItem($expr, $start);
     }
 
-    private function parseExpr(): Expr
+    private function parseExpr(): AbstractExpr
     {
         return $this->parseOr();
     }
 
-    private function parseOr(): Expr
+    private function parseOr(): AbstractExpr
     {
         $left = $this->parseAnd();
 
@@ -2854,7 +2854,7 @@ final class Parser
         return $left;
     }
 
-    private function parseAnd(): Expr
+    private function parseAnd(): AbstractExpr
     {
         $left = $this->parseNot();
 
@@ -2866,7 +2866,7 @@ final class Parser
         return $left;
     }
 
-    private function parseNot(): Expr
+    private function parseNot(): AbstractExpr
     {
         if ($this->peek() instanceof NotToken) {
             $not = $this->advance();
@@ -2886,7 +2886,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseCmp(): Expr
+    private function parseCmp(): AbstractExpr
     {
         $left = $this->parseCollate();
 
@@ -3074,7 +3074,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseIs(Expr $left): IsExpr
+    private function parseIs(AbstractExpr $left): IsExpr
     {
         $this->advance(); // IS
         $not = $this->peek() instanceof NotToken;
@@ -3123,7 +3123,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseCollate(): Expr
+    private function parseCollate(): AbstractExpr
     {
         $left = $this->parseArrowRight();
 
@@ -3144,7 +3144,7 @@ final class Parser
     /**
      * ->> binds looser than ||.
      */
-    private function parseArrowRight(): Expr
+    private function parseArrowRight(): AbstractExpr
     {
         $left = $this->parseConcat();
 
@@ -3162,7 +3162,7 @@ final class Parser
         return $left;
     }
 
-    private function parseConcat(): Expr
+    private function parseConcat(): AbstractExpr
     {
         $left = $this->parseArrow();
 
@@ -3177,7 +3177,7 @@ final class Parser
     /**
      * -> binds tighter than ||.
      */
-    private function parseArrow(): Expr
+    private function parseArrow(): AbstractExpr
     {
         $left = $this->parseBitOr();
 
@@ -3195,7 +3195,7 @@ final class Parser
         return $left;
     }
 
-    private function parseBitOr(): Expr
+    private function parseBitOr(): AbstractExpr
     {
         $left = $this->parseBitAnd();
 
@@ -3207,7 +3207,7 @@ final class Parser
         return $left;
     }
 
-    private function parseBitAnd(): Expr
+    private function parseBitAnd(): AbstractExpr
     {
         $left = $this->parseShift();
 
@@ -3219,7 +3219,7 @@ final class Parser
         return $left;
     }
 
-    private function parseShift(): Expr
+    private function parseShift(): AbstractExpr
     {
         $left = $this->parseAdditive();
 
@@ -3239,7 +3239,7 @@ final class Parser
         return $left;
     }
 
-    private function parseAdditive(): Expr
+    private function parseAdditive(): AbstractExpr
     {
         $left = $this->parseMultiplicative();
 
@@ -3259,7 +3259,7 @@ final class Parser
         return $left;
     }
 
-    private function parseMultiplicative(): Expr
+    private function parseMultiplicative(): AbstractExpr
     {
         $left = $this->parseUnary();
 
@@ -3284,7 +3284,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseUnary(): Expr
+    private function parseUnary(): AbstractExpr
     {
         $token = $this->peek();
 
@@ -3330,7 +3330,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseAtom(): Expr
+    private function parseAtom(): AbstractExpr
     {
         $token = $this->peek();
 
@@ -3479,7 +3479,7 @@ final class Parser
      *
      * @throws ParseError
      */
-    private function parseParen(): Expr
+    private function parseParen(): AbstractExpr
     {
         $lp = $this->advance();
         $first = $this->parseExpr();
@@ -3601,8 +3601,11 @@ final class Parser
         );
     }
 
-    private function binary(Expr $left, string $op, Expr $right): BinaryExpr
-    {
+    private function binary(
+        AbstractExpr $left,
+        string $op,
+        AbstractExpr $right,
+    ): BinaryExpr {
         return new BinaryExpr(
             op: $op,
             left: $left,
@@ -4057,8 +4060,10 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function finishSelectItem(Expr $expr, int $start): SelectItem
-    {
+    private function finishSelectItem(
+        AbstractExpr $expr,
+        int $start,
+    ): SelectItem {
         $alias = null;
 
         if ($this->peek() instanceof AsToken) {
@@ -4485,7 +4490,7 @@ final class Parser
     private function parseInteger(
         #[\SensitiveParameter]
         IntegerToken $token,
-    ): Expr {
+    ): AbstractExpr {
         $next = $this->peekAt(1);
 
         if ($next instanceof DotToken) {
@@ -4522,7 +4527,7 @@ final class Parser
      *
      * @throws ParseError
      */
-    private function parseNumberWithSeparators(): Expr
+    private function parseNumberWithSeparators(): AbstractExpr
     {
         $token = $this->advance();
         $text = $token->text;

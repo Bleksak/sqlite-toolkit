@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class ValuesSource extends AbstractAstNode implements
+final readonly class ValuesSource extends AbstractAstNode implements
     InsertSourceInterface
 {
     /**
-     * @param list<list<Expr>> $rows
+     * @param list<list<AbstractExpr>> $rows
      */
     public function __construct(
-        public readonly array $rows,
+        public array $rows,
         int $start,
         int $end,
     ) {

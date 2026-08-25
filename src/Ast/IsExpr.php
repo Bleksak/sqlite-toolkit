@@ -6,13 +6,13 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 
-final class IsExpr extends Expr
+final readonly class IsExpr extends AbstractExpr
 {
     public function __construct(
-        public readonly Expr $left,
+        public AbstractExpr $left,
         /** null for the ISNULL / NOTNULL / IS [NOT] NULL forms */
-        public readonly ?Expr $right,
-        public readonly IsMode $mode,
+        public ?AbstractExpr $right,
+        public IsMode $mode,
         int $start,
         int $end,
     ) {

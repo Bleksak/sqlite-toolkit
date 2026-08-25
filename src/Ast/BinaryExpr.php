@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class BinaryExpr extends Expr
+final readonly class BinaryExpr extends AbstractExpr
 {
     public function __construct(
         /**
@@ -12,9 +12,9 @@ final class BinaryExpr extends Expr
          * | '>=' | '+' | '-' | '*' | '/' | '%' | '||' | '&' | '|' | '<<'
          * | '>>' | '->' | '->>'
          */
-        public readonly string $op,
-        public readonly Expr $left,
-        public readonly Expr $right,
+        public string $op,
+        public AbstractExpr $left,
+        public AbstractExpr $right,
         int $start,
         int $end,
     ) {

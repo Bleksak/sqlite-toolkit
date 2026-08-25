@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class FloatLiteral extends Expr
+final readonly class FloatLiteral extends AbstractExpr
 {
     /** Raw literal text, separators stripped. */
     public function __construct(
-        public readonly string $value,
+        public string $value,
         int $start,
         int $end,
     ) {

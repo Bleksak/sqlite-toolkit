@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class IndexHint extends AbstractAstNode
+final readonly class IndexHint extends AbstractAstNode
 {
     public function __construct(
-        public readonly bool $notIndexed,
-        public readonly ?Name $name,
+        public bool $notIndexed,
+        public ?Name $name,
         int $start,
         int $end,
     ) {
