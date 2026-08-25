@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Analyze;
+use Bleksak\SqliteParser\Ast\AsSelectBody;
 use Bleksak\SqliteParser\Ast\AstNode;
 use Bleksak\SqliteParser\Ast\Attach;
 use Bleksak\SqliteParser\Ast\Begin;
@@ -14,13 +15,23 @@ use Bleksak\SqliteParser\Ast\BlobLiteral;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
+use Bleksak\SqliteParser\Ast\CheckConstraint;
+use Bleksak\SqliteParser\Ast\CheckTableConstraint;
+use Bleksak\SqliteParser\Ast\CollateConstraint;
 use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\ColumnConstraintInterface;
+use Bleksak\SqliteParser\Ast\ColumnDef;
+use Bleksak\SqliteParser\Ast\ColumnListBody;
 use Bleksak\SqliteParser\Ast\Commit;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\CompoundTerm;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
+use Bleksak\SqliteParser\Ast\ConstraintNamed;
+use Bleksak\SqliteParser\Ast\ConstraintNamedTable;
+use Bleksak\SqliteParser\Ast\CreateTable;
 use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
+use Bleksak\SqliteParser\Ast\DefaultConstraint;
 use Bleksak\SqliteParser\Ast\DefaultValues;
 use Bleksak\SqliteParser\Ast\Delete;
 use Bleksak\SqliteParser\Ast\Detach;
@@ -44,11 +55,15 @@ use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\Expr;
+use Bleksak\SqliteParser\Ast\FkAction;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
+use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
+use Bleksak\SqliteParser\Ast\ForeignKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Frame;
 use Bleksak\SqliteParser\Ast\FrameBound;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
+use Bleksak\SqliteParser\Ast\GeneratedColumnConstraint;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
@@ -62,9 +77,13 @@ use Bleksak\SqliteParser\Ast\Join;
 use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteParser\Ast\NotNullConstraint;
+use Bleksak\SqliteParser\Ast\NullConstraint;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Pragma;
+use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
+use Bleksak\SqliteParser\Ast\PrimaryKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Reindex;
 use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
 use Bleksak\SqliteParser\Ast\Rollback;
@@ -81,8 +100,11 @@ use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
+use Bleksak\SqliteParser\Ast\TableConstraintInterface;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\UniqueConstraint;
+use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
 use Bleksak\SqliteParser\Ast\Update;
 use Bleksak\SqliteParser\Ast\Upsert;
 use Bleksak\SqliteParser\Ast\Vacuum;
@@ -96,12 +118,15 @@ use Bleksak\SqliteParser\Ast\WindowSpec;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
+use Bleksak\SqliteParser\Lexer\Token\ActionToken;
 use Bleksak\SqliteParser\Lexer\Token\AllToken;
+use Bleksak\SqliteParser\Lexer\Token\AlwaysToken;
 use Bleksak\SqliteParser\Lexer\Token\AnalyzeToken;
 use Bleksak\SqliteParser\Lexer\Token\AndToken;
 use Bleksak\SqliteParser\Lexer\Token\AscToken;
 use Bleksak\SqliteParser\Lexer\Token\AsToken;
 use Bleksak\SqliteParser\Lexer\Token\AttachToken;
+use Bleksak\SqliteParser\Lexer\Token\AutoincrementToken;
 use Bleksak\SqliteParser\Lexer\Token\BackquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\BeginToken;
 use Bleksak\SqliteParser\Lexer\Token\BetweenToken;
@@ -111,17 +136,22 @@ use Bleksak\SqliteParser\Lexer\Token\BitOrToken;
 use Bleksak\SqliteParser\Lexer\Token\BlobToken;
 use Bleksak\SqliteParser\Lexer\Token\BracketToken;
 use Bleksak\SqliteParser\Lexer\Token\ByToken;
+use Bleksak\SqliteParser\Lexer\Token\CascadeToken;
 use Bleksak\SqliteParser\Lexer\Token\CaseToken;
 use Bleksak\SqliteParser\Lexer\Token\CastToken;
+use Bleksak\SqliteParser\Lexer\Token\CheckToken;
 use Bleksak\SqliteParser\Lexer\Token\CollateToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\CommitToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\ConflictToken;
+use Bleksak\SqliteParser\Lexer\Token\ConstraintToken;
+use Bleksak\SqliteParser\Lexer\Token\CreateToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
 use Bleksak\SqliteParser\Lexer\Token\DatabaseToken;
 use Bleksak\SqliteParser\Lexer\Token\DefaultToken;
+use Bleksak\SqliteParser\Lexer\Token\DeferrableToken;
 use Bleksak\SqliteParser\Lexer\Token\DeferredToken;
 use Bleksak\SqliteParser\Lexer\Token\DeleteToken;
 use Bleksak\SqliteParser\Lexer\Token\DescToken;
@@ -143,16 +173,20 @@ use Bleksak\SqliteParser\Lexer\Token\FailToken;
 use Bleksak\SqliteParser\Lexer\Token\FilterToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FollowingToken;
+use Bleksak\SqliteParser\Lexer\Token\ForeignToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
+use Bleksak\SqliteParser\Lexer\Token\GeneratedToken;
 use Bleksak\SqliteParser\Lexer\Token\GreaterEqualToken;
 use Bleksak\SqliteParser\Lexer\Token\GreaterThanToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupsToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupToken;
 use Bleksak\SqliteParser\Lexer\Token\HavingToken;
 use Bleksak\SqliteParser\Lexer\Token\IdentifierToken;
+use Bleksak\SqliteParser\Lexer\Token\IfToken;
 use Bleksak\SqliteParser\Lexer\Token\IgnoreToken;
 use Bleksak\SqliteParser\Lexer\Token\ImmediateToken;
 use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
+use Bleksak\SqliteParser\Lexer\Token\InitiallyToken;
 use Bleksak\SqliteParser\Lexer\Token\InsertToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
 use Bleksak\SqliteParser\Lexer\Token\IntersectToken;
@@ -194,13 +228,16 @@ use Bleksak\SqliteParser\Lexer\Token\PlusToken;
 use Bleksak\SqliteParser\Lexer\Token\PointerToken;
 use Bleksak\SqliteParser\Lexer\Token\PragmaToken;
 use Bleksak\SqliteParser\Lexer\Token\PrecedingToken;
+use Bleksak\SqliteParser\Lexer\Token\PrimaryToken;
 use Bleksak\SqliteParser\Lexer\Token\QueryToken;
 use Bleksak\SqliteParser\Lexer\Token\RangeToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
+use Bleksak\SqliteParser\Lexer\Token\ReferencesToken;
 use Bleksak\SqliteParser\Lexer\Token\ReindexToken;
 use Bleksak\SqliteParser\Lexer\Token\ReleaseToken;
 use Bleksak\SqliteParser\Lexer\Token\ReplaceToken;
+use Bleksak\SqliteParser\Lexer\Token\RestrictToken;
 use Bleksak\SqliteParser\Lexer\Token\ReturningToken;
 use Bleksak\SqliteParser\Lexer\Token\RightParenToken;
 use Bleksak\SqliteParser\Lexer\Token\RightShiftToken;
@@ -214,12 +251,15 @@ use Bleksak\SqliteParser\Lexer\Token\SetToken;
 use Bleksak\SqliteParser\Lexer\Token\SlashToken;
 use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
+use Bleksak\SqliteParser\Lexer\Token\TableToken;
+use Bleksak\SqliteParser\Lexer\Token\TempToken;
 use Bleksak\SqliteParser\Lexer\Token\ThenToken;
 use Bleksak\SqliteParser\Lexer\Token\TiesToken;
 use Bleksak\SqliteParser\Lexer\Token\ToToken;
 use Bleksak\SqliteParser\Lexer\Token\TransactionToken;
 use Bleksak\SqliteParser\Lexer\Token\UnboundedToken;
 use Bleksak\SqliteParser\Lexer\Token\UnionToken;
+use Bleksak\SqliteParser\Lexer\Token\UniqueToken;
 use Bleksak\SqliteParser\Lexer\Token\UpdateToken;
 use Bleksak\SqliteParser\Lexer\Token\UsingToken;
 use Bleksak\SqliteParser\Lexer\Token\VacuumToken;
@@ -228,6 +268,7 @@ use Bleksak\SqliteParser\Lexer\Token\VariableToken;
 use Bleksak\SqliteParser\Lexer\Token\WhenToken;
 use Bleksak\SqliteParser\Lexer\Token\WhereToken;
 use Bleksak\SqliteParser\Lexer\Token\WindowToken;
+use Bleksak\SqliteParser\Lexer\Token\WithoutToken;
 use Bleksak\SqliteParser\Lexer\Token\WithToken;
 
 final class Parser
@@ -391,6 +432,10 @@ final class Parser
 
         if ($token instanceof AnalyzeToken) {
             return $this->parseAnalyze($spanStart);
+        }
+
+        if ($token instanceof CreateToken) {
+            return $this->parseCreate($spanStart);
         }
 
         $ctes = null;
@@ -665,6 +710,1064 @@ final class Parser
             returning: $returning,
             start: $startTok->start,
             end: $end,
+        );
+    }
+
+    /**
+     * Parses a CREATE statement (currently: CREATE TABLE).
+     *
+     * @throws ParseError
+     */
+    private function parseCreate(AbstractToken $startTok): StatementInterface
+    {
+        $this->advance(); // CREATE
+
+        $temp = $this->peek() instanceof TempToken;
+
+        if ($temp) {
+            $this->advance();
+        }
+
+        if ($this->peek() instanceof TableToken) {
+            return $this->parseCreateTable($temp, $startTok);
+        }
+
+        throw $this->error('expected TABLE after CREATE', $this->peek());
+    }
+
+    /**
+     * Parses
+     * `TABLE [IF NOT EXISTS] fullname (column-list [COMMA cons-list])
+     * [table-option {COMMA table-option}]`
+     * or `TABLE [IF NOT EXISTS] fullname AS select`.
+     *
+     * @throws ParseError
+     */
+    private function parseCreateTable(
+        bool $temp,
+        AbstractToken $startTok,
+    ): CreateTable {
+        $this->advance(); // TABLE
+
+        $ifNotExists = false;
+
+        if ($this->peek() instanceof IfToken) {
+            $this->advance();
+            $this->expect(NotToken::class);
+            $this->expect(ExistsToken::class);
+            $ifNotExists = true;
+        }
+
+        $name = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        }
+
+        if ($this->peek() instanceof AsToken) {
+            $this->advance();
+            $select = $this->parseSelect();
+            $body = new AsSelectBody(
+                select: $select,
+                start: $select->start,
+                end: $select->end,
+            );
+
+            return new CreateTable(
+                name: $name,
+                db: $db,
+                temp: $temp,
+                ifNotExists: $ifNotExists,
+                body: $body,
+                start: $startTok->start,
+                end: $body->end,
+            );
+        }
+
+        $lp = $this->expect(LeftParenToken::class);
+        [$columns, $constraints, $last] = $this->parseColumnList();
+        [$options, $end] = $this->parseTableOptions($last->end);
+
+        $body = new ColumnListBody(
+            columns: $columns,
+            constraints: $constraints,
+            options: $options,
+            start: $lp->start,
+            end: $end,
+        );
+
+        return new CreateTable(
+            name: $name,
+            db: $db,
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            body: $body,
+            start: $startTok->start,
+            end: $body->end,
+        );
+    }
+
+    /**
+     * Parses the parenthesized `column-list [COMMA cons-list]`.
+     * Columns come first, always comma-separated; commas between table
+     * constraints are optional. A column cannot follow a table constraint.
+     *
+     * @return array{0: list<ColumnDef>, 1: list<TableConstraintInterface>, 2: AbstractToken}
+     *
+     * @throws ParseError
+     */
+    private function parseColumnList(): array
+    {
+        $columns = [];
+        $constraints = [];
+        $last = null;
+        $seenConstraint = false;
+
+        while (true) {
+            $token = $this->peek();
+
+            if ($this->isTableConstraintStart($token)) {
+                $constraint = $this->parseTableConstraint();
+                $constraints[] = $constraint;
+                $last = $constraint;
+                $seenConstraint = true;
+
+                if ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    continue;
+                }
+
+                if (
+                    $this->peek() instanceof RightParenToken
+                    || $this->peek() === null
+                ) {
+                    break;
+                }
+
+                continue; // comma between table constraints is optional
+            }
+
+            if ($seenConstraint) {
+                throw $this->error('expected table constraint', $token);
+            }
+
+            $column = $this->parseColumnDef();
+            $columns[] = $column;
+            $last = $column;
+
+            if ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                continue;
+            }
+
+            break;
+        }
+
+        if ($last === null) {
+            throw $this->error('expected column definition');
+        }
+
+        $this->expect(RightParenToken::class);
+
+        return [$columns, $constraints, $last];
+    }
+
+    /**
+     * Parses `STRICT` / `WITHOUT ROWID` table options after the closing
+     * paren; options are comma-separated.
+     *
+     * @return array{0: list<string>, 1: int}
+     *
+     * @throws ParseError
+     */
+    private function parseTableOptions(int $last): array
+    {
+        $options = [];
+
+        while (true) {
+            $token = $this->peek();
+
+            if (
+                $token instanceof IdentifierToken
+                && \strtoupper($token->text) === 'STRICT'
+            ) {
+                $this->advance();
+                $options[] = 'strict';
+                $last = $token->end;
+            } elseif ($token instanceof WithoutToken) {
+                $this->advance();
+                $rowid = $this->peek();
+
+                if (
+                    !$rowid instanceof IdentifierToken
+                    || \strtoupper($rowid->text) !== 'ROWID'
+                ) {
+                    throw $this->error('expected ROWID after WITHOUT', $rowid);
+                }
+
+                $this->advance();
+                $options[] = 'without rowid';
+                $last = $rowid->end;
+            } else {
+                break;
+            }
+
+            if ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                continue;
+            }
+
+            break;
+        }
+
+        return [$options, $last];
+    }
+
+    /**
+     * Parses `nm [typetoken] [column-constraint {column-constraint}]`.
+     *
+     * @throws ParseError
+     */
+    private function parseColumnDef(): ColumnDef
+    {
+        $name = $this->parseName();
+
+        $type = new TypeName(
+            raw: '',
+            precision: null,
+            scale: null,
+            start: $name->end,
+            end: $name->end,
+        );
+
+        $token = $this->peek();
+
+        if (
+            $token instanceof IdentifierToken
+            || $token instanceof StringToken
+        ) {
+            $type = $this->parseTypeName();
+        }
+
+        $constraints = [];
+
+        while (true) {
+            $constraint = $this->parseColumnConstraint();
+
+            if ($constraint === null) {
+                break;
+            }
+
+            $constraints[] = $constraint;
+        }
+
+        $end = $type->end;
+
+        if ($constraints !== []) {
+            $end = $constraints[\count($constraints) - 1]->end;
+        }
+
+        return new ColumnDef(
+            name: $name,
+            type: $type,
+            constraints: $constraints,
+            start: $name->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * Whether the token starts a table constraint.
+     */
+    private function isTableConstraintStart(
+        #[\SensitiveParameter]
+        ?AbstractToken $token,
+    ): bool {
+        return (
+            $token instanceof ConstraintToken
+            || $token instanceof PrimaryToken
+            || $token instanceof UniqueToken
+            || $token instanceof CheckToken
+            || $token instanceof ForeignToken
+        );
+    }
+
+    /**
+     * Whether the token starts a column constraint body.
+     */
+    private function isColumnConstraintStart(
+        #[\SensitiveParameter]
+        ?AbstractToken $token,
+    ): bool {
+        return (
+            $token instanceof ConstraintToken
+            || $token instanceof DefaultToken
+            || $token instanceof NullToken
+            || $token instanceof NotToken
+            || $token instanceof PrimaryToken
+            || $token instanceof UniqueToken
+            || $token instanceof CheckToken
+            || $token instanceof ReferencesToken
+            || $token instanceof CollateToken
+            || $token instanceof GeneratedToken
+            || $token instanceof AsToken
+        );
+    }
+
+    /**
+     * Parses one column constraint, or null when the constraint list is
+     * exhausted. An optional `CONSTRAINT nm` wraps the constraint.
+     *
+     * @throws ParseError
+     */
+    private function parseColumnConstraint(): ?ColumnConstraintInterface
+    {
+        $start = $this->peek();
+
+        if ($start === null || !$this->isColumnConstraintStart($start)) {
+            return null;
+        }
+
+        $name = null;
+
+        if ($start instanceof ConstraintToken) {
+            $this->advance();
+            $name = $this->parseName();
+            $start = $this->peek();
+
+            if ($start === null || !$this->isColumnConstraintStart($start)) {
+                throw $this->error('expected column constraint', $start);
+            }
+        }
+
+        $constraint = $this->parseColumnConstraintBody($start);
+
+        if ($name === null) {
+            return $constraint;
+        }
+
+        return new ConstraintNamed(
+            name: $name,
+            constraint: $constraint,
+            start: $name->start,
+            end: $constraint->end,
+        );
+    }
+
+    /**
+     * Parses the constraint body after an optional `CONSTRAINT nm`.
+     *
+     * @throws ParseError
+     */
+    private function parseColumnConstraintBody(AbstractToken $start): ColumnConstraintInterface
+    {
+        if ($start instanceof DefaultToken) {
+            return $this->parseDefaultConstraint();
+        }
+
+        if ($start instanceof NullToken) {
+            $this->advance();
+            $onConflict = $this->parseOnConflict();
+
+            return new NullConstraint(
+                start: $start->start,
+                end: ($onConflict ?? $start)->end,
+            );
+        }
+
+        if ($start instanceof NotToken) {
+            $next = $this->peekAt(1);
+
+            if (!$next instanceof NullToken && !$next instanceof NotnullToken) {
+                throw $this->error('expected NULL after NOT', $next);
+            }
+
+            $this->advance();
+            $notNull = $this->advance();
+            $onConflict = $this->parseOnConflict();
+
+            return new NotNullConstraint(
+                onConflict: $onConflict,
+                start: $start->start,
+                end: ($onConflict ?? $notNull)->end,
+            );
+        }
+
+        if (
+            $start instanceof PrimaryToken
+            && $this->peekAt(1) instanceof KeyToken
+        ) {
+            $this->advance();
+            $this->advance();
+            $desc = false;
+            $last = $start;
+            $token = $this->peek();
+
+            if ($token instanceof DescToken) {
+                $last = $this->advance();
+                $desc = true;
+            } elseif ($token instanceof AscToken) {
+                $last = $this->advance();
+            }
+
+            $onConflict = $this->parseOnConflict();
+
+            if ($onConflict !== null) {
+                $last = $onConflict;
+            }
+
+            $autoincrement = false;
+
+            if ($this->peek() instanceof AutoincrementToken) {
+                $last = $this->advance();
+                $autoincrement = true;
+            }
+
+            return new PrimaryKeyConstraint(
+                desc: $desc,
+                onConflict: $onConflict,
+                autoincrement: $autoincrement,
+                start: $start->start,
+                end: $last->end,
+            );
+        }
+
+        if ($start instanceof UniqueToken) {
+            $this->advance();
+            $onConflict = $this->parseOnConflict();
+
+            return new UniqueConstraint(
+                onConflict: $onConflict,
+                start: $start->start,
+                end: ($onConflict ?? $start)->end,
+            );
+        }
+
+        if ($start instanceof CheckToken) {
+            return $this->parseCheckConstraint();
+        }
+
+        if ($start instanceof ReferencesToken) {
+            $this->advance();
+
+            return $this->parseForeignKeyTarget($start);
+        }
+
+        if ($start instanceof CollateToken) {
+            $this->advance();
+            $collation = $this->parseName();
+
+            return new CollateConstraint(
+                collation: $collation,
+                start: $start->start,
+                end: $collation->end,
+            );
+        }
+
+        if ($start instanceof GeneratedToken || $start instanceof AsToken) {
+            return $this->parseGeneratedColumnConstraint($start);
+        }
+
+        throw $this->error('expected column constraint', $start);
+    }
+
+    /**
+     * Parses `DEFAULT` with one of: a parenthesized expression, a signed
+     * term, a term, or a bare word (becoming a StringLiteral, true/false
+     * becoming IntegerLiteral 1/0).
+     *
+     * @throws ParseError
+     */
+    private function parseDefaultConstraint(): DefaultConstraint
+    {
+        $start = $this->advance(); // DEFAULT
+
+        $value = $this->parseUnary();
+
+        // A bare word (single-part path, unquoted) is a string value —
+        // true/false become the integers 1/0.
+        $bare = null;
+
+        if ($value instanceof DotPath && \count($value->parts) === 1) {
+            $first = $value->parts[0];
+
+            if ($first instanceof Name && !$first->quoted) {
+                $bare = $first;
+            }
+        }
+
+        if ($bare !== null) {
+            $word = \strtolower($bare->text);
+
+            if ($word === 'true') {
+                $value = new IntegerLiteral(
+                    value: '1',
+                    start: $bare->start,
+                    end: $bare->end,
+                );
+            } elseif ($word === 'false') {
+                $value = new IntegerLiteral(
+                    value: '0',
+                    start: $bare->start,
+                    end: $bare->end,
+                );
+            } else {
+                $value = new StringLiteral(
+                    value: $bare->text,
+                    start: $bare->start,
+                    end: $bare->end,
+                );
+            }
+        }
+
+        return new DefaultConstraint(
+            value: $value,
+            start: $start->start,
+            end: $value->end,
+        );
+    }
+
+    /**
+     * Parses `CHECK LP expr RP`.
+     *
+     * @throws ParseError
+     */
+    private function parseCheckConstraint(): CheckConstraint
+    {
+        $start = $this->advance(); // CHECK
+        $this->expect(LeftParenToken::class);
+        $expr = $this->parseExpr();
+        $last = $this->expect(RightParenToken::class);
+
+        return new CheckConstraint(
+            expr: $expr,
+            start: $start->start,
+            end: $last->end,
+        );
+    }
+
+    /**
+     * Parses `[GENERATED ALWAYS] AS LP expr RP [STORED | VIRTUAL]`.
+     *
+     * @throws ParseError
+     */
+    private function parseGeneratedColumnConstraint(AbstractToken $start): GeneratedColumnConstraint
+    {
+        if ($start instanceof GeneratedToken) {
+            $this->advance();
+            $this->expect(AlwaysToken::class);
+        }
+
+        $this->expect(AsToken::class);
+        $this->expect(LeftParenToken::class);
+        $expr = $this->parseExpr();
+        $last = $this->expect(RightParenToken::class);
+
+        $stored = false;
+        $token = $this->peek();
+
+        if ($token instanceof IdentifierToken) {
+            $word = \strtoupper($token->text);
+
+            if ($word === 'STORED') {
+                $this->advance();
+                $last = $token;
+                $stored = true;
+            } elseif ($word === 'VIRTUAL') {
+                $this->advance();
+                $last = $token;
+            } else {
+                throw $this->error('error in generated column', $token);
+            }
+        }
+
+        return new GeneratedColumnConstraint(
+            expr: $expr,
+            stored: $stored,
+            start: $start->start,
+            end: $last->end,
+        );
+    }
+
+    /**
+     * Parses the FK target:
+     * `nm [DOT nm] [LP nm-list RP] [ref-args] [defer-subclause]`.
+     * Called with the current token at the table name (REFERENCES already
+     * consumed).
+     *
+     * @throws ParseError
+     */
+    private function parseForeignKeyTarget(AbstractToken $start): ForeignKeyColumnConstraint
+    {
+        $table = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $table;
+            $table = $this->parseName();
+        }
+
+        $refColumns = null;
+
+        if ($this->peek() instanceof LeftParenToken) {
+            $this->advance();
+            $refColumns = $this->parseNameList();
+            $this->expect(RightParenToken::class);
+        }
+
+        [$match, $onDelete, $onUpdate, $last] =
+            $this->parseRefArgs($table->end);
+        [$deferrable, $initiallyDeferred, $last] =
+            $this->parseDeferSubclause($last);
+
+        return new ForeignKeyColumnConstraint(
+            table: $table,
+            db: $db,
+            refColumns: $refColumns,
+            match: $match,
+            onDelete: $onDelete,
+            onUpdate: $onUpdate,
+            deferrable: $deferrable,
+            initiallyDeferred: $initiallyDeferred,
+            start: $start->start,
+            end: $last,
+        );
+    }
+
+    /**
+     * Parses comma-separated names.
+     *
+     * @return list<Name>
+     *
+     * @throws ParseError
+     */
+    private function parseNameList(): array
+    {
+        $names = [$this->parseName()];
+
+        while ($this->peek() instanceof CommaToken) {
+            $this->advance();
+            $names[] = $this->parseName();
+        }
+
+        return $names;
+    }
+
+    /**
+     * Parses `MATCH nm` / `ON INSERT|DELETE|UPDATE ref-action` arguments.
+     * ON INSERT is accepted but has no effect.
+     *
+     * @return array{0: ?Name, 1: ?FkAction, 2: ?FkAction, 3: int}
+     *
+     * @throws ParseError
+     */
+    private function parseRefArgs(int $last): array
+    {
+        $match = null;
+        $onDelete = null;
+        $onUpdate = null;
+
+        while (true) {
+            $token = $this->peek();
+
+            if ($token instanceof MatchToken) {
+                $this->advance();
+                $match = $this->parseName();
+                $last = $match->end;
+                continue;
+            }
+
+            if ($token instanceof OnToken) {
+                $this->advance();
+                $what = $this->advance();
+
+                if ($what instanceof InsertToken) {
+                    $action = $this->parseRefAction();
+                    $last = $action->end;
+                    continue;
+                }
+
+                if ($what instanceof DeleteToken) {
+                    $onDelete = $this->parseRefAction();
+                    $last = $onDelete->end;
+                    continue;
+                }
+
+                if ($what instanceof UpdateToken) {
+                    $onUpdate = $this->parseRefAction();
+                    $last = $onUpdate->end;
+                    continue;
+                }
+
+                throw $this->error(
+                    'expected INSERT, DELETE, or UPDATE after ON',
+                    $what,
+                );
+            }
+
+            break;
+        }
+
+        return [$match, $onDelete, $onUpdate, $last];
+    }
+
+    /**
+     * Parses `SET NULL | SET DEFAULT | CASCADE | RESTRICT | NO ACTION`.
+     *
+     * @throws ParseError
+     */
+    private function parseRefAction(): FkAction
+    {
+        $token = $this->peek();
+
+        if ($token instanceof SetToken) {
+            $set = $this->advance();
+            $what = $this->advance();
+
+            if ($what instanceof NullToken) {
+                return new FkAction(
+                    kind: 'set null',
+                    start: $set->start,
+                    end: $what->end,
+                );
+            }
+
+            if ($what instanceof DefaultToken) {
+                return new FkAction(
+                    kind: 'set default',
+                    start: $set->start,
+                    end: $what->end,
+                );
+            }
+
+            throw $this->error('expected NULL or DEFAULT after SET', $what);
+        }
+
+        $first = $this->advance();
+
+        if ($first instanceof CascadeToken) {
+            return new FkAction(
+                kind: 'cascade',
+                start: $first->start,
+                end: $first->end,
+            );
+        }
+
+        if ($first instanceof RestrictToken) {
+            return new FkAction(
+                kind: 'restrict',
+                start: $first->start,
+                end: $first->end,
+            );
+        }
+
+        if ($first instanceof NoToken && $this->peek() instanceof ActionToken) {
+            $action = $this->advance();
+
+            return new FkAction(
+                kind: 'no action',
+                start: $first->start,
+                end: $action->end,
+            );
+        }
+
+        throw $this->error('expected foreign key action', $first);
+    }
+
+    /**
+     * Parses the optional `DEFERRABLE` / `INITIALLY DEFERRED|IMMEDIATE`
+     * subclause following a REFERENCES.
+     *
+     * @return array{0: bool, 1: bool, 2: int}
+     *
+     * @throws ParseError
+     */
+    private function parseDeferSubclause(int $last): array
+    {
+        $deferrable = false;
+        $initiallyDeferred = false;
+
+        if ($this->peek() instanceof DeferrableToken) {
+            $last = $this->advance()->end;
+            $deferrable = true;
+        }
+
+        if ($this->peek() instanceof InitiallyToken) {
+            $this->advance();
+            $init = $this->advance();
+
+            if ($init instanceof DeferredToken) {
+                $initiallyDeferred = true;
+            } elseif (!$init instanceof ImmediateToken) {
+                throw $this->error(
+                    'expected DEFERRED or IMMEDIATE after INITIALLY',
+                    $init,
+                );
+            }
+
+            $last = $init->end;
+        }
+
+        return [$deferrable, $initiallyDeferred, $last];
+    }
+
+    /**
+     * Parses the optional `ON CONFLICT <conflict-type>`.
+     *
+     * @throws ParseError
+     */
+    private function parseOnConflict(): ?ConflictPolicy
+    {
+        if (!$this->peek() instanceof OnToken) {
+            return null;
+        }
+
+        $on = $this->advance();
+        $this->expect(ConflictToken::class);
+        $tok = $this->advance();
+
+        $kind = match (true) {
+            $tok instanceof RollbackToken => ConflictPolicyKind::Rollback,
+            $tok instanceof AbortToken => ConflictPolicyKind::Abort,
+            $tok instanceof FailToken => ConflictPolicyKind::Fail,
+            $tok instanceof IgnoreToken => ConflictPolicyKind::Ignore,
+            $tok instanceof ReplaceToken => ConflictPolicyKind::Replace,
+            default => throw $this->error('expected conflict policy', $tok),
+        };
+
+        return new ConflictPolicy(
+            kind: $kind,
+            start: $on->start,
+            end: $tok->end,
+        );
+    }
+
+    /**
+     * Parses a table constraint: `[CONSTRAINT nm] …`, including the
+     * name-only `CONSTRAINT nm` entry (constraint is null then).
+     *
+     * @throws ParseError
+     */
+    private function parseTableConstraint(): TableConstraintInterface
+    {
+        $start = $this->peek();
+
+        if ($start === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        if ($start instanceof ConstraintToken) {
+            $this->advance();
+            $name = $this->parseName();
+            $next = $this->peek();
+
+            if (
+                $next === null
+                || $next instanceof CommaToken
+                || $next instanceof RightParenToken
+                || !$this->isTableConstraintBodyStart($next)
+            ) {
+                return new ConstraintNamedTable(
+                    name: $name,
+                    constraint: null,
+                    start: $name->start,
+                    end: $name->end,
+                );
+            }
+
+            $constraint = $this->parseTableConstraintBody($next);
+
+            return new ConstraintNamedTable(
+                name: $name,
+                constraint: $constraint,
+                start: $name->start,
+                end: $constraint->end,
+            );
+        }
+
+        return $this->parseTableConstraintBody($start);
+    }
+
+    /**
+     * Whether the token starts a table constraint body.
+     */
+    private function isTableConstraintBodyStart(
+        #[\SensitiveParameter]
+        ?AbstractToken $token,
+    ): bool {
+        return (
+            $token instanceof PrimaryToken
+            || $token instanceof UniqueToken
+            || $token instanceof CheckToken
+            || $token instanceof ForeignToken
+        );
+    }
+
+    /**
+     * Parses a table constraint body: PRIMARY KEY / UNIQUE / CHECK /
+     * FOREIGN KEY.
+     *
+     * @throws ParseError
+     */
+    private function parseTableConstraintBody(AbstractToken $start): TableConstraintInterface
+    {
+        if (
+            $start instanceof PrimaryToken
+            && $this->peekAt(1) instanceof KeyToken
+        ) {
+            $this->advance();
+            $this->advance();
+            $this->expect(LeftParenToken::class);
+            $columns = $this->parseSortNames();
+            $autoincrement = false;
+
+            if ($this->peek() instanceof AutoincrementToken) {
+                $this->advance();
+                $autoincrement = true;
+            }
+
+            $last = $this->expect(RightParenToken::class);
+            $onConflict = $this->parseOnConflict();
+
+            return new PrimaryKeyTableConstraint(
+                columns: $columns,
+                autoincrement: $autoincrement,
+                onConflict: $onConflict,
+                start: $start->start,
+                end: ($onConflict ?? $last)->end,
+            );
+        }
+
+        if ($start instanceof UniqueToken) {
+            $this->advance();
+            $this->expect(LeftParenToken::class);
+            $columns = $this->parseSortNames();
+            $last = $this->expect(RightParenToken::class);
+            $onConflict = $this->parseOnConflict();
+
+            return new UniqueTableConstraint(
+                columns: $columns,
+                onConflict: $onConflict,
+                start: $start->start,
+                end: ($onConflict ?? $last)->end,
+            );
+        }
+
+        if ($start instanceof CheckToken) {
+            $this->advance();
+            $this->expect(LeftParenToken::class);
+            $expr = $this->parseExpr();
+            $last = $this->expect(RightParenToken::class);
+            $onConflict = $this->parseOnConflict();
+
+            return new CheckTableConstraint(
+                expr: $expr,
+                onConflict: $onConflict,
+                start: $start->start,
+                end: ($onConflict ?? $last)->end,
+            );
+        }
+
+        if (
+            $start instanceof ForeignToken
+            && $this->peekAt(1) instanceof KeyToken
+        ) {
+            $this->advance();
+            $this->advance();
+            $this->expect(LeftParenToken::class);
+            $columns = $this->parseNameList();
+            $this->expect(RightParenToken::class);
+            $this->expect(ReferencesToken::class);
+            $fk = $this->parseForeignKeyTarget($start);
+
+            return new ForeignKeyTableConstraint(
+                columns: $columns,
+                table: $fk->table,
+                db: $fk->db,
+                refColumns: $fk->refColumns,
+                match: $fk->match,
+                onDelete: $fk->onDelete,
+                onUpdate: $fk->onUpdate,
+                deferrable: $fk->deferrable,
+                initiallyDeferred: $fk->initiallyDeferred,
+                start: $start->start,
+                end: $fk->end,
+            );
+        }
+
+        throw $this->error('expected table constraint', $start);
+    }
+
+    /**
+     * Parses comma-separated DDL sort items: `nm [COLLATE ids] [ASC|DESC]`.
+     *
+     * @return list<SortItem>
+     *
+     * @throws ParseError
+     */
+    private function parseSortNames(): array
+    {
+        $items = [$this->parseSortName()];
+
+        while ($this->peek() instanceof CommaToken) {
+            $this->advance();
+            $items[] = $this->parseSortName();
+        }
+
+        return $items;
+    }
+
+    /**
+     * Parses one DDL sort item: `nm [COLLATE ids] [ASC | DESC]`.
+     *
+     * @throws ParseError
+     */
+    private function parseSortName(): SortItem
+    {
+        $start = $this->peek();
+
+        if ($start === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        $name = $this->parseName();
+        $last = $name;
+
+        if ($this->peek() instanceof CollateToken) {
+            $this->advance();
+            $collation = $this->parseName();
+            $name = new CollateExpr(
+                expr: $name,
+                collation: $collation,
+                start: $start->start,
+                end: $collation->end,
+            );
+            $last = $name;
+        }
+
+        $order = null;
+        $token = $this->peek();
+
+        if ($token instanceof AscToken) {
+            $this->advance();
+            $last = $token;
+            $order = SortOrder::Asc;
+        } elseif ($token instanceof DescToken) {
+            $this->advance();
+            $last = $token;
+            $order = SortOrder::Desc;
+        }
+
+        return new SortItem(
+            expr: $name,
+            order: $order,
+            nulls: null,
+            start: $start->start,
+            end: $last->end,
         );
     }
 
@@ -3132,7 +4235,9 @@ final class Parser
         if ($token instanceof AsToken) {
             $this->advance();
             $alias = $this->parseName();
-        } elseif ($this->isName($token)) {
+        } elseif (
+            $this->isName($token) && !$token instanceof JoinKeywordToken
+        ) {
             $alias = $this->parseName();
         }
 
@@ -3342,6 +4447,14 @@ final class Parser
         $scale = null;
         $last = $name;
 
+        // Multi-word type names (e.g. DOUBLE PRECISION).
+        while (
+            $this->peek() instanceof IdentifierToken
+            || $this->peek() instanceof StringToken
+        ) {
+            $last = $this->advance();
+        }
+
         if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
             $intTok = $this->expect(IntegerToken::class);
@@ -3486,6 +4599,7 @@ final class Parser
             || $token instanceof RowToken
             || $token instanceof MatchToken
             || $token instanceof LikeKeywordToken
+            || $token instanceof JoinKeywordToken
         );
     }
 

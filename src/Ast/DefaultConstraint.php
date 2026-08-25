@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bleksak\SqliteParser\Ast;
+
+/**
+ * DEFAULT constraint. A bare word became a StringLiteral (true/false
+ * became IntegerLiteral 1/0).
+ */
+final class DefaultConstraint extends AstNode implements
+    ColumnConstraintInterface
+{
+    public function __construct(
+        public readonly Expr $value,
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
+}

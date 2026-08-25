@@ -237,19 +237,19 @@ final class CreateTable implements StatementInterface
     public readonly Name $name;
     public readonly bool $temp;
     public readonly bool $ifNotExists;
-    public readonly TableBody $body;
+    public readonly TableBodyInterface $body;
 }
 
-interface TableBody extends AstNode {}
+interface TableBodyInterface extends AstNode {}
 
-final class ColumnListBody implements TableBody
+final class ColumnListBody implements TableBodyInterface
 {
     public readonly list<ColumnDef> $columns;
-    public readonly list<TableConstraint> $constraints;
+    public readonly list<TableConstraintInterface> $constraints;
     public readonly list<string> $options;   // 'strict' | 'without rowid'
 }
 
-final class AsSelectBody implements TableBody
+final class AsSelectBody implements TableBodyInterface
 {
     public readonly Select $select;
 }
@@ -258,14 +258,14 @@ final class ColumnDef extends AstNode
 {
     public readonly Name $name;
     public readonly TypeName $type;          // $raw = '' when undeclared
-    public readonly list<ColumnConstraint> $constraints;
+    public readonly list<ColumnConstraintInterface> $constraints;
 }
 
-interface ColumnConstraint extends AstNode {}
+interface ColumnConstraintInterface extends AstNode {}
 final class ConstraintNamed extends AstNode
 {   // [CONSTRAINT nm] wrapper
     public readonly Name $name;
-    public readonly ColumnConstraint $constraint;
+    public readonly ColumnConstraintInterface $constraint;
 }
 final class DefaultConstraint extends AstNode
 {
@@ -311,11 +311,11 @@ final class GeneratedColumnConstraint extends AstNode
     public readonly bool $stored;            // true = STORED, false = VIRTUAL
 }
 
-interface TableConstraint extends AstNode {}
+interface TableConstraintInterface extends AstNode {}
 final class ConstraintNamedTable extends AstNode
-{
+{   // name-only entry (no constraint body): $constraint is null
     public readonly Name $name;
-    public readonly TableConstraint $constraint;
+    public readonly ?TableConstraintInterface $constraint;
 }
 final class PrimaryKeyTableConstraint extends AstNode
 {
@@ -414,26 +414,26 @@ final class AlterTable implements StatementInterface
 {
     public readonly Name $table;
     public readonly ?Name $db;
-    public readonly AlterAction $action;
+    public readonly AlterActionInterface $action;
 }
 
-interface AlterAction extends AstNode {}
+interface AlterActionInterface extends AstNode {}
 final class RenameTableAction implements AlterAction { public readonly Name $newName; }
 final class AddColumnAction implements AlterAction { public readonly ColumnDef $column; }
 final class DropColumnAction implements AlterAction { public readonly Name $column; }
-final class RenameColumnAction implements AlterAction
+final class RenameColumnAction implements AlterActionInterface
 {
     public readonly Name $oldName;
     public readonly Name $newName;
 }
 final class DropConstraintAction implements AlterAction { public readonly Name $name; }
-final class AlterColumnNullAction implements AlterAction
+final class AlterColumnNullAction implements AlterActionInterface
 {
     public readonly Name $column;
     public readonly bool $notNull;       // true = SET NOT NULL, false = DROP NOT NULL
     public readonly ?ConflictPolicy $onConflict;    // SET NOT NULL only
 }
-final class AddCheckAction implements AlterAction
+final class AddCheckAction implements AlterActionInterface
 {
     public readonly ?Name $name;
     public readonly Expr $expr;
