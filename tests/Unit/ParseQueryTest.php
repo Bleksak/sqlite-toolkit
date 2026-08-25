@@ -429,11 +429,17 @@ final class ParseQueryTest extends TestCase
                 );
                 self::assertSame(
                     'now',
-                    self::lit($exprs[0]->args[0], StringLiteral::class)->value,
+                    self::lit(
+                        self::lit($exprs[0], Call::class)->args[0],
+                        StringLiteral::class,
+                    )->value,
                 );
                 self::assertSame(
                     '%Y-%m-%d',
-                    self::lit($exprs[4]->args[0], StringLiteral::class)->value,
+                    self::lit(
+                        self::lit($exprs[4], Call::class)->args[0],
+                        StringLiteral::class,
+                    )->value,
                 );
             },
         ];
@@ -521,7 +527,10 @@ final class ParseQueryTest extends TestCase
                 self::assertCount(2, self::lit($exprs[1], Call::class)->args);
                 self::assertSame(
                     'k',
-                    self::lit($exprs[3]->args[0], StringLiteral::class)->value,
+                    self::lit(
+                        self::lit($exprs[3], Call::class)->args[0],
+                        StringLiteral::class,
+                    )->value,
                 );
             },
         ];
@@ -2585,7 +2594,7 @@ final class ParseQueryTest extends TestCase
                 $i = self::assertCreateIndex($s);
                 $expr = $i->columns[0]->expr;
                 self::assertInstanceOf(CollateExpr::class, $expr);
-                self::assertSame('NOCASE', $expr->collation?->text);
+                self::assertSame('NOCASE', $expr->collation->text);
             },
         ];
         yield 'create index partial' => [
