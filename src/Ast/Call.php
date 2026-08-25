@@ -10,7 +10,7 @@ final readonly class Call extends AbstractExpr
 {
     /**
      * @param list<AbstractExpr> $args
-     * @param list<SortItem>|null $orderBy
+     * @param list<SortItem> $orderBy
      * @param WindowRef|null $window
      */
     public function __construct(
@@ -18,7 +18,7 @@ final readonly class Call extends AbstractExpr
         public array $args,
         public bool $star,
         public ?Distinct $distinct,
-        public ?array $orderBy,
+        public array $orderBy,
         public ?AbstractExpr $filter,
         public ?AbstractAstNode $window,
         int $start,

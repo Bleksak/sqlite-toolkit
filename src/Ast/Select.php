@@ -8,10 +8,10 @@ final readonly class Select extends AbstractAstNode implements
     StatementInterface
 {
     /**
-     * @param list<Cte>|null $ctes from WITH
+     * @param list<Cte> $ctes from WITH
      */
     public function __construct(
-        public ?array $ctes,
+        public array $ctes,
         public bool $recursive,
         public SelectOpInterface $body,
         int $start,

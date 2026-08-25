@@ -141,7 +141,7 @@ final class ParseQueryTest extends TestCase
             static function (StatementInterface $s): void {
                 $one = self::single($s);
                 self::assertSame(Distinct::None, $one->distinct);
-                self::assertNull($one->from);
+                self::assertCount(0, $one->from);
                 self::assertSame(
                     '1',
                     self::lit(
@@ -806,9 +806,9 @@ final class ParseQueryTest extends TestCase
                 self::assertSame('t', $ins->table->text);
                 self::assertNull($ins->db);
                 self::assertNull($ins->alias);
-                self::assertNull($ins->ctes);
+                self::assertCount(0, $ins->ctes);
                 self::assertNull($ins->policy);
-                self::assertNull($ins->columns);
+                self::assertCount(0, $ins->columns);
                 self::assertInstanceOf(ValuesSource::class, $ins->source);
                 $source = $ins->source;
                 self::assertCount(1, $source->rows);
@@ -825,7 +825,7 @@ final class ParseQueryTest extends TestCase
                     self::lit($source->rows[0][1], StringLiteral::class)->value,
                 );
                 self::assertSame([], $ins->upserts);
-                self::assertNull($ins->returning);
+                self::assertCount(0, $ins->returning);
             },
         ];
         yield 'insert columns and select source' => [
@@ -845,10 +845,10 @@ final class ParseQueryTest extends TestCase
             'INSERT INTO t DEFAULT VALUES',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
-                self::assertNull($ins->columns);
+                self::assertCount(0, $ins->columns);
                 self::assertInstanceOf(DefaultValues::class, $ins->source);
                 self::assertSame([], $ins->upserts);
-                self::assertNull($ins->returning);
+                self::assertCount(0, $ins->returning);
             },
         ];
         yield 'insert or replace policy' => [
@@ -941,7 +941,7 @@ final class ParseQueryTest extends TestCase
                 $ins = self::assertInsert($s);
                 self::assertCount(1, $ins->upserts);
                 $upsert = $ins->upserts[0];
-                self::assertNull($upsert->target);
+                self::assertCount(0, $upsert->target);
                 self::assertInstanceOf(DoUpdate::class, $upsert->action);
                 $action = $upsert->action;
                 self::assertInstanceOf(BinaryExpr::class, $action->where);
@@ -1118,9 +1118,9 @@ final class ParseQueryTest extends TestCase
                 self::assertNull($upd->alias);
                 self::assertNull($upd->policy);
                 self::assertNull($upd->indexHint);
-                self::assertNull($upd->from);
+                self::assertCount(0, $upd->from);
                 self::assertNull($upd->where);
-                self::assertNull($upd->returning);
+                self::assertCount(0, $upd->returning);
                 self::assertCount(1, $upd->sets);
                 self::assertSame('a', $upd->sets[0]->columns[0]->text);
                 self::assertSame(
@@ -1315,7 +1315,7 @@ final class ParseQueryTest extends TestCase
                 self::assertNull($del->alias);
                 self::assertNull($del->indexHint);
                 self::assertNull($del->where);
-                self::assertNull($del->returning);
+                self::assertCount(0, $del->returning);
             },
         ];
         yield 'delete where' => [
@@ -2147,7 +2147,7 @@ final class ParseQueryTest extends TestCase
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(ForeignKeyColumnConstraint::class, $c);
-                self::assertNull($c->refColumns);
+                self::assertCount(0, $c->refColumns);
                 self::assertNull($c->onDelete);
                 self::assertNull($c->onUpdate);
             },
@@ -2354,7 +2354,7 @@ final class ParseQueryTest extends TestCase
                 self::assertSame('v', $v->name->text);
                 self::assertFalse($v->temp);
                 self::assertFalse($v->ifNotExists);
-                self::assertNull($v->columns);
+                self::assertCount(0, $v->columns);
                 self::assertInstanceOf(Select::class, $v->select);
             },
         ];
@@ -2385,7 +2385,7 @@ final class ParseQueryTest extends TestCase
                 self::assertFalse($g->ifNotExists);
                 self::assertSame(TriggerTiming::After, $g->timing);
                 self::assertSame(TriggerEventKind::Insert, $g->event->kind);
-                self::assertNull($g->event->columns);
+                self::assertCount(0, $g->event->columns);
                 self::assertSame('t', $g->onTable->text);
                 self::assertNull($g->onTableDb);
                 self::assertTrue($g->forEachRow);

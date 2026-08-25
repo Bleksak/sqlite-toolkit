@@ -14,12 +14,11 @@ abstract readonly class AbstractAstNode
 
 Statements form the top of the tree; expressions are `AbstractExpr` subclasses.
 Lists are plain `list` (array) properties, in source order.
-A **nullable** list property means the whole construct may be absent from the
-source (`null`); when present it always has at least one item, because the
-grammar has no zero-item lists (`ctes`, `from`, `returning`, column lists,
-`using`, …). Lists that *can* be empty are **non-nullable** (`upserts`,
-`CreateVirtualTable::$args` — `USING f()` —, table `constraints`/`options`).
-Never use `[]` as a sentinel for "absent".
+Optional constructs are **non-nullable** list properties: `[]` means the
+construct is absent from the source; when present the list has at least one
+item, because the grammar has no zero-item lists. This applies to `ctes`,
+`from`, `returning`, column lists, `using`, … — there are no `?list` /
+`null` list properties.
 Closed classification fields (`kind`, `type`, `mode`, `order`, `op`, …) are
 string-backed enums in the `Ast\Enum` sub-namespace (`ConflictPolicyKind`, `SortOrder`,
 `Distinct`, `JoinType`, `IsMode`, `CompoundOp`, `CurrentTimeKind`,
@@ -88,7 +87,7 @@ final class FromSource extends AbstractAstNode
     public readonly ?Name $db;                 // db.table
     public readonly list<AbstractExpr> $funcArgs;      // table-valued function args
     public readonly ?Select $select;           // subquery
-    public readonly ?list<FromTerm> $parenTerms;  // ( t1 JOIN t2 … )
+    public readonly list<FromTerm> $parenTerms;  // ( t1 JOIN t2 … )
 }
 // exactly one of: name / select / parenTerms
 
@@ -97,7 +96,7 @@ final class Join extends AbstractAstNode
     public readonly JoinType $type;
                                     // | 'left' | 'right' | 'full'
     public readonly ?AbstractExpr $on;
-    public readonly ?list<Name> $using;
+    public readonly list<Name> $using;
 }
 ```
 
@@ -118,7 +117,7 @@ final class Explain implements StatementInterface
 ```php
 final class Select implements StatementInterface
 {
-    public readonly ?list<Cte> $ctes;        // from WITH
+    public readonly list<Cte> $ctes;        // from WITH
     public readonly bool $recursive;       // WITH RECURSIVE
     public readonly SelectOpInterface $body;
 }
@@ -126,7 +125,7 @@ final class Select implements StatementInterface
 final class Cte extends AbstractAstNode
 {
     public readonly Name $name;
-    public readonly ?list<Name> $columns;
+    public readonly list<Name> $columns;
     public readonly CteMaterialized $materialized;
     public readonly Select $select;
 }
@@ -137,7 +136,7 @@ final class SingleSelect implements SelectOpInterface
 {
     public readonly Distinct $distinct;    // none | all | distinct
     public readonly list<SelectItem> $items;
-    public readonly ?list<FromTerm> $from;
+    public readonly list<FromTerm> $from;
     public readonly ?AbstractExpr $where;
     public readonly list<AbstractExpr> $groupBy;
     public readonly ?AbstractExpr $having;
@@ -169,15 +168,15 @@ final class CompoundTerm extends AbstractAstNode
 ```php
 final class Insert implements StatementInterface
 {
-    public readonly ?list<Cte> $ctes;
+    public readonly list<Cte> $ctes;
     public readonly Name $table;
     public readonly ?Name $db;
     public readonly ?Name $alias;          // INSERT INTO t AS x … (xfullname)
     public readonly ?ConflictPolicy $policy;    // OR <type>; REPLACE sets it too
-    public readonly ?list<Name> $columns;
+    public readonly list<Name> $columns;
     public readonly InsertSourceInterface $source;
     public readonly list<Upsert> $upserts;    // 0..n ON CONFLICT groups; >1 only if the first had a target
-    public readonly ?list<SelectItem> $returning;    // RETURNING; null if absent (allowed on all sources)
+    public readonly list<SelectItem> $returning;    // RETURNING; [] if absent (allowed on all sources)
 }
 
 interface InsertSourceInterface extends AbstractAstNode {}
@@ -187,7 +186,7 @@ final class DefaultValues implements InsertSourceInterface {}
 
 final class Upsert extends AbstractAstNode
 {
-    public readonly ?list<SortItem> $target;    // ON CONFLICT (cols)
+    public readonly list<SortItem> $target;    // ON CONFLICT (cols)
     public readonly ?AbstractExpr $targetWhere;
     public readonly UpsertActionInterface $action;
 }
@@ -202,16 +201,16 @@ final class DoUpdate implements UpsertActionInterface
 
 final class Update implements StatementInterface
 {
-    public readonly ?list<Cte> $ctes;
+    public readonly list<Cte> $ctes;
     public readonly Name $table;
     public readonly ?Name $db;
     public readonly ?Name $alias;          // UPDATE t AS x SET … (xfullname)
     public readonly ?ConflictPolicy $policy;
     public readonly ?IndexHint $indexHint;
     public readonly list<SetItem> $sets;
-    public readonly ?list<FromTerm> $from;
+    public readonly list<FromTerm> $from;
     public readonly ?AbstractExpr $where;
-    public readonly ?list<SelectItem> $returning;
+    public readonly list<SelectItem> $returning;
     // NOTE: no ORDER BY / LIMIT — not accepted by the standard build
 }
 
@@ -223,13 +222,13 @@ final class SetItem extends AbstractAstNode
 
 final class Delete implements StatementInterface
 {
-    public readonly ?list<Cte> $ctes;
+    public readonly list<Cte> $ctes;
     public readonly Name $table;
     public readonly ?Name $db;
     public readonly ?Name $alias;          // DELETE FROM t AS x … (xfullname)
     public readonly ?IndexHint $indexHint;
     public readonly ?AbstractExpr $where;
-    public readonly ?list<SelectItem> $returning;
+    public readonly list<SelectItem> $returning;
     // NOTE: no ORDER BY / LIMIT — not accepted by the standard build
 }
 ```
@@ -300,7 +299,7 @@ final class ForeignKeyColumnConstraint extends AbstractAstNode
 {
     public readonly Name $table;
     public readonly ?Name $db;
-    public readonly ?list<Name> $refColumns;
+    public readonly list<Name> $refColumns;
     public readonly ?Name $match;
     public readonly ?ForeignKeyAction $onDelete;
     public readonly ?ForeignKeyAction $onUpdate;
@@ -344,7 +343,7 @@ final class ForeignKeyTableConstraint extends AbstractAstNode
     public readonly list<Name> $columns;
     public readonly Name $table;
     public readonly ?Name $db;
-    public readonly ?list<Name> $refColumns;
+    public readonly list<Name> $refColumns;
     public readonly ?Name $match;
     public readonly ?ForeignKeyAction $onDelete;
     public readonly ?ForeignKeyAction $onUpdate;
@@ -373,7 +372,7 @@ final class CreateView implements StatementInterface
     public readonly Name $name;
     public readonly bool $temp;
     public readonly bool $ifNotExists;
-    public readonly ?list<Name> $columns;
+    public readonly list<Name> $columns;
     public readonly Select $select;
 }
 
@@ -395,7 +394,7 @@ final class CreateTrigger implements StatementInterface
 final class TriggerEvent extends AbstractAstNode
 {
     public readonly TriggerEventKind $kind;  // insert | delete | update
-    public readonly ?list<Name> $columns;   // UPDATE OF a, b
+    public readonly list<Name> $columns;   // UPDATE OF a, b
 }
 
 final class CreateVirtualTable implements StatementInterface
@@ -527,7 +526,7 @@ final class Call extends AbstractExpr
     public readonly list<AbstractExpr> $args;    // empty for f()
     public readonly bool $star;          // f(*)
     public readonly ?Distinct $distinct;
-    public readonly ?list<SortItem> $orderBy;  // f(args ORDER BY …)
+    public readonly list<SortItem> $orderBy;  // f(args ORDER BY …)
     public readonly ?AbstractExpr $filter;       // FILTER (WHERE e)
     public readonly ?WindowRef $window;  // OVER …
 }

@@ -10,14 +10,14 @@ final readonly class FromSource extends AbstractAstNode
      * Exactly one of: name / select / parenTerms.
      *
      * @param list<AbstractExpr> $funcArgs table-valued function args
-     * @param list<FromTerm>|null $parenTerms
+     * @param list<FromTerm> $parenTerms
      */
     public function __construct(
         public ?Name $name,
         public ?Name $db,
         public array $funcArgs,
         public ?Select $select,
-        public ?array $parenTerms,
+        public array $parenTerms,
         int $start,
         int $end,
     ) {

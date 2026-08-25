@@ -9,11 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 final readonly class Cte extends AbstractAstNode
 {
     /**
-     * @param list<Name>|null $columns
+     * @param list<Name> $columns
      */
     public function __construct(
         public Name $name,
-        public ?array $columns,
+        public array $columns,
         public CteMaterialized $materialized,
         public Select $select,
         int $start,

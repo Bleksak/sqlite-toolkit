@@ -8,10 +8,10 @@ use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
 
 final readonly class TriggerEvent extends AbstractAstNode
 {
-    /** @param list<Name>|null $columns */
+    /** @param list<Name> $columns */
     public function __construct(
         public TriggerEventKind $kind,
-        public ?array $columns,
+        public array $columns,
         int $start,
         int $end,
     ) {

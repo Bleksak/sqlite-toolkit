@@ -8,12 +8,12 @@ final readonly class ForeignKeyColumnConstraint extends
     AbstractAstNode implements ColumnConstraintInterface
 {
     /**
-     * @param list<Name>|null $refColumns
+     * @param list<Name> $refColumns
      */
     public function __construct(
         public Name $table,
         public ?Name $db,
-        public ?array $refColumns,
+        public array $refColumns,
         public ?Name $match,
         public ?ForeignKeyAction $onDelete,
         public ?ForeignKeyAction $onUpdate,

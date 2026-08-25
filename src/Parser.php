@@ -463,7 +463,7 @@ final class Parser
             return $this->parseDrop($spanStart);
         }
 
-        $ctes = null;
+        $ctes = [];
         $recursive = false;
 
         if ($token instanceof WithToken) {
@@ -492,9 +492,9 @@ final class Parser
     }
 
     /**
-     * @param list<Cte>|null $ctes
+     * @param list<Cte> $ctes
      */
-    private function parseInsert(?array $ctes, AbstractToken $startTok): Insert
+    private function parseInsert(array $ctes, AbstractToken $startTok): Insert
     {
         $keyword = $this->advance();
 
@@ -512,7 +512,7 @@ final class Parser
 
         [$table, $db, $alias] = $this->parseXFullname();
 
-        $columns = null;
+        $columns = [];
 
         if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
@@ -567,7 +567,7 @@ final class Parser
             $end = $upserts[\count($upserts) - 1]->end;
         }
 
-        if ($returning !== null) {
+        if ($returning !== []) {
             $end = $returning[\count($returning) - 1]->end;
         }
 
@@ -594,7 +594,7 @@ final class Parser
         $on = $this->expect(OnToken::class);
         $this->expect(ConflictToken::class);
 
-        $target = null;
+        $target = [];
         $targetWhere = null;
 
         if ($this->peek() instanceof LeftParenToken) {
@@ -643,9 +643,9 @@ final class Parser
     }
 
     /**
-     * @param list<Cte>|null $ctes
+     * @param list<Cte> $ctes
      */
-    private function parseUpdate(?array $ctes, AbstractToken $startTok): Update
+    private function parseUpdate(array $ctes, AbstractToken $startTok): Update
     {
         $this->advance(); // UPDATE
         $policy = $this->parseOrConflict();
@@ -665,7 +665,7 @@ final class Parser
 
         $end = $sets[\count($sets) - 1]->end;
 
-        if ($from !== null) {
+        if ($from !== []) {
             $end = $from[\count($from) - 1]->end;
         }
 
@@ -673,7 +673,7 @@ final class Parser
             $end = $where->end;
         }
 
-        if ($returning !== null) {
+        if ($returning !== []) {
             $end = $returning[\count($returning) - 1]->end;
         }
 
@@ -694,9 +694,9 @@ final class Parser
     }
 
     /**
-     * @param list<Cte>|null $ctes
+     * @param list<Cte> $ctes
      */
-    private function parseDelete(?array $ctes, AbstractToken $startTok): Delete
+    private function parseDelete(array $ctes, AbstractToken $startTok): Delete
     {
         $this->advance(); // DELETE
         $this->expect(FromToken::class);
@@ -721,7 +721,7 @@ final class Parser
             $end = $where->end;
         }
 
-        if ($returning !== null) {
+        if ($returning !== []) {
             $end = $returning[\count($returning) - 1]->end;
         }
 
@@ -820,7 +820,7 @@ final class Parser
             $name = $this->parseName();
         }
 
-        $columns = null;
+        $columns = [];
 
         if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
@@ -912,7 +912,7 @@ final class Parser
             $this->advance();
             $event = new TriggerEvent(
                 kind: TriggerEventKind::Insert,
-                columns: null,
+                columns: [],
                 start: $eventTok->start,
                 end: $eventTok->end,
             );
@@ -920,13 +920,13 @@ final class Parser
             $this->advance();
             $event = new TriggerEvent(
                 kind: TriggerEventKind::Delete,
-                columns: null,
+                columns: [],
                 start: $eventTok->start,
                 end: $eventTok->end,
             );
         } elseif ($eventTok instanceof UpdateToken) {
             $this->advance();
-            $columns = null;
+            $columns = [];
             $end = $eventTok->end;
 
             if ($this->peek() instanceof OfToken) {
@@ -1087,7 +1087,7 @@ final class Parser
 
         $end = $sets[\count($sets) - 1]->end;
 
-        if ($from !== null) {
+        if ($from !== []) {
             $end = $from[\count($from) - 1]->end;
         }
 
@@ -1096,7 +1096,7 @@ final class Parser
         }
 
         return new Update(
-            ctes: null,
+            ctes: [],
             table: $table,
             db: null,
             alias: null,
@@ -1105,7 +1105,7 @@ final class Parser
             sets: $sets,
             from: $from,
             where: $where,
-            returning: null,
+            returning: [],
             start: $startTok->start,
             end: $end,
         );
@@ -1125,7 +1125,7 @@ final class Parser
         $this->expect(IntoToken::class);
         $table = $this->parseName();
 
-        $columns = null;
+        $columns = [];
 
         if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
@@ -1168,7 +1168,7 @@ final class Parser
         }
 
         return new Insert(
-            ctes: null,
+            ctes: [],
             table: $table,
             db: null,
             alias: null,
@@ -1176,7 +1176,7 @@ final class Parser
             columns: $columns,
             source: $source,
             upserts: $upserts,
-            returning: null,
+            returning: [],
             start: $startTok->start,
             end: $end,
         );
@@ -1208,13 +1208,13 @@ final class Parser
         }
 
         return new Delete(
-            ctes: null,
+            ctes: [],
             table: $table,
             db: null,
             alias: null,
             indexHint: null,
             where: $where,
-            returning: null,
+            returning: [],
             start: $startTok->start,
             end: $end,
         );
@@ -1966,7 +1966,7 @@ final class Parser
             $table = $this->parseName();
         }
 
-        $refColumns = null;
+        $refColumns = [];
 
         if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
@@ -2520,12 +2520,12 @@ final class Parser
     }
 
     /**
-     * @return list<SelectItem>|null
+     * @return list<SelectItem>
      */
-    private function parseReturning(): ?array
+    private function parseReturning(): array
     {
         if (!$this->peek() instanceof ReturningToken) {
-            return null;
+            return [];
         }
 
         $this->advance();
@@ -3050,7 +3050,7 @@ final class Parser
             throw $this->error('unexpected end of input');
         }
 
-        $ctes = null;
+        $ctes = [];
         $recursive = false;
 
         if ($startTok instanceof WithToken) {
@@ -3062,10 +3062,10 @@ final class Parser
     }
 
     /**
-     * @param list<Cte>|null $ctes
+     * @param list<Cte> $ctes
      */
     private function parseSelectCore(
-        ?array $ctes,
+        array $ctes,
         bool $recursive,
         AbstractToken $startTok,
     ): Select {
@@ -3114,7 +3114,7 @@ final class Parser
     private function parseCte(): Cte
     {
         $name = $this->parseName();
-        $columns = null;
+        $columns = [];
 
         if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
@@ -3328,7 +3328,7 @@ final class Parser
 
         $end = $items[\count($items) - 1]->end;
 
-        if ($from !== null) {
+        if ($from !== []) {
             $end = $from[\count($from) - 1]->end;
         }
 
@@ -4340,7 +4340,7 @@ final class Parser
             }
         }
 
-        $orderBy = null;
+        $orderBy = [];
 
         if ($this->peek() instanceof OrderToken) {
             $this->advance();
@@ -4742,14 +4742,14 @@ final class Parser
     }
 
     /**
-     * @return list<FromTerm>|null
+     * @return list<FromTerm>
      *
      * @throws ParseError
      */
-    private function parseFrom(): ?array
+    private function parseFrom(): array
     {
         if (!$this->peek() instanceof FromToken) {
-            return null;
+            return [];
         }
 
         $this->advance();
@@ -4770,7 +4770,7 @@ final class Parser
         /** @var JoinType $type */
         $type = JoinType::Inner;
         $on = null;
-        $using = null;
+        $using = [];
 
         while ($token instanceof CommaToken || $this->isJoinStart($token)) {
             if ($token instanceof CommaToken) {
@@ -4943,7 +4943,7 @@ final class Parser
                     db: null,
                     funcArgs: [],
                     select: $select,
-                    parenTerms: null,
+                    parenTerms: [],
                     start: $lp->start,
                     end: $rp->end,
                 );
@@ -4999,7 +4999,7 @@ final class Parser
                 db: $db,
                 funcArgs: $args,
                 select: null,
-                parenTerms: null,
+                parenTerms: [],
                 start: ($db ?? $name)->start,
                 end: $rp->end,
             );
@@ -5010,7 +5010,7 @@ final class Parser
             db: $db,
             funcArgs: [],
             select: null,
-            parenTerms: null,
+            parenTerms: [],
             start: ($db ?? $name)->start,
             end: $name->end,
         );

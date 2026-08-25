@@ -8,17 +8,17 @@ final readonly class Delete extends AbstractAstNode implements
     StatementInterface
 {
     /**
-     * @param list<Cte>|null $ctes
-     * @param list<SelectItem>|null $returning
+     * @param list<Cte> $ctes
+     * @param list<SelectItem> $returning
      */
     public function __construct(
-        public ?array $ctes,
+        public array $ctes,
         public Name $table,
         public ?Name $db,
         public ?Name $alias,
         public ?IndexHint $indexHint,
         public ?AbstractExpr $where,
-        public ?array $returning,
+        public array $returning,
         int $start,
         int $end,
     ) {

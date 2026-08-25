@@ -9,13 +9,13 @@ final readonly class ForeignKeyTableConstraint extends
 {
     /**
      * @param list<Name> $columns
-     * @param list<Name>|null $refColumns
+     * @param list<Name> $refColumns
      */
     public function __construct(
         public array $columns,
         public Name $table,
         public ?Name $db,
-        public ?array $refColumns,
+        public array $refColumns,
         public ?Name $match,
         public ?ForeignKeyAction $onDelete,
         public ?ForeignKeyAction $onUpdate,

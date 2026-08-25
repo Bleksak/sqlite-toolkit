@@ -11,8 +11,8 @@ final readonly class Join extends AbstractAstNode
     public function __construct(
         public JoinType $type,
         public ?AbstractExpr $on,
-        /** @var list<Name>|null */
-        public ?array $using,
+        /** @var list<Name> */
+        public array $using,
         int $start,
         int $end,
     ) {

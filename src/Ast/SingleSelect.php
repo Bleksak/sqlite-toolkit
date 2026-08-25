@@ -11,7 +11,7 @@ final readonly class SingleSelect extends AbstractAstNode implements
 {
     /**
      * @param list<SelectItem> $items
-     * @param list<FromTerm>|null $from
+     * @param list<FromTerm> $from
      * @param list<AbstractExpr> $groupBy
      * @param list<WindowDefn> $window
      * @param list<SortItem> $orderBy
@@ -19,7 +19,7 @@ final readonly class SingleSelect extends AbstractAstNode implements
     public function __construct(
         public Distinct $distinct,
         public array $items,
-        public ?array $from,
+        public array $from,
         public ?AbstractExpr $where,
         public array $groupBy,
         public ?AbstractExpr $having,
