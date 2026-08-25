@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class WindowSpec extends AstNode
+final class WindowSpec extends AbstractAstNode
 {
     /**
      * @param list<Expr> $partitionBy

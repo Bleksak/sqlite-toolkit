@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
 
-final class ForeignKeyAction extends AstNode
+final class ForeignKeyAction extends AbstractAstNode
 {
     public function __construct(
         public readonly ForeignKeyActionKind $kind,

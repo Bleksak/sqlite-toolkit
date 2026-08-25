@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class FromSource extends AstNode
+final class FromSource extends AbstractAstNode
 {
     /**
      * Exactly one of: name / select / parenTerms.

@@ -20,7 +20,7 @@ final class Call extends Expr
         public readonly ?Distinct $distinct,
         public readonly ?array $orderBy,
         public readonly ?Expr $filter,
-        public readonly ?AstNode $window,
+        public readonly ?AbstractAstNode $window,
         int $start,
         int $end,
     ) {

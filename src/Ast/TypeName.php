@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class TypeName extends AstNode
+final class TypeName extends AbstractAstNode
 {
     /**
      * @param string $raw full type text, e.g. "VARCHAR(255)"

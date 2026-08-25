@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class Delete extends AstNode implements StatementInterface
+final class Delete extends AbstractAstNode implements StatementInterface
 {
     /**
      * @param list<Cte>|null $ctes

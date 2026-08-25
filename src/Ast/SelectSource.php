@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class SelectSource extends AstNode implements InsertSourceInterface
+final class SelectSource extends AbstractAstNode implements
+    InsertSourceInterface
 {
     public function __construct(
         public readonly Select $select,

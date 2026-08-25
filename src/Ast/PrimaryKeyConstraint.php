@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class PrimaryKeyConstraint extends AstNode implements
+final class PrimaryKeyConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
     public function __construct(

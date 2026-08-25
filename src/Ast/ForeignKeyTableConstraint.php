@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class ForeignKeyTableConstraint extends AstNode implements
+final class ForeignKeyTableConstraint extends AbstractAstNode implements
     TableConstraintInterface
 {
     /**

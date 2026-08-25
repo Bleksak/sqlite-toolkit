@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class InSelect extends AstNode implements InRhsInterface
+final class InSelect extends AbstractAstNode implements InRhsInterface
 {
     public function __construct(
         public readonly Select $select,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class SelectItem extends AstNode
+final class SelectItem extends AbstractAstNode
 {
     /**
      * Three shapes: expr, t.* (starTable), * (both null).

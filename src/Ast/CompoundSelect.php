@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class CompoundSelect extends AstNode implements SelectOpInterface
+final class CompoundSelect extends AbstractAstNode implements SelectOpInterface
 {
     /**
      * @param list<CompoundTerm> $terms

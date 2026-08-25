@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 
-final class SingleSelect extends AstNode implements SelectOpInterface
+final class SingleSelect extends AbstractAstNode implements SelectOpInterface
 {
     /**
      * @param list<SelectItem> $items

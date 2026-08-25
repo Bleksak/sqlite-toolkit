@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 
-final class Cte extends AstNode
+final class Cte extends AbstractAstNode
 {
     /**
      * @param list<Name>|null $columns

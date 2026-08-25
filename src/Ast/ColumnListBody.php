@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class ColumnListBody extends AstNode implements TableBodyInterface
+final class ColumnListBody extends AbstractAstNode implements TableBodyInterface
 {
     /**
      * @param list<ColumnDef> $columns

@@ -5,7 +5,7 @@ with public promoted properties. Every node — including names and
 literals — records source spans:
 
 ```php
-abstract class AstNode
+abstract class AbstractAstNode
 {
     public readonly int $start;  // byte offset of first byte
     public readonly int $end;    // offset one past last byte
@@ -29,38 +29,38 @@ final class Name extends Expr
     public readonly bool $quoted;    // true if " ", ` `, [ ] or ' ' quoted
 }
 
-final class TypeName extends AstNode   // declared column type / CAST target
+final class TypeName extends AbstractAstNode   // declared column type / CAST target
 {
     public readonly string $raw;      // full type text, e.g. "VARCHAR(255)"
     public readonly ?int $precision;  // first number in ( n [, m] ), if any
     public readonly ?int $scale;      // second number, if any
 }
 
-final class ConflictPolicy extends AstNode
+final class ConflictPolicy extends AbstractAstNode
 {   // ROLLBACK | ABORT | FAIL | IGNORE | REPLACE
     public readonly ConflictPolicyKind $kind;
 }
 
-final class SortItem extends AstNode
+final class SortItem extends AbstractAstNode
 {
     public readonly Expr $expr;
     public readonly ?SortOrder $order;
     public readonly ?SortNulls $nulls;
 }
 
-final class Limit extends AstNode
+final class Limit extends AbstractAstNode
 {
     public readonly Expr $count;
     public readonly ?Expr $offset;    // from OFFSET or the second of "LIMIT a, b"
 }
 
-final class IndexHint extends AstNode
+final class IndexHint extends AbstractAstNode
 {
     public readonly bool $notIndexed;         // NOT INDEXED
     public readonly ?Name $name;              // INDEXED BY name
 }
 
-final class SelectItem extends AstNode
+final class SelectItem extends AbstractAstNode
 {
     public readonly ?Expr $expr;               // expression form
     public readonly ?Name $starTable;          // t.* form (expr is null)
@@ -68,7 +68,7 @@ final class SelectItem extends AstNode
 }
 // three shapes: expr, t.* (starTable), * (both null)
 
-final class FromTerm extends AstNode
+final class FromTerm extends AbstractAstNode
 {
     public readonly FromSource $source;
     public readonly ?Name $alias;
@@ -76,7 +76,7 @@ final class FromTerm extends AstNode
     public readonly ?Join $join;               // null for the first term
 }
 
-final class FromSource extends AstNode
+final class FromSource extends AbstractAstNode
 {
     public readonly ?Name $name;               // table
     public readonly ?Name $db;                 // db.table
@@ -86,7 +86,7 @@ final class FromSource extends AstNode
 }
 // exactly one of: name / select / parenTerms
 
-final class Join extends AstNode
+final class Join extends AbstractAstNode
 {
     public readonly JoinType $type;
                                     // | 'left' | 'right' | 'full'
@@ -98,7 +98,7 @@ final class Join extends AstNode
 ## Statements
 
 ```php
-interface StatementInterface extends AstNode {}
+interface StatementInterface extends AbstractAstNode {}
 
 final class Explain implements StatementInterface
 {
@@ -117,7 +117,7 @@ final class Select implements StatementInterface
     public readonly SelectOpInterface $body;
 }
 
-final class Cte extends AstNode
+final class Cte extends AbstractAstNode
 {
     public readonly Name $name;
     public readonly ?list<Name> $columns;
@@ -125,7 +125,7 @@ final class Cte extends AstNode
     public readonly Select $select;
 }
 
-interface SelectOpInterface extends AstNode {}
+interface SelectOpInterface extends AbstractAstNode {}
 
 final class SingleSelect implements SelectOpInterface
 {
@@ -151,7 +151,7 @@ final class CompoundSelect implements SelectOpInterface
     public readonly list<CompoundTerm> $terms;  // the rest, in order
 }
 
-final class CompoundTerm extends AstNode
+final class CompoundTerm extends AbstractAstNode
 {
     public readonly CompoundOp $op;
     public readonly SelectOpInterface $select;
@@ -174,19 +174,19 @@ final class Insert implements StatementInterface
     public readonly ?list<SelectItem> $returning;    // RETURNING; null if absent (allowed on all sources)
 }
 
-interface InsertSourceInterface extends AstNode {}
+interface InsertSourceInterface extends AbstractAstNode {}
 final class ValuesSource implements InsertSourceInterface { public readonly list<list<Expr>> $rows; }
 final class SelectSource implements InsertSourceInterface { public readonly Select $select; }
 final class DefaultValues implements InsertSourceInterface {}
 
-final class Upsert extends AstNode
+final class Upsert extends AbstractAstNode
 {
     public readonly ?list<SortItem> $target;    // ON CONFLICT (cols)
     public readonly ?Expr $targetWhere;
     public readonly UpsertActionInterface $action;
 }
 
-interface UpsertActionInterface extends AstNode {}
+interface UpsertActionInterface extends AbstractAstNode {}
 final class DoNothing implements UpsertActionInterface {}
 final class DoUpdate implements UpsertActionInterface
 {
@@ -209,7 +209,7 @@ final class Update implements StatementInterface
     // NOTE: no ORDER BY / LIMIT — not accepted by the standard build
 }
 
-final class SetItem extends AstNode
+final class SetItem extends AbstractAstNode
 {
     public readonly list<Name> $columns;   // size 1, or tuple (a, b) = (…)
     public readonly Expr $value;
@@ -240,7 +240,7 @@ final class CreateTable implements StatementInterface
     public readonly TableBodyInterface $body;
 }
 
-interface TableBodyInterface extends AstNode {}
+interface TableBodyInterface extends AbstractAstNode {}
 
 final class ColumnListBody implements TableBodyInterface
 {
@@ -254,43 +254,43 @@ final class AsSelectBody implements TableBodyInterface
     public readonly Select $select;
 }
 
-final class ColumnDef extends AstNode
+final class ColumnDef extends AbstractAstNode
 {
     public readonly Name $name;
     public readonly TypeName $type;          // $raw = '' when undeclared
     public readonly list<ColumnConstraintInterface> $constraints;
 }
 
-interface ColumnConstraintInterface extends AstNode {}
-final class ConstraintNamed extends AstNode
+interface ColumnConstraintInterface extends AbstractAstNode {}
+final class ConstraintNamed extends AbstractAstNode
 {   // [CONSTRAINT nm] wrapper
     public readonly Name $name;
     public readonly ColumnConstraintInterface $constraint;
 }
-final class DefaultConstraint extends AstNode
+final class DefaultConstraint extends AbstractAstNode
 {
     public readonly Expr $value;             // bare id became StringLiteral
 }
-final class NullConstraint extends AstNode {}
-final class NotNullConstraint extends AstNode
+final class NullConstraint extends AbstractAstNode {}
+final class NotNullConstraint extends AbstractAstNode
 {
     public readonly ?ConflictPolicy $onConflict;
 }
-final class PrimaryKeyConstraint extends AstNode
+final class PrimaryKeyConstraint extends AbstractAstNode
 {
     public readonly bool $desc;              // DESC (no order = false)
     public readonly ?ConflictPolicy $onConflict;
     public readonly bool $autoincrement;
 }
-final class UniqueConstraint extends AstNode
+final class UniqueConstraint extends AbstractAstNode
 {
     public readonly ?ConflictPolicy $onConflict;
 }
-final class CheckConstraint extends AstNode
+final class CheckConstraint extends AbstractAstNode
 {
     public readonly Expr $expr;
 }
-final class ForeignKeyColumnConstraint extends AstNode
+final class ForeignKeyColumnConstraint extends AbstractAstNode
 {
     public readonly Name $table;
     public readonly ?Name $db;
@@ -301,39 +301,39 @@ final class ForeignKeyColumnConstraint extends AstNode
     public readonly bool $deferrable;
     public readonly bool $initiallyDeferred;
 }
-final class CollateConstraint extends AstNode
+final class CollateConstraint extends AbstractAstNode
 {
     public readonly Name $collation;
 }
-final class GeneratedColumnConstraint extends AstNode
+final class GeneratedColumnConstraint extends AbstractAstNode
 {
     public readonly Expr $expr;
     public readonly bool $stored;            // true = STORED, false = VIRTUAL
 }
 
-interface TableConstraintInterface extends AstNode {}
-final class ConstraintNamedTable extends AstNode
+interface TableConstraintInterface extends AbstractAstNode {}
+final class ConstraintNamedTable extends AbstractAstNode
 {   // name-only entry (no constraint body): $constraint is null
     public readonly Name $name;
     public readonly ?TableConstraintInterface $constraint;
 }
-final class PrimaryKeyTableConstraint extends AstNode
+final class PrimaryKeyTableConstraint extends AbstractAstNode
 {
     public readonly list<SortItem> $columns;
     public readonly bool $autoincrement;
     public readonly ?ConflictPolicy $onConflict;
 }
-final class UniqueTableConstraint extends AstNode
+final class UniqueTableConstraint extends AbstractAstNode
 {
     public readonly list<SortItem> $columns;
     public readonly ?ConflictPolicy $onConflict;
 }
-final class CheckTableConstraint extends AstNode
+final class CheckTableConstraint extends AbstractAstNode
 {
     public readonly Expr $expr;
     public readonly ?ConflictPolicy $onConflict;
 }
-final class ForeignKeyTableConstraint extends AstNode
+final class ForeignKeyTableConstraint extends AbstractAstNode
 {
     public readonly list<Name> $columns;
     public readonly Name $table;
@@ -345,7 +345,7 @@ final class ForeignKeyTableConstraint extends AstNode
     public readonly bool $deferrable;
     public readonly bool $initiallyDeferred;
 }
-final class ForeignKeyAction extends AstNode
+final class ForeignKeyAction extends AbstractAstNode
 {
     public readonly ForeignKeyActionKind $kind;  // set null | set default | cascade | restrict | no action
 }
@@ -386,7 +386,7 @@ final class CreateTrigger implements StatementInterface
     public readonly list<StatementInterface> $body;   // Update/Insert/Delete/Select
 }
 
-final class TriggerEvent extends AstNode
+final class TriggerEvent extends AbstractAstNode
 {
     public readonly TriggerEventKind $kind;  // insert | delete | update
     public readonly ?list<Name> $columns;   // UPDATE OF a, b
@@ -417,7 +417,7 @@ final class AlterTable implements StatementInterface
     public readonly AlterActionInterface $action;
 }
 
-interface AlterActionInterface extends AstNode {}
+interface AlterActionInterface extends AbstractAstNode {}
 final class RenameTableAction implements AlterAction { public readonly Name $newName; }
 final class AddColumnAction implements AlterAction { public readonly ColumnDef $column; }
 final class DropColumnAction implements AlterAction { public readonly Name $column; }
@@ -492,7 +492,7 @@ final class Analyze implements StatementInterface
 ## Expressions
 
 ```php
-abstract class Expr extends AstNode {}
+abstract class Expr extends AbstractAstNode {}
 
 // literals
 final class IntegerLiteral extends Expr { public readonly string $value; }   // decimal text, separators stripped
@@ -525,31 +525,31 @@ final class Call extends Expr
     public readonly ?Expr $filter;       // FILTER (WHERE e)
     public readonly ?WindowRef $window;  // OVER …
 }
-final class WindowRef extends AstNode
+final class WindowRef extends AbstractAstNode
 {
     public readonly ?WindowSpec $spec;   // OVER ( … )
     public readonly ?Name $name;         // OVER name — exactly one set
 }
-final class WindowDefn extends AstNode
+final class WindowDefn extends AbstractAstNode
 {
     public readonly Name $name;
     public readonly WindowSpec $spec;
 }
-final class WindowSpec extends AstNode
+final class WindowSpec extends AbstractAstNode
 {
     public readonly ?Name $base;
     public readonly list<Expr> $partitionBy;
     public readonly list<SortItem> $orderBy;
     public readonly ?Frame $frame;
 }
-final class Frame extends AstNode
+final class Frame extends AbstractAstNode
 {
     public readonly ?FrameKind $kind;       // default range
     public readonly FrameBound $start;
     public readonly ?FrameBound $end;    // null → CURRENT ROW
     public readonly ?FrameExclude $exclude;
 }
-final class FrameBound extends AstNode
+final class FrameBound extends AbstractAstNode
 {
     public readonly FrameBoundKind $kind;
     public readonly ?Expr $expr;
@@ -605,7 +605,7 @@ final class InExpr extends Expr
     public readonly InRhsInterface $rhs;
     public readonly bool $not;
 }
-interface InRhsInterface extends AstNode {}
+interface InRhsInterface extends AbstractAstNode {}
 final class InList extends InRhsInterface   { public readonly list<Expr> $items; }
 final class InSelect extends InRhsInterface { public readonly Select $select; }
 final class InTable extends InRhsInterface
@@ -630,7 +630,7 @@ final class CaseExpr extends Expr
     public readonly list<When> $whens;   // size ≥ 1
     public readonly ?Expr $elseExpr;
 }
-final class When extends AstNode
+final class When extends AbstractAstNode
 {
     public readonly Expr $cond;
     public readonly Expr $result;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class InList extends AstNode implements InRhsInterface
+final class InList extends AbstractAstNode implements InRhsInterface
 {
     /**
      * @param list<Expr> $items

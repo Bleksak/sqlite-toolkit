@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Analyze;
 use Bleksak\SqliteParser\Ast\AsSelectBody;
-use Bleksak\SqliteParser\Ast\AstNode;
 use Bleksak\SqliteParser\Ast\Attach;
 use Bleksak\SqliteParser\Ast\Begin;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
@@ -2412,7 +2412,7 @@ final class Parser
     ): Select {
         $body = $this->parseSelectOp();
 
-        /** @var AstNode&SelectOpInterface $body */
+        /** @var AbstractAstNode&SelectOpInterface $body */
 
         return new Select(
             ctes: $ctes,
@@ -3042,7 +3042,9 @@ final class Parser
                     rhs: $rhs,
                     not: $not,
                     start: $left->start,
-                    end: $rhs instanceof AstNode ? $rhs->end : $left->end,
+                    end: $rhs instanceof AbstractAstNode
+                        ? $rhs->end
+                        : $left->end,
                 );
                 continue;
             }

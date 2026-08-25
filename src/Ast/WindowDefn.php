@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class WindowDefn extends AstNode
+final class WindowDefn extends AbstractAstNode
 {
     public function __construct(
         public readonly Name $name,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class DoUpdate extends AstNode implements UpsertActionInterface
+final class DoUpdate extends AbstractAstNode implements UpsertActionInterface
 {
     /**
      * @param list<SetItem> $sets

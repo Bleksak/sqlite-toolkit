@@ -7,7 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Base node: every AST node records its source span.
  */
-class AstNode
+abstract class AbstractAstNode
 {
     public function __construct(
         public readonly int $start,

@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 
-final class CompoundTerm extends AstNode
+final class CompoundTerm extends AbstractAstNode
 {
     public function __construct(
         public readonly CompoundOp $op,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final class UniqueTableConstraint extends AstNode implements
+final class UniqueTableConstraint extends AbstractAstNode implements
     TableConstraintInterface
 {
     /**

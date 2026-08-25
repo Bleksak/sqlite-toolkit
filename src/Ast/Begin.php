@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 
-final class Begin extends AstNode implements StatementInterface
+final class Begin extends AbstractAstNode implements StatementInterface
 {
     public function __construct(
         public readonly BeginMode $mode,
