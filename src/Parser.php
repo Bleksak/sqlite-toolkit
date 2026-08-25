@@ -61,7 +61,10 @@ use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
+use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
 use Bleksak\SqliteParser\Ast\Rollback;
+use Bleksak\SqliteParser\Ast\RollbackTo;
+use Bleksak\SqliteParser\Ast\Savepoint;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SelectOpInterface;
@@ -183,6 +186,7 @@ use Bleksak\SqliteParser\Lexer\Token\QueryToken;
 use Bleksak\SqliteParser\Lexer\Token\RangeToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
+use Bleksak\SqliteParser\Lexer\Token\ReleaseToken;
 use Bleksak\SqliteParser\Lexer\Token\ReplaceToken;
 use Bleksak\SqliteParser\Lexer\Token\ReturningToken;
 use Bleksak\SqliteParser\Lexer\Token\RollbackToken;
@@ -190,6 +194,7 @@ use Bleksak\SqliteParser\Lexer\Token\RowsToken;
 use Bleksak\SqliteParser\Lexer\Token\RowToken;
 use Bleksak\SqliteParser\Lexer\Token\RpToken;
 use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
+use Bleksak\SqliteParser\Lexer\Token\SavepointToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
 use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
 use Bleksak\SqliteParser\Lexer\Token\SetToken;
@@ -198,6 +203,7 @@ use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
 use Bleksak\SqliteParser\Lexer\Token\ThenToken;
 use Bleksak\SqliteParser\Lexer\Token\TiesToken;
+use Bleksak\SqliteParser\Lexer\Token\ToToken;
 use Bleksak\SqliteParser\Lexer\Token\TransactionToken;
 use Bleksak\SqliteParser\Lexer\Token\UnboundedToken;
 use Bleksak\SqliteParser\Lexer\Token\UnionToken;
@@ -339,6 +345,14 @@ final class Parser
 
         if ($token instanceof RollbackToken) {
             return $this->parseRollback($spanStart);
+        }
+
+        if ($token instanceof SavepointToken) {
+            return $this->parseSavepoint($spanStart);
+        }
+
+        if ($token instanceof ReleaseToken) {
+            return $this->parseRelease($spanStart);
         }
 
         $ctes = null;
@@ -865,11 +879,12 @@ final class Parser
     }
 
     /**
-     * Parses `ROLLBACK [TRANSACTION [nm]]`.
+     * Parses `ROLLBACK [TRANSACTION] [nm]` or `ROLLBACK [TRANSACTION]
+     * TO [SAVEPOINT] nm`.
      *
      * @throws ParseError
      */
-    private function parseRollback(AbstractToken $startTok): Rollback
+    private function parseRollback(AbstractToken $startTok): StatementInterface
     {
         $this->advance();
 
@@ -882,6 +897,10 @@ final class Parser
             $end = $txTok->end;
         }
 
+        if ($this->peek() instanceof ToToken) {
+            return $this->parseRollbackTo($startTok);
+        }
+
         $name = null;
         $token = $this->peek();
 
@@ -891,6 +910,66 @@ final class Parser
         }
 
         return new Rollback(name: $name, start: $startTok->start, end: $end);
+    }
+
+    /**
+     * Parses `TO [SAVEPOINT] nm` after ROLLBACK [TRANSACTION].
+     *
+     * @throws ParseError
+     */
+    private function parseRollbackTo(AbstractToken $startTok): RollbackTo {
+        $this->advance();
+
+        if ($this->peek() instanceof SavepointToken) {
+            $this->advance();
+        }
+
+        $name = $this->parseName();
+
+        return new RollbackTo(
+            name: $name,
+            start: $startTok->start,
+            end: $name->end,
+        );
+    }
+
+    /**
+     * Parses `SAVEPOINT nm`.
+     *
+     * @throws ParseError
+     */
+    private function parseSavepoint(AbstractToken $startTok): Savepoint
+    {
+        $this->advance();
+        $name = $this->parseName();
+
+        return new Savepoint(
+            name: $name,
+            start: $startTok->start,
+            end: $name->end,
+        );
+    }
+
+    /**
+     * Parses `RELEASE [SAVEPOINT] nm`.
+     *
+     * @throws ParseError
+     */
+    private function parseRelease(AbstractToken $startTok): ReleaseSavepoint
+    {
+        $this->advance();
+
+        if ($this->peek() instanceof SavepointToken) {
+            $this->advance();
+        }
+
+        $name = $this->parseName();
+
+        return new ReleaseSavepoint(
+            name: $name,
+            start: $startTok->start,
+            end: $name->end,
+        );
     }
 
     /**
