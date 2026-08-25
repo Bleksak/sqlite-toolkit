@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Tests;
 
+use Bleksak\SqliteParser\Ast\Analyze;
+use Bleksak\SqliteParser\Ast\Attach;
+use Bleksak\SqliteParser\Ast\Begin;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\BinaryExpr;
 use Bleksak\SqliteParser\Ast\BlobLiteral;
@@ -11,14 +14,17 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\Commit;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DefaultValues;
 use Bleksak\SqliteParser\Ast\Delete;
+use Bleksak\SqliteParser\Ast\Detach;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
+use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
@@ -48,8 +54,15 @@ use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\IsExpr;
 use Bleksak\SqliteParser\Ast\Join;
 use Bleksak\SqliteParser\Ast\LikeExpr;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
+use Bleksak\SqliteParser\Ast\Pragma;
+use Bleksak\SqliteParser\Ast\Reindex;
+use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
+use Bleksak\SqliteParser\Ast\Rollback;
+use Bleksak\SqliteParser\Ast\RollbackTo;
+use Bleksak\SqliteParser\Ast\Savepoint;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SelectSource;
@@ -60,6 +73,7 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\Update;
+use Bleksak\SqliteParser\Ast\Vacuum;
 use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Ast\ValuesSource;
 use Bleksak\SqliteParser\Ast\Vector;
@@ -1329,6 +1343,461 @@ final class ParseQueryTest extends TestCase
                 self::assertInstanceOf(InExpr::class, $del->where);
             },
         ];
+
+        // --- utility statements: transactions ---
+        yield 'begin' => [
+            'BEGIN;',
+            static function (StatementInterface $s): void {
+                $b = self::assertBegin($s);
+                self::assertSame(BeginMode::Deferred, $b->mode);
+                self::assertNull($b->name);
+            },
+        ];
+        yield 'begin immediate' => [
+            'BEGIN IMMEDIATE;',
+            static function (StatementInterface $s): void {
+                $b = self::assertBegin($s);
+                self::assertSame(BeginMode::Immediate, $b->mode);
+                self::assertNull($b->name);
+            },
+        ];
+        yield 'begin exclusive' => [
+            'BEGIN EXCLUSIVE;',
+            static function (StatementInterface $s): void {
+                $b = self::assertBegin($s);
+                self::assertSame(BeginMode::Exclusive, $b->mode);
+                self::assertNull($b->name);
+            },
+        ];
+        yield 'begin deferred' => [
+            'BEGIN DEFERRED;',
+            static function (StatementInterface $s): void {
+                $b = self::assertBegin($s);
+                self::assertSame(BeginMode::Deferred, $b->mode);
+                self::assertNull($b->name);
+            },
+        ];
+        yield 'begin transaction' => [
+            'BEGIN TRANSACTION;',
+            static function (StatementInterface $s): void {
+                $b = self::assertBegin($s);
+                self::assertSame(BeginMode::Deferred, $b->mode);
+                self::assertNull($b->name);
+            },
+        ];
+        yield 'begin transaction named' => [
+            'BEGIN TRANSACTION mytx;',
+            static function (StatementInterface $s): void {
+                $b = self::assertBegin($s);
+                self::assertSame('mytx', $b->name?->text);
+            },
+        ];
+        yield 'begin immediate transaction named' => [
+            'BEGIN IMMEDIATE TRANSACTION tx1;',
+            static function (StatementInterface $s): void {
+                $b = self::assertBegin($s);
+                self::assertSame(BeginMode::Immediate, $b->mode);
+                self::assertSame('tx1', $b->name?->text);
+            },
+        ];
+        yield 'commit' => [
+            'COMMIT;',
+            static function (StatementInterface $s): void {
+                self::assertNull(self::assertCommit($s)->name);
+            },
+        ];
+        yield 'commit transaction' => [
+            'COMMIT TRANSACTION;',
+            static function (StatementInterface $s): void {
+                self::assertNull(self::assertCommit($s)->name);
+            },
+        ];
+        yield 'commit transaction named' => [
+            'COMMIT TRANSACTION tx1;',
+            static function (StatementInterface $s): void {
+                self::assertSame('tx1', self::assertCommit($s)->name?->text);
+            },
+        ];
+        yield 'end' => [
+            'END;',
+            static function (StatementInterface $s): void {
+                self::assertNull(self::assertCommit($s)->name);
+            },
+        ];
+        yield 'end transaction named' => [
+            'END TRANSACTION tx;',
+            static function (StatementInterface $s): void {
+                self::assertSame('tx', self::assertCommit($s)->name?->text);
+            },
+        ];
+        yield 'rollback' => [
+            'ROLLBACK;',
+            static function (StatementInterface $s): void {
+                self::assertNull(self::assertRollback($s)->name);
+            },
+        ];
+        yield 'rollback transaction named' => [
+            'ROLLBACK TRANSACTION tx;',
+            static function (StatementInterface $s): void {
+                self::assertSame('tx', self::assertRollback($s)->name?->text);
+            },
+        ];
+
+        // --- utility statements: savepoints ---
+        yield 'savepoint' => [
+            'SAVEPOINT sp;',
+            static function (StatementInterface $s): void {
+                self::assertSame('sp', self::assertSavepoint($s)->name->text);
+            },
+        ];
+        yield 'release' => [
+            'RELEASE sp;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    'sp',
+                    self::assertReleaseSavepoint($s)->name->text,
+                );
+            },
+        ];
+        yield 'release savepoint' => [
+            'RELEASE SAVEPOINT sp;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    'sp',
+                    self::assertReleaseSavepoint($s)->name->text,
+                );
+            },
+        ];
+        yield 'rollback to' => [
+            'ROLLBACK TO sp;',
+            static function (StatementInterface $s): void {
+                self::assertSame('sp', self::assertRollbackTo($s)->name->text);
+            },
+        ];
+        yield 'rollback to savepoint' => [
+            'ROLLBACK TO SAVEPOINT sp;',
+            static function (StatementInterface $s): void {
+                self::assertSame('sp', self::assertRollbackTo($s)->name->text);
+            },
+        ];
+        yield 'rollback transaction to savepoint' => [
+            'ROLLBACK TRANSACTION TO SAVEPOINT sp;',
+            static function (StatementInterface $s): void {
+                self::assertSame('sp', self::assertRollbackTo($s)->name->text);
+            },
+        ];
+
+        // --- utility statements: attach / detach ---
+        yield 'attach' => [
+            "ATTACH DATABASE 'file.db' AS data;",
+            static function (StatementInterface $s): void {
+                $a = self::assertAttach($s);
+                self::assertSame(
+                    'file.db',
+                    self::lit($a->filename, StringLiteral::class)->value,
+                );
+                $alias = $a->alias;
+                self::assertInstanceOf(Name::class, $alias);
+                self::assertSame('data', $alias->text);
+                self::assertFalse($alias->quoted);
+                self::assertNull($a->key);
+            },
+        ];
+        yield 'attach without database' => [
+            "ATTACH 'f.db' AS d;",
+            static function (StatementInterface $s): void {
+                $a = self::assertAttach($s);
+                self::assertSame(
+                    'f.db',
+                    self::lit($a->filename, StringLiteral::class)->value,
+                );
+                self::assertSame('d', self::assertName($a->alias)->text);
+            },
+        ];
+        yield 'attach quoted alias' => [
+            'ATTACH \'f.db\' AS "data";',
+            static function (StatementInterface $s): void {
+                $alias = self::assertName(self::assertAttach($s)->alias);
+                self::assertSame('data', $alias->text);
+                self::assertTrue($alias->quoted);
+            },
+        ];
+        yield 'attach with key' => [
+            "ATTACH DATABASE 'f.db' AS d KEY 'k';",
+            static function (StatementInterface $s): void {
+                $a = self::assertAttach($s);
+                self::assertSame(
+                    'k',
+                    self::lit($a->key, StringLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'attach parameter filename' => [
+            'ATTACH DATABASE :file AS d;',
+            static function (StatementInterface $s): void {
+                self::assertInstanceOf(
+                    Parameter::class,
+                    self::assertAttach($s)->filename,
+                );
+            },
+        ];
+        yield 'detach' => [
+            'DETACH data;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    'data',
+                    self::assertName(self::assertDetach($s)->name)->text,
+                );
+            },
+        ];
+        yield 'detach database string' => [
+            "DETACH DATABASE 'file.db';",
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    'file.db',
+                    self::lit(
+                        self::assertDetach($s)->name,
+                        StringLiteral::class,
+                    )->value,
+                );
+            },
+        ];
+        yield 'detach parameter' => [
+            'DETACH DATABASE :d;',
+            static function (StatementInterface $s): void {
+                self::assertInstanceOf(
+                    Parameter::class,
+                    self::assertDetach($s)->name,
+                );
+            },
+        ];
+
+        // --- utility statements: pragma ---
+        yield 'pragma getter' => [
+            'PRAGMA page_size;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertSame('page_size', $p->name->text);
+                self::assertNull($p->db);
+                self::assertNull($p->value);
+                self::assertNull($p->word);
+            },
+        ];
+        yield 'pragma set number' => [
+            'PRAGMA page_size = 4096;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertSame(
+                    '4096',
+                    self::lit($p->value, IntegerLiteral::class)->value,
+                );
+                self::assertNull($p->word);
+            },
+        ];
+        yield 'pragma paren number' => [
+            'PRAGMA page_size(4096);',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertSame(
+                    '4096',
+                    self::lit($p->value, IntegerLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'pragma set minus' => [
+            'PRAGMA page_size = -1;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                $minus = self::un($p->value);
+                self::assertSame('-', $minus->op);
+                self::assertSame(
+                    '1',
+                    self::lit($minus->operand, IntegerLiteral::class)->value,
+                );
+                self::assertNull($p->word);
+            },
+        ];
+        yield 'pragma paren minus' => [
+            'PRAGMA cache_size(-2000);',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                $minus = self::un($p->value);
+                self::assertSame('-', $minus->op);
+                self::assertSame(
+                    '2000',
+                    self::lit($minus->operand, IntegerLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'pragma set plus' => [
+            'PRAGMA page_size = +5;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                $plus = self::un($p->value);
+                self::assertSame('+', $plus->op);
+                self::assertSame(
+                    '5',
+                    self::lit($plus->operand, IntegerLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'pragma word on' => [
+            'PRAGMA foreign_keys = ON;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertNull($p->value);
+                self::assertSame('ON', $p->word);
+            },
+        ];
+        yield 'pragma word delete' => [
+            'PRAGMA auto_vacuum = DELETE;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertNull($p->value);
+                self::assertSame('DELETE', $p->word);
+            },
+        ];
+        yield 'pragma word default' => [
+            'PRAGMA auto_vacuum = DEFAULT;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertNull($p->value);
+                self::assertSame('DEFAULT', $p->word);
+            },
+        ];
+        yield 'pragma word plain' => [
+            'PRAGMA journal_mode = WAL;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertNull($p->value);
+                self::assertSame('WAL', $p->word);
+            },
+        ];
+        yield 'pragma database qualified' => [
+            'PRAGMA main.page_size = 5;',
+            static function (StatementInterface $s): void {
+                $p = self::assertPragma($s);
+                self::assertSame('page_size', $p->name->text);
+                self::assertSame('main', $p->db?->text);
+                self::assertSame(
+                    '5',
+                    self::lit($p->value, IntegerLiteral::class)->value,
+                );
+            },
+        ];
+
+        // --- utility statements: vacuum / reindex / analyze ---
+        yield 'vacuum' => [
+            'VACUUM;',
+            static function (StatementInterface $s): void {
+                $v = self::assertVacuum($s);
+                self::assertNull($v->db);
+                self::assertNull($v->into);
+            },
+        ];
+        yield 'vacuum database' => [
+            'VACUUM main;',
+            static function (StatementInterface $s): void {
+                $v = self::assertVacuum($s);
+                self::assertSame('main', $v->db?->text);
+                self::assertNull($v->into);
+            },
+        ];
+        yield 'vacuum into' => [
+            "VACUUM INTO 'out.db';",
+            static function (StatementInterface $s): void {
+                $v = self::assertVacuum($s);
+                self::assertNull($v->db);
+                self::assertSame(
+                    'out.db',
+                    self::lit($v->into, StringLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'vacuum database into' => [
+            "VACUUM main INTO 'out.db';",
+            static function (StatementInterface $s): void {
+                $v = self::assertVacuum($s);
+                self::assertSame('main', $v->db?->text);
+                self::assertSame(
+                    'out.db',
+                    self::lit($v->into, StringLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'reindex' => [
+            'REINDEX;',
+            static function (StatementInterface $s): void {
+                $r = self::assertReindex($s);
+                self::assertNull($r->name);
+                self::assertNull($r->db);
+            },
+        ];
+        yield 'reindex name' => [
+            'REINDEX idx;',
+            static function (StatementInterface $s): void {
+                $r = self::assertReindex($s);
+                self::assertSame('idx', $r->name?->text);
+                self::assertNull($r->db);
+            },
+        ];
+        yield 'reindex database qualified' => [
+            'REINDEX main.idx;',
+            static function (StatementInterface $s): void {
+                $r = self::assertReindex($s);
+                self::assertSame('idx', $r->name?->text);
+                self::assertSame('main', $r->db?->text);
+            },
+        ];
+        yield 'analyze' => [
+            'ANALYZE;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAnalyze($s);
+                self::assertNull($a->name);
+                self::assertNull($a->db);
+            },
+        ];
+        yield 'analyze name' => [
+            'ANALYZE t;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAnalyze($s);
+                self::assertSame('t', $a->name?->text);
+                self::assertNull($a->db);
+            },
+        ];
+        yield 'analyze database qualified' => [
+            'ANALYZE main.t;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAnalyze($s);
+                self::assertSame('t', $a->name?->text);
+                self::assertSame('main', $a->db?->text);
+            },
+        ];
+
+        // --- explain over utility statements ---
+        yield 'explain delete' => [
+            'EXPLAIN DELETE FROM t;',
+            static function (StatementInterface $s): void {
+                self::assertInstanceOf(Explain::class, $s);
+                self::assertFalse($s->queryPlan);
+                self::assertDelete($s->statement);
+            },
+        ];
+        yield 'explain query plan delete' => [
+            'EXPLAIN QUERY PLAN DELETE FROM t;',
+            static function (StatementInterface $s): void {
+                self::assertInstanceOf(Explain::class, $s);
+                self::assertTrue($s->queryPlan);
+                self::assertDelete($s->statement);
+            },
+        ];
+        yield 'explain vacuum' => [
+            'EXPLAIN VACUUM;',
+            static function (StatementInterface $s): void {
+                self::assertInstanceOf(Explain::class, $s);
+                self::assertVacuum($s->statement);
+            },
+        ];
     }
 
     #[DataProvider('validQueries')]
@@ -1740,6 +2209,19 @@ final class ParseQueryTest extends TestCase
         yield 'delete or conflict' => ['DELETE OR ABORT FROM t'];
         yield 'delete with from clause' => ['DELETE FROM t FROM u'];
         yield 'delete with limit' => ['DELETE FROM t LIMIT 1'];
+        yield 'begin bad mode' => ['BEGIN FOO;'];
+        yield 'savepoint without name' => ['SAVEPOINT;'];
+        yield 'release without name' => ['RELEASE;'];
+        yield 'rollback to without name' => ['ROLLBACK TO;'];
+        yield 'commit to savepoint' => ['COMMIT TO sp;'];
+        yield 'attach without as' => ["ATTACH DATABASE 'f.db' data;"];
+        yield 'attach key without expr' => ["ATTACH DATABASE 'f.db' AS d KEY;"];
+        yield 'detach without expr' => ['DETACH;'];
+        yield 'pragma without name' => ['PRAGMA;'];
+        yield 'pragma bare arg' => ['PRAGMA page_size 4096;'];
+        yield 'pragma set without value' => ['PRAGMA page_size =;'];
+        yield 'vacuum into without expr' => ['VACUUM INTO;'];
+        yield 'two statements' => ['BEGIN; COMMIT'];
     }
 
     #[DataProvider('invalidQueries')]
@@ -1775,6 +2257,97 @@ final class ParseQueryTest extends TestCase
         self::assertInstanceOf(Delete::class, $s);
 
         return $s;
+    }
+
+    private static function assertBegin(StatementInterface $s): Begin
+    {
+        self::assertInstanceOf(Begin::class, $s);
+
+        return $s;
+    }
+
+    private static function assertCommit(StatementInterface $s): Commit
+    {
+        self::assertInstanceOf(Commit::class, $s);
+
+        return $s;
+    }
+
+    private static function assertRollback(StatementInterface $s): Rollback
+    {
+        self::assertInstanceOf(Rollback::class, $s);
+
+        return $s;
+    }
+
+    private static function assertSavepoint(StatementInterface $s): Savepoint
+    {
+        self::assertInstanceOf(Savepoint::class, $s);
+
+        return $s;
+    }
+
+    private static function assertReleaseSavepoint(StatementInterface $s): ReleaseSavepoint
+    {
+        self::assertInstanceOf(ReleaseSavepoint::class, $s);
+
+        return $s;
+    }
+
+    private static function assertRollbackTo(StatementInterface $s): RollbackTo
+    {
+        self::assertInstanceOf(RollbackTo::class, $s);
+
+        return $s;
+    }
+
+    private static function assertAttach(StatementInterface $s): Attach
+    {
+        self::assertInstanceOf(Attach::class, $s);
+
+        return $s;
+    }
+
+    private static function assertDetach(StatementInterface $s): Detach
+    {
+        self::assertInstanceOf(Detach::class, $s);
+
+        return $s;
+    }
+
+    private static function assertPragma(StatementInterface $s): Pragma
+    {
+        self::assertInstanceOf(Pragma::class, $s);
+
+        return $s;
+    }
+
+    private static function assertVacuum(StatementInterface $s): Vacuum
+    {
+        self::assertInstanceOf(Vacuum::class, $s);
+
+        return $s;
+    }
+
+    private static function assertReindex(StatementInterface $s): Reindex
+    {
+        self::assertInstanceOf(Reindex::class, $s);
+
+        return $s;
+    }
+
+    private static function assertAnalyze(StatementInterface $s): Analyze
+    {
+        self::assertInstanceOf(Analyze::class, $s);
+
+        return $s;
+    }
+
+    private static function assertName(Expr $e): Name
+    {
+        self::assertInstanceOf(Name::class, $e);
+
+        return $e;
     }
 
     private static function single(StatementInterface $s): SingleSelect
