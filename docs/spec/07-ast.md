@@ -22,7 +22,8 @@ item, because the grammar has no zero-item lists. This applies to `ctes`,
 Closed classification fields (`kind`, `type`, `mode`, `order`, `op`, …) are
 string-backed enums in the `Ast\Enum` sub-namespace (`ConflictPolicyKind`, `SortOrder`,
 `Distinct`, `JoinType`, `IsMode`, `CompoundOp`, `CurrentTimeKind`,
-`CteMaterialized`, `FrameKind`, `FrameExclude`, `FrameBoundKind`, `LikeOp`);
+`CteMaterialized`, `FrameKind`, `FrameExclude`, `FrameBoundKind`, `LikeOp`,
+`BinaryOperator`, `UnaryOperator`);
 their values are the historical lower-case strings.
 
 ## Shared building blocks
@@ -578,14 +579,14 @@ final class Vector extends AbstractExpr
 // operators
 final class UnaryExpr extends AbstractExpr
 {
-    public readonly string $op;          // '+' | '-' | '~' | 'not'
+    public readonly UnaryOperator $op;   // not | + | - | ~
     public readonly AbstractExpr $operand;
 }
 final class BinaryExpr extends AbstractExpr
 {
-    public readonly string $op;          // 'and' | 'or' | '=' | '!=' | '<' | '>' |
-                                         // '<=' | '>=' | '+' | '-' | '*' | '/' | '%'
-                                         // | '||' | '&' | '|' | '<<' | '>>' | '->' | '->>'
+    public readonly BinaryOperator $op;  // and | or | = | != | < | <= | > | >= |
+                                         // + | - | * | / | % | || | & | | |
+                                         // << | >> | -> | ->>
     public readonly AbstractExpr $left;
     public readonly AbstractExpr $right;
 }

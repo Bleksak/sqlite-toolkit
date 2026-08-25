@@ -46,6 +46,7 @@ use Bleksak\SqliteParser\Ast\Drop;
 use Bleksak\SqliteParser\Ast\DropColumnAction;
 use Bleksak\SqliteParser\Ast\DropConstraintAction;
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
+use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
@@ -63,6 +64,7 @@ use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
 use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
+use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
@@ -946,7 +948,7 @@ final class ParseQueryTest extends TestCase
                 $action = $upsert->action;
                 self::assertInstanceOf(BinaryExpr::class, $action->where);
                 $where = $action->where;
-                self::assertSame('<', $where->op);
+                self::assertSame(BinaryOperator::Less, $where->op);
             },
         ];
         yield 'insert multiple upserts' => [
@@ -1037,7 +1039,7 @@ final class ParseQueryTest extends TestCase
                 self::assertInstanceOf(Parameter::class, $row[0]);
                 self::assertInstanceOf(BinaryExpr::class, $row[1]);
                 $sum = $row[1];
-                self::assertSame('+', $sum->op);
+                self::assertSame(BinaryOperator::Plus, $sum->op);
             },
         ];
         yield 'replace with columns' => [
@@ -1059,7 +1061,7 @@ final class ParseQueryTest extends TestCase
                 $upsert = $ins->upserts[0];
                 self::assertInstanceOf(BinaryExpr::class, $upsert->targetWhere);
                 $where = $upsert->targetWhere;
-                self::assertSame('>', $where->op);
+                self::assertSame(BinaryOperator::Greater, $where->op);
                 self::assertInstanceOf(DoUpdate::class, $upsert->action);
             },
         ];
@@ -1138,14 +1140,20 @@ final class ParseQueryTest extends TestCase
                 $upd = self::assertUpdate($s);
                 self::assertCount(3, $upd->sets);
                 self::assertSame('c', $upd->sets[2]->columns[0]->text);
-                self::assertSame('+', self::bin($upd->sets[2]->value)->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($upd->sets[2]->value)->op,
+                );
             },
         ];
         yield 'update where' => [
             'UPDATE t SET a = 1 WHERE a < 5',
             static function (StatementInterface $s): void {
                 $upd = self::assertUpdate($s);
-                self::assertSame('<', self::bin($upd->where)->op);
+                self::assertSame(
+                    BinaryOperator::Less,
+                    self::bin($upd->where)->op,
+                );
             },
         ];
         yield 'update returning' => [
@@ -1204,7 +1212,10 @@ final class ParseQueryTest extends TestCase
                 self::assertNotNull($from);
                 self::assertCount(2, $from);
                 self::assertSame('v', $from[1]->source->name?->text);
-                self::assertSame('=', self::bin($upd->where)->op);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($upd->where)->op,
+                );
             },
         ];
         yield 'update from subquery' => [
@@ -1322,7 +1333,10 @@ final class ParseQueryTest extends TestCase
             'DELETE FROM t WHERE a < 5',
             static function (StatementInterface $s): void {
                 $del = self::assertDelete($s);
-                self::assertSame('<', self::bin($del->where)->op);
+                self::assertSame(
+                    BinaryOperator::Less,
+                    self::bin($del->where)->op,
+                );
             },
         ];
         yield 'delete returning' => [
@@ -1676,7 +1690,7 @@ final class ParseQueryTest extends TestCase
             static function (StatementInterface $s): void {
                 $p = self::assertPragma($s);
                 $minus = self::un($p->value);
-                self::assertSame('-', $minus->op);
+                self::assertSame(UnaryOperator::Minus, $minus->op);
                 self::assertSame(
                     '1',
                     self::lit($minus->operand, IntegerLiteral::class)->value,
@@ -1689,7 +1703,7 @@ final class ParseQueryTest extends TestCase
             static function (StatementInterface $s): void {
                 $p = self::assertPragma($s);
                 $minus = self::un($p->value);
-                self::assertSame('-', $minus->op);
+                self::assertSame(UnaryOperator::Minus, $minus->op);
                 self::assertSame(
                     '2000',
                     self::lit($minus->operand, IntegerLiteral::class)->value,
@@ -1701,7 +1715,7 @@ final class ParseQueryTest extends TestCase
             static function (StatementInterface $s): void {
                 $p = self::assertPragma($s);
                 $plus = self::un($p->value);
-                self::assertSame('+', $plus->op);
+                self::assertSame(UnaryOperator::Plus, $plus->op);
                 self::assertSame(
                     '5',
                     self::lit($plus->operand, IntegerLiteral::class)->value,
@@ -2001,7 +2015,7 @@ final class ParseQueryTest extends TestCase
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
-                self::assertSame('-', self::un($c->value)->op);
+                self::assertSame(UnaryOperator::Minus, self::un($c->value)->op);
             },
         ];
         yield 'column constraint default string' => [
@@ -2046,7 +2060,10 @@ final class ParseQueryTest extends TestCase
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
-                self::assertSame('+', self::bin($c->value)->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($c->value)->op,
+                );
             },
         ];
         yield 'column constraint null' => [
@@ -2116,7 +2133,10 @@ final class ParseQueryTest extends TestCase
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(CheckConstraint::class, $c);
-                self::assertSame('>', self::bin($c->expr)->op);
+                self::assertSame(
+                    BinaryOperator::Greater,
+                    self::bin($c->expr)->op,
+                );
             },
         ];
         yield 'column constraint references' => [
@@ -2178,7 +2198,7 @@ final class ParseQueryTest extends TestCase
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(GeneratedColumnConstraint::class, $c);
                 self::assertTrue($c->stored);
-                self::assertSame('+', self::bin($c->expr)->op);
+                self::assertSame(BinaryOperator::Plus, self::bin($c->expr)->op);
             },
         ];
         yield 'column constraint generated virtual' => [
@@ -2242,7 +2262,10 @@ final class ParseQueryTest extends TestCase
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->constraints[0];
                 self::assertInstanceOf(CheckTableConstraint::class, $c);
-                self::assertSame('>', self::bin($c->expr)->op);
+                self::assertSame(
+                    BinaryOperator::Greater,
+                    self::bin($c->expr)->op,
+                );
                 self::assertNull($c->onConflict);
             },
         ];
@@ -2341,7 +2364,10 @@ final class ParseQueryTest extends TestCase
             'CREATE INDEX i ON t (a) WHERE a > 1;',
             static function (StatementInterface $s): void {
                 $i = self::assertCreateIndex($s);
-                self::assertSame('>', self::bin($i->where)->op);
+                self::assertSame(
+                    BinaryOperator::Greater,
+                    self::bin($i->where)->op,
+                );
             },
         ];
 
@@ -2626,7 +2652,10 @@ final class ParseQueryTest extends TestCase
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(AddCheckAction::class, $a->action);
                 self::assertSame('c', $a->action->name?->text);
-                self::assertSame('>', self::bin($a->action->expr)->op);
+                self::assertSame(
+                    BinaryOperator::Greater,
+                    self::bin($a->action->expr)->op,
+                );
                 self::assertNull($a->action->onConflict);
             },
         ];
@@ -2656,91 +2685,127 @@ final class ParseQueryTest extends TestCase
             'a + b * c',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('+', $outer->op);
-                self::assertSame('*', self::bin($outer->right)->op);
+                self::assertSame(BinaryOperator::Plus, $outer->op);
+                self::assertSame(
+                    BinaryOperator::Multiply,
+                    self::bin($outer->right)->op,
+                );
             },
         ];
         yield 'precedence: a - b - c left assoc' => [
             'a - b - c',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('-', $outer->op);
-                self::assertSame('-', self::bin($outer->left)->op);
+                self::assertSame(BinaryOperator::Minus, $outer->op);
+                self::assertSame(
+                    BinaryOperator::Minus,
+                    self::bin($outer->left)->op,
+                );
             },
         ];
         yield 'precedence: not looser than and' => [
             'NOT a AND b',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('and', $outer->op);
-                self::assertSame('not', self::un($outer->left)->op);
+                self::assertSame(BinaryOperator::And, $outer->op);
+                self::assertSame(
+                    UnaryOperator::Not,
+                    self::un($outer->left)->op,
+                );
             },
         ];
         yield 'precedence: not 1 = 2' => [
             'NOT 1 = 2',
             static function (AbstractExpr $e): void {
                 $not = self::un($e);
-                self::assertSame('not', $not->op);
-                self::assertSame('=', self::bin($not->operand)->op);
+                self::assertSame(UnaryOperator::Not, $not->op);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($not->operand)->op,
+                );
             },
         ];
         yield 'precedence: or below and' => [
             'a AND b OR c',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('or', $outer->op);
-                self::assertSame('and', self::bin($outer->left)->op);
+                self::assertSame(BinaryOperator::Or, $outer->op);
+                self::assertSame(
+                    BinaryOperator::And,
+                    self::bin($outer->left)->op,
+                );
             },
         ];
         yield 'precedence: equality looser than comparison' => [
             'a < b AND c = d',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('and', $outer->op);
-                self::assertSame('<', self::bin($outer->left)->op);
-                self::assertSame('=', self::bin($outer->right)->op);
+                self::assertSame(BinaryOperator::And, $outer->op);
+                self::assertSame(
+                    BinaryOperator::Less,
+                    self::bin($outer->left)->op,
+                );
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($outer->right)->op,
+                );
             },
         ];
         yield 'precedence: unary minus tighter than concat' => [
             '-1 || 2',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('||', $outer->op);
-                self::assertSame('-', self::un($outer->left)->op);
+                self::assertSame(BinaryOperator::Concat, $outer->op);
+                self::assertSame(
+                    UnaryOperator::Minus,
+                    self::un($outer->left)->op,
+                );
             },
         ];
         yield 'precedence: unary minus tighter than times' => [
             '-a * b',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('*', $outer->op);
-                self::assertSame('-', self::un($outer->left)->op);
+                self::assertSame(BinaryOperator::Multiply, $outer->op);
+                self::assertSame(
+                    UnaryOperator::Minus,
+                    self::un($outer->left)->op,
+                );
             },
         ];
         yield 'precedence: bitwise below plus' => [
             'a & b | c << d',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('|', $outer->op);
-                self::assertSame('&', self::bin($outer->left)->op);
-                self::assertSame('<<', self::bin($outer->right)->op);
+                self::assertSame(BinaryOperator::BitOr, $outer->op);
+                self::assertSame(
+                    BinaryOperator::BitAnd,
+                    self::bin($outer->left)->op,
+                );
+                self::assertSame(
+                    BinaryOperator::ShiftLeft,
+                    self::bin($outer->right)->op,
+                );
             },
         ];
         yield 'precedence: concat tighter than arrows' => [
             'a -> b || c ->> d',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('->>', $outer->op);
+                self::assertSame(BinaryOperator::ArrowArrow, $outer->op);
                 $inner = self::bin($outer->left);
-                self::assertSame('||', $inner->op);
-                self::assertSame('->', self::bin($inner->left)->op);
+                self::assertSame(BinaryOperator::Concat, $inner->op);
+                self::assertSame(
+                    BinaryOperator::Arrow,
+                    self::bin($inner->left)->op,
+                );
             },
         ];
         yield 'precedence: collate tighter than equality' => [
             "'a' = 'b' COLLATE NOCASE",
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('=', $outer->op);
+                self::assertSame(BinaryOperator::Equal, $outer->op);
                 self::assertSame(
                     'NOCASE',
                     self::collate($outer->right)->collation->text,
@@ -2750,13 +2815,13 @@ final class ParseQueryTest extends TestCase
         yield 'equality spellings' => [
             'a == b',
             static function (AbstractExpr $e): void {
-                self::assertSame('=', self::bin($e)->op);
+                self::assertSame(BinaryOperator::Equal, self::bin($e)->op);
             },
         ];
         yield 'not-equality spellings' => [
             'a <> b',
             static function (AbstractExpr $e): void {
-                self::assertSame('!=', self::bin($e)->op);
+                self::assertSame(BinaryOperator::NotEqual, self::bin($e)->op);
             },
         ];
         yield 'like with escape' => [
@@ -2880,7 +2945,7 @@ final class ParseQueryTest extends TestCase
             'a NOT BETWEEN 1 AND 2 OR b',
             static function (AbstractExpr $e): void {
                 $outer = self::bin($e);
-                self::assertSame('or', $outer->op);
+                self::assertSame(BinaryOperator::Or, $outer->op);
                 self::assertInstanceOf(BetweenExpr::class, $outer->left);
             },
         ];
@@ -2940,19 +3005,19 @@ final class ParseQueryTest extends TestCase
         yield 'unary plus and bitnot' => [
             '+a',
             static function (AbstractExpr $e): void {
-                self::assertSame('+', self::un($e)->op);
+                self::assertSame(UnaryOperator::Plus, self::un($e)->op);
             },
         ];
         yield 'bitnot' => [
             '~a',
             static function (AbstractExpr $e): void {
-                self::assertSame('~', self::un($e)->op);
+                self::assertSame(UnaryOperator::BitNot, self::un($e)->op);
             },
         ];
         yield 'arrow operators' => [
             'a -> b',
             static function (AbstractExpr $e): void {
-                self::assertSame('->', self::bin($e)->op);
+                self::assertSame(BinaryOperator::Arrow, self::bin($e)->op);
             },
         ];
         yield 'parenthesized expression is grouping not vector' => [

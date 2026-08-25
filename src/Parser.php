@@ -51,6 +51,7 @@ use Bleksak\SqliteParser\Ast\Drop;
 use Bleksak\SqliteParser\Ast\DropColumnAction;
 use Bleksak\SqliteParser\Ast\DropConstraintAction;
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
+use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
@@ -68,6 +69,7 @@ use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
 use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
+use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
@@ -3720,7 +3722,7 @@ final class Parser
 
         while ($this->peek() instanceof OrToken) {
             $this->advance();
-            $left = $this->binary($left, 'or', $this->parseAnd());
+            $left = $this->binary($left, BinaryOperator::Or, $this->parseAnd());
         }
 
         return $left;
@@ -3732,7 +3734,11 @@ final class Parser
 
         while ($this->peek() instanceof AndToken) {
             $this->advance();
-            $left = $this->binary($left, 'and', $this->parseNot());
+            $left = $this->binary(
+                $left,
+                BinaryOperator::And,
+                $this->parseNot(),
+            );
         }
 
         return $left;
@@ -3745,7 +3751,7 @@ final class Parser
             $operand = $this->parseNot();
 
             return new UnaryExpr(
-                op: 'not',
+                op: UnaryOperator::Not,
                 operand: $operand,
                 start: $not->start,
                 end: $operand->end,
@@ -3783,37 +3789,61 @@ final class Parser
 
             if ($token instanceof EqualToken) {
                 $this->advance();
-                $left = $this->binary($left, '=', $this->parseCollate());
+                $left = $this->binary(
+                    $left,
+                    BinaryOperator::Equal,
+                    $this->parseCollate(),
+                );
                 continue;
             }
 
             if ($token instanceof NotEqualToken) {
                 $this->advance();
-                $left = $this->binary($left, '!=', $this->parseCollate());
+                $left = $this->binary(
+                    $left,
+                    BinaryOperator::NotEqual,
+                    $this->parseCollate(),
+                );
                 continue;
             }
 
             if ($token instanceof LessThanToken) {
                 $this->advance();
-                $left = $this->binary($left, '<', $this->parseCollate());
+                $left = $this->binary(
+                    $left,
+                    BinaryOperator::Less,
+                    $this->parseCollate(),
+                );
                 continue;
             }
 
             if ($token instanceof LessEqualToken) {
                 $this->advance();
-                $left = $this->binary($left, '<=', $this->parseCollate());
+                $left = $this->binary(
+                    $left,
+                    BinaryOperator::LessEqual,
+                    $this->parseCollate(),
+                );
                 continue;
             }
 
             if ($token instanceof GreaterThanToken) {
                 $this->advance();
-                $left = $this->binary($left, '>', $this->parseCollate());
+                $left = $this->binary(
+                    $left,
+                    BinaryOperator::Greater,
+                    $this->parseCollate(),
+                );
                 continue;
             }
 
             if ($token instanceof GreaterEqualToken) {
                 $this->advance();
-                $left = $this->binary($left, '>=', $this->parseCollate());
+                $left = $this->binary(
+                    $left,
+                    BinaryOperator::GreaterEqual,
+                    $this->parseCollate(),
+                );
                 continue;
             }
 
@@ -4028,7 +4058,11 @@ final class Parser
             }
 
             $this->advance();
-            $left = $this->binary($left, '->>', $this->parseConcat());
+            $left = $this->binary(
+                $left,
+                BinaryOperator::ArrowArrow,
+                $this->parseConcat(),
+            );
         }
 
         return $left;
@@ -4040,7 +4074,11 @@ final class Parser
 
         while ($this->peek() instanceof ConcatToken) {
             $this->advance();
-            $left = $this->binary($left, '||', $this->parseArrow());
+            $left = $this->binary(
+                $left,
+                BinaryOperator::Concat,
+                $this->parseArrow(),
+            );
         }
 
         return $left;
@@ -4061,7 +4099,11 @@ final class Parser
             }
 
             $this->advance();
-            $left = $this->binary($left, '->', $this->parseBitOr());
+            $left = $this->binary(
+                $left,
+                BinaryOperator::Arrow,
+                $this->parseBitOr(),
+            );
         }
 
         return $left;
@@ -4073,7 +4115,11 @@ final class Parser
 
         while ($this->peek() instanceof BitOrToken) {
             $this->advance();
-            $left = $this->binary($left, '|', $this->parseBitAnd());
+            $left = $this->binary(
+                $left,
+                BinaryOperator::BitOr,
+                $this->parseBitAnd(),
+            );
         }
 
         return $left;
@@ -4085,7 +4131,11 @@ final class Parser
 
         while ($this->peek() instanceof BitAndToken) {
             $this->advance();
-            $left = $this->binary($left, '&', $this->parseShift());
+            $left = $this->binary(
+                $left,
+                BinaryOperator::BitAnd,
+                $this->parseShift(),
+            );
         }
 
         return $left;
@@ -4097,9 +4147,9 @@ final class Parser
 
         while (true) {
             if ($this->peek() instanceof LeftShiftToken) {
-                $op = '<<';
+                $op = BinaryOperator::ShiftLeft;
             } elseif ($this->peek() instanceof RightShiftToken) {
-                $op = '>>';
+                $op = BinaryOperator::ShiftRight;
             } else {
                 break;
             }
@@ -4117,9 +4167,9 @@ final class Parser
 
         while (true) {
             if ($this->peek() instanceof PlusToken) {
-                $op = '+';
+                $op = BinaryOperator::Plus;
             } elseif ($this->peek() instanceof MinusToken) {
-                $op = '-';
+                $op = BinaryOperator::Minus;
             } else {
                 break;
             }
@@ -4137,11 +4187,11 @@ final class Parser
 
         while (true) {
             if ($this->peek() instanceof StarToken) {
-                $op = '*';
+                $op = BinaryOperator::Multiply;
             } elseif ($this->peek() instanceof SlashToken) {
-                $op = '/';
+                $op = BinaryOperator::Divide;
             } elseif ($this->peek() instanceof PercentToken) {
-                $op = '%';
+                $op = BinaryOperator::Modulo;
             } else {
                 break;
             }
@@ -4165,7 +4215,7 @@ final class Parser
             $operand = $this->parseUnary();
 
             return new UnaryExpr(
-                op: '+',
+                op: UnaryOperator::Plus,
                 operand: $operand,
                 start: $token->start,
                 end: $operand->end,
@@ -4177,7 +4227,7 @@ final class Parser
             $operand = $this->parseUnary();
 
             return new UnaryExpr(
-                op: '-',
+                op: UnaryOperator::Minus,
                 operand: $operand,
                 start: $token->start,
                 end: $operand->end,
@@ -4189,7 +4239,7 @@ final class Parser
             $operand = $this->parseUnary();
 
             return new UnaryExpr(
-                op: '~',
+                op: UnaryOperator::BitNot,
                 operand: $operand,
                 start: $token->start,
                 end: $operand->end,
@@ -4475,7 +4525,7 @@ final class Parser
 
     private function binary(
         AbstractExpr $left,
-        string $op,
+        BinaryOperator $op,
         AbstractExpr $right,
     ): BinaryExpr {
         return new BinaryExpr(

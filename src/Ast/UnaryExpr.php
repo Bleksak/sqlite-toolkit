@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
+
 final readonly class UnaryExpr extends AbstractExpr
 {
     public function __construct(
-        /** @var '+'|'-'|'~'|'not' */
-        public string $op,
+        public UnaryOperator $op,
         public AbstractExpr $operand,
         int $start,
         int $end,
