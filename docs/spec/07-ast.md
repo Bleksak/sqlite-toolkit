@@ -14,6 +14,12 @@ abstract readonly class AbstractAstNode
 
 Statements form the top of the tree; expressions are `AbstractExpr` subclasses.
 Lists are plain `list` (array) properties, in source order.
+A **nullable** list property means the whole construct may be absent from the
+source (`null`); when present it always has at least one item, because the
+grammar has no zero-item lists (`ctes`, `from`, `returning`, column lists,
+`using`, …). Lists that *can* be empty are **non-nullable** (`upserts`,
+`CreateVirtualTable::$args` — `USING f()` —, table `constraints`/`options`).
+Never use `[]` as a sentinel for "absent".
 Closed classification fields (`kind`, `type`, `mode`, `order`, `op`, …) are
 string-backed enums in the `Ast\Enum` sub-namespace (`ConflictPolicyKind`, `SortOrder`,
 `Distinct`, `JoinType`, `IsMode`, `CompoundOp`, `CurrentTimeKind`,
