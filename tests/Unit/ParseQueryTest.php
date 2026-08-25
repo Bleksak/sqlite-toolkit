@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Tests;
 
+use Bleksak\SqliteParser\Ast\AddCheckAction;
+use Bleksak\SqliteParser\Ast\AddColumnAction;
+use Bleksak\SqliteParser\Ast\AlterColumnNullAction;
+use Bleksak\SqliteParser\Ast\AlterTable;
 use Bleksak\SqliteParser\Ast\Analyze;
+use Bleksak\SqliteParser\Ast\AsSelectBody;
 use Bleksak\SqliteParser\Ast\Attach;
 use Bleksak\SqliteParser\Ast\Begin;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
@@ -13,17 +18,32 @@ use Bleksak\SqliteParser\Ast\BlobLiteral;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
+use Bleksak\SqliteParser\Ast\CheckConstraint;
+use Bleksak\SqliteParser\Ast\CheckTableConstraint;
+use Bleksak\SqliteParser\Ast\CollateConstraint;
 use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\ColumnListBody;
 use Bleksak\SqliteParser\Ast\Commit;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
+use Bleksak\SqliteParser\Ast\ConstraintNamed;
+use Bleksak\SqliteParser\Ast\ConstraintNamedTable;
+use Bleksak\SqliteParser\Ast\CreateIndex;
+use Bleksak\SqliteParser\Ast\CreateTable;
+use Bleksak\SqliteParser\Ast\CreateTrigger;
+use Bleksak\SqliteParser\Ast\CreateView;
+use Bleksak\SqliteParser\Ast\CreateVirtualTable;
 use Bleksak\SqliteParser\Ast\CurrentTime;
+use Bleksak\SqliteParser\Ast\DefaultConstraint;
 use Bleksak\SqliteParser\Ast\DefaultValues;
 use Bleksak\SqliteParser\Ast\Delete;
 use Bleksak\SqliteParser\Ast\Detach;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
+use Bleksak\SqliteParser\Ast\Drop;
+use Bleksak\SqliteParser\Ast\DropColumnAction;
+use Bleksak\SqliteParser\Ast\DropConstraintAction;
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
@@ -42,8 +62,11 @@ use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\Expr;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
+use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
+use Bleksak\SqliteParser\Ast\ForeignKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Frame;
 use Bleksak\SqliteParser\Ast\FromTerm;
+use Bleksak\SqliteParser\Ast\GeneratedColumnConstraint;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
@@ -55,11 +78,17 @@ use Bleksak\SqliteParser\Ast\IsExpr;
 use Bleksak\SqliteParser\Ast\Join;
 use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteParser\Ast\NotNullConstraint;
+use Bleksak\SqliteParser\Ast\NullConstraint;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Ast\Pragma;
+use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
+use Bleksak\SqliteParser\Ast\PrimaryKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Reindex;
 use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
+use Bleksak\SqliteParser\Ast\RenameColumnAction;
+use Bleksak\SqliteParser\Ast\RenameTableAction;
 use Bleksak\SqliteParser\Ast\Rollback;
 use Bleksak\SqliteParser\Ast\RollbackTo;
 use Bleksak\SqliteParser\Ast\Savepoint;
@@ -72,6 +101,8 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteParser\Ast\UniqueConstraint;
+use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
 use Bleksak\SqliteParser\Ast\Update;
 use Bleksak\SqliteParser\Ast\Vacuum;
 use Bleksak\SqliteParser\Ast\Values;
@@ -1798,6 +1829,767 @@ final class ParseQueryTest extends TestCase
                 self::assertVacuum($s->statement);
             },
         ];
+
+        // --- DDL: create table ---
+        yield 'create table' => [
+            'CREATE TABLE t (a INT, b TEXT);',
+            static function (StatementInterface $s): void {
+                $t = self::assertCreateTable($s);
+                self::assertNull($t->db);
+                self::assertSame('t', $t->name->text);
+                self::assertFalse($t->temp);
+                self::assertFalse($t->ifNotExists);
+                $body = self::tableBody($t);
+                self::assertCount(2, $body->columns);
+                self::assertCount(0, $body->constraints);
+                self::assertSame([], $body->options);
+                self::assertSame('a', $body->columns[0]->name->text);
+                self::assertSame('INT', $body->columns[0]->type->raw);
+                self::assertNull($body->columns[0]->type->precision);
+                self::assertNull($body->columns[0]->type->scale);
+                self::assertCount(0, $body->columns[0]->constraints);
+                self::assertSame('TEXT', $body->columns[1]->type->raw);
+            },
+        ];
+        yield 'create table multi word type' => [
+            'CREATE TABLE t (a DOUBLE PRECISION);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                self::assertSame(
+                    'DOUBLE PRECISION',
+                    $body->columns[0]->type->raw,
+                );
+                self::assertNull($body->columns[0]->type->precision);
+            },
+        ];
+        yield 'create table type with precision and scale' => [
+            'CREATE TABLE t (a DECIMAL(10, 2));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $type = $body->columns[0]->type;
+                self::assertSame('DECIMAL(10, 2)', $type->raw);
+                self::assertSame(10, $type->precision);
+                self::assertSame(2, $type->scale);
+            },
+        ];
+        yield 'create table column without type' => [
+            'CREATE TABLE t (a);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                self::assertSame('', $body->columns[0]->type->raw);
+                self::assertNull($body->columns[0]->type->precision);
+                self::assertNull($body->columns[0]->type->scale);
+            },
+        ];
+        yield 'create table temp' => [
+            'CREATE TEMP TABLE t (a INT);',
+            static function (StatementInterface $s): void {
+                $t = self::assertCreateTable($s);
+                self::assertTrue($t->temp);
+                self::assertFalse($t->ifNotExists);
+            },
+        ];
+        yield 'create table temporary' => [
+            'CREATE TEMPORARY TABLE t (a INT);',
+            static function (StatementInterface $s): void {
+                self::assertTrue(self::assertCreateTable($s)->temp);
+            },
+        ];
+        yield 'create table if not exists' => [
+            'CREATE TABLE IF NOT EXISTS t (a INT);',
+            static function (StatementInterface $s): void {
+                self::assertTrue(self::assertCreateTable($s)->ifNotExists);
+            },
+        ];
+        yield 'create table database qualified' => [
+            'CREATE TABLE main.t (a INT);',
+            static function (StatementInterface $s): void {
+                $t = self::assertCreateTable($s);
+                self::assertSame('main', $t->db?->text);
+                self::assertSame('t', $t->name->text);
+            },
+        ];
+        yield 'create table as select' => [
+            'CREATE TABLE t AS SELECT a FROM s;',
+            static function (StatementInterface $s): void {
+                $t = self::assertCreateTable($s);
+                $body = $t->body;
+                self::assertInstanceOf(AsSelectBody::class, $body);
+                self::assertInstanceOf(Select::class, $body->select);
+            },
+        ];
+        yield 'create table strict' => [
+            'CREATE TABLE t (a INT) STRICT;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    ['strict'],
+                    self::tableBody(self::assertCreateTable($s))->options,
+                );
+            },
+        ];
+        yield 'create table without rowid' => [
+            'CREATE TABLE t (a INT) WITHOUT ROWID;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    ['without rowid'],
+                    self::tableBody(self::assertCreateTable($s))->options,
+                );
+            },
+        ];
+        yield 'create table strict and without rowid' => [
+            'CREATE TABLE t (a INT) STRICT, WITHOUT ROWID;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    ['strict', 'without rowid'],
+                    self::tableBody(self::assertCreateTable($s))->options,
+                );
+            },
+        ];
+
+        // --- DDL: column constraints ---
+        yield 'column constraint default integer' => [
+            'CREATE TABLE t (a INT DEFAULT 5);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(DefaultConstraint::class, $c);
+                self::assertSame(
+                    '5',
+                    self::lit($c->value, IntegerLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'column constraint default signed' => [
+            'CREATE TABLE t (a INT DEFAULT -1);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(DefaultConstraint::class, $c);
+                self::assertSame('-', self::un($c->value)->op);
+            },
+        ];
+        yield 'column constraint default string' => [
+            "CREATE TABLE t (a TEXT DEFAULT 'x');",
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(DefaultConstraint::class, $c);
+                self::assertSame(
+                    'x',
+                    self::lit($c->value, StringLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'column constraint default bare word' => [
+            'CREATE TABLE t (a INT DEFAULT abc);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(DefaultConstraint::class, $c);
+                self::assertSame(
+                    'abc',
+                    self::lit($c->value, StringLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'column constraint default true' => [
+            'CREATE TABLE t (a INT DEFAULT true);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(DefaultConstraint::class, $c);
+                self::assertSame(
+                    '1',
+                    self::lit($c->value, IntegerLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'column constraint default parens' => [
+            'CREATE TABLE t (a INT DEFAULT (a + 1));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(DefaultConstraint::class, $c);
+                self::assertSame('+', self::bin($c->value)->op);
+            },
+        ];
+        yield 'column constraint null' => [
+            'CREATE TABLE t (a INT NULL);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                self::assertInstanceOf(
+                    NullConstraint::class,
+                    $body->columns[0]->constraints[0],
+                );
+            },
+        ];
+        yield 'column constraint not null' => [
+            'CREATE TABLE t (a INT NOT NULL);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(NotNullConstraint::class, $c);
+                self::assertNull($c->onConflict);
+            },
+        ];
+        yield 'column constraint not null on conflict' => [
+            'CREATE TABLE t (a INT NOT NULL ON CONFLICT ROLLBACK);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(NotNullConstraint::class, $c);
+                self::assertSame(
+                    ConflictPolicyKind::Rollback,
+                    $c->onConflict?->kind,
+                );
+            },
+        ];
+        yield 'column constraint primary key autoincrement' => [
+            'CREATE TABLE t (a INTEGER PRIMARY KEY AUTOINCREMENT);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(PrimaryKeyConstraint::class, $c);
+                self::assertFalse($c->desc);
+                self::assertNull($c->onConflict);
+                self::assertTrue($c->autoincrement);
+            },
+        ];
+        yield 'column constraint primary key desc' => [
+            'CREATE TABLE t (a INTEGER PRIMARY KEY DESC);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(PrimaryKeyConstraint::class, $c);
+                self::assertTrue($c->desc);
+                self::assertFalse($c->autoincrement);
+            },
+        ];
+        yield 'column constraint unique' => [
+            'CREATE TABLE t (a INT UNIQUE);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(UniqueConstraint::class, $c);
+                self::assertNull($c->onConflict);
+            },
+        ];
+        yield 'column constraint check' => [
+            'CREATE TABLE t (a INT CHECK (a > 0));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(CheckConstraint::class, $c);
+                self::assertSame('>', self::bin($c->expr)->op);
+            },
+        ];
+        yield 'column constraint references' => [
+            'CREATE TABLE t (a INT REFERENCES s(id) MATCH FULL ON DELETE CASCADE ON UPDATE SET NULL);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(ForeignKeyColumnConstraint::class, $c);
+                self::assertSame('s', $c->table->text);
+                self::assertNull($c->db);
+                self::assertSame('id', $c->refColumns[0]->text);
+                self::assertSame('FULL', $c->match?->text);
+                self::assertSame('cascade', $c->onDelete?->kind);
+                self::assertSame('set null', $c->onUpdate?->kind);
+                self::assertFalse($c->deferrable);
+                self::assertFalse($c->initiallyDeferred);
+            },
+        ];
+        yield 'column constraint references on insert ignored' => [
+            'CREATE TABLE t (a INT REFERENCES s ON INSERT CASCADE);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(ForeignKeyColumnConstraint::class, $c);
+                self::assertNull($c->refColumns);
+                self::assertNull($c->onDelete);
+                self::assertNull($c->onUpdate);
+            },
+        ];
+        yield 'column constraint references deferrable' => [
+            'CREATE TABLE t (a INT REFERENCES s(id) DEFERRABLE INITIALLY DEFERRED);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(ForeignKeyColumnConstraint::class, $c);
+                self::assertTrue($c->deferrable);
+                self::assertTrue($c->initiallyDeferred);
+            },
+        ];
+        yield 'column constraint collate' => [
+            'CREATE TABLE t (a TEXT COLLATE NOCASE);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(CollateConstraint::class, $c);
+                self::assertSame('NOCASE', $c->collation->text);
+            },
+        ];
+        yield 'column constraint generated stored' => [
+            'CREATE TABLE t (a INT AS (b + 1) STORED);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(GeneratedColumnConstraint::class, $c);
+                self::assertTrue($c->stored);
+                self::assertSame('+', self::bin($c->expr)->op);
+            },
+        ];
+        yield 'column constraint generated virtual' => [
+            'CREATE TABLE t (a INT AS (b + 1));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(GeneratedColumnConstraint::class, $c);
+                self::assertFalse($c->stored);
+            },
+        ];
+        yield 'column constraint named' => [
+            'CREATE TABLE t (a INT CONSTRAINT uq UNIQUE);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->columns[0]->constraints[0];
+                self::assertInstanceOf(ConstraintNamed::class, $c);
+                self::assertSame('uq', $c->name->text);
+                self::assertInstanceOf(UniqueConstraint::class, $c->constraint);
+            },
+        ];
+
+        // --- DDL: table constraints ---
+        yield 'table constraint primary key' => [
+            'CREATE TABLE t (a INT, b INT, PRIMARY KEY (a, b DESC));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                self::assertCount(2, $body->columns);
+                self::assertCount(1, $body->constraints);
+                $c = $body->constraints[0];
+                self::assertInstanceOf(PrimaryKeyTableConstraint::class, $c);
+                self::assertCount(2, $c->columns);
+                self::assertNull($c->columns[0]->order);
+                self::assertSame(SortOrder::Desc, $c->columns[1]->order);
+                self::assertFalse($c->autoincrement);
+                self::assertNull($c->onConflict);
+            },
+        ];
+        yield 'table constraint primary key autoincrement' => [
+            'CREATE TABLE t (a INT, PRIMARY KEY (a AUTOINCREMENT));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->constraints[0];
+                self::assertInstanceOf(PrimaryKeyTableConstraint::class, $c);
+                self::assertTrue($c->autoincrement);
+            },
+        ];
+        yield 'table constraint unique' => [
+            'CREATE TABLE t (a INT, b INT, UNIQUE (a, b));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->constraints[0];
+                self::assertInstanceOf(UniqueTableConstraint::class, $c);
+                self::assertCount(2, $c->columns);
+                self::assertNull($c->onConflict);
+            },
+        ];
+        yield 'table constraint check' => [
+            'CREATE TABLE t (a INT, CHECK (a > 0));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->constraints[0];
+                self::assertInstanceOf(CheckTableConstraint::class, $c);
+                self::assertSame('>', self::bin($c->expr)->op);
+                self::assertNull($c->onConflict);
+            },
+        ];
+        yield 'table constraint foreign key' => [
+            'CREATE TABLE t (x INT, y INT, FOREIGN KEY (x, y) REFERENCES s(i, j) ON DELETE CASCADE);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->constraints[0];
+                self::assertInstanceOf(ForeignKeyTableConstraint::class, $c);
+                self::assertSame('x', $c->columns[0]->text);
+                self::assertSame('y', $c->columns[1]->text);
+                self::assertSame('s', $c->table->text);
+                self::assertSame('i', $c->refColumns[0]->text);
+                self::assertSame('j', $c->refColumns[1]->text);
+                self::assertSame('cascade', $c->onDelete?->kind);
+                self::assertNull($c->onUpdate);
+            },
+        ];
+        yield 'table constraint named' => [
+            'CREATE TABLE t (a INT, CONSTRAINT pk PRIMARY KEY (a));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                $c = $body->constraints[0];
+                self::assertInstanceOf(ConstraintNamedTable::class, $c);
+                self::assertSame('pk', $c->name->text);
+                self::assertInstanceOf(
+                    PrimaryKeyTableConstraint::class,
+                    $c->constraint,
+                );
+            },
+        ];
+        yield 'table constraint optional comma' => [
+            'CREATE TABLE t (a INT, b INT, PRIMARY KEY (a) UNIQUE (b));',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                self::assertCount(2, $body->constraints);
+            },
+        ];
+        yield 'table constraint name only' => [
+            'CREATE TABLE t (a INT, CONSTRAINT only_name);',
+            static function (StatementInterface $s): void {
+                self::assertInstanceOf(CreateTable::class, $s);
+            },
+        ];
+
+        // --- DDL: create index ---
+        yield 'create index' => [
+            'CREATE INDEX i ON t (a);',
+            static function (StatementInterface $s): void {
+                $i = self::assertCreateIndex($s);
+                self::assertNull($i->db);
+                self::assertSame('i', $i->name->text);
+                self::assertFalse($i->unique);
+                self::assertFalse($i->ifNotExists);
+                self::assertSame('t', $i->table->text);
+                self::assertCount(1, $i->columns);
+                self::assertNull($i->where);
+            },
+        ];
+        yield 'create index unique' => [
+            'CREATE UNIQUE INDEX i ON t (a, b DESC);',
+            static function (StatementInterface $s): void {
+                $i = self::assertCreateIndex($s);
+                self::assertTrue($i->unique);
+                self::assertCount(2, $i->columns);
+                self::assertSame(SortOrder::Desc, $i->columns[1]->order);
+            },
+        ];
+        yield 'create index if not exists' => [
+            'CREATE INDEX IF NOT EXISTS i ON t (a);',
+            static function (StatementInterface $s): void {
+                self::assertTrue(self::assertCreateIndex($s)->ifNotExists);
+            },
+        ];
+        yield 'create index database qualified' => [
+            'CREATE INDEX main.i ON t (a);',
+            static function (StatementInterface $s): void {
+                $i = self::assertCreateIndex($s);
+                self::assertSame('main', $i->db?->text);
+                self::assertSame('i', $i->name->text);
+            },
+        ];
+        yield 'create index column collate' => [
+            'CREATE INDEX i ON t (a COLLATE NOCASE);',
+            static function (StatementInterface $s): void {
+                $i = self::assertCreateIndex($s);
+                $expr = $i->columns[0]->expr;
+                self::assertInstanceOf(CollateExpr::class, $expr);
+                self::assertSame('NOCASE', $expr->collation?->text);
+            },
+        ];
+        yield 'create index partial' => [
+            'CREATE INDEX i ON t (a) WHERE a > 1;',
+            static function (StatementInterface $s): void {
+                $i = self::assertCreateIndex($s);
+                self::assertSame('>', self::bin($i->where)->op);
+            },
+        ];
+
+        // --- DDL: create view ---
+        yield 'create view' => [
+            'CREATE VIEW v AS SELECT a FROM t;',
+            static function (StatementInterface $s): void {
+                $v = self::assertCreateView($s);
+                self::assertNull($v->db);
+                self::assertSame('v', $v->name->text);
+                self::assertFalse($v->temp);
+                self::assertFalse($v->ifNotExists);
+                self::assertNull($v->columns);
+                self::assertInstanceOf(Select::class, $v->select);
+            },
+        ];
+        yield 'create view temp' => [
+            'CREATE TEMP VIEW v AS SELECT 1;',
+            static function (StatementInterface $s): void {
+                self::assertTrue(self::assertCreateView($s)->temp);
+            },
+        ];
+        yield 'create view if not exists with columns' => [
+            'CREATE VIEW IF NOT EXISTS v (a, b) AS SELECT a, b FROM t;',
+            static function (StatementInterface $s): void {
+                $v = self::assertCreateView($s);
+                self::assertTrue($v->ifNotExists);
+                self::assertSame('a', $v->columns[0]->text);
+                self::assertSame('b', $v->columns[1]->text);
+            },
+        ];
+
+        // --- DDL: create trigger ---
+        yield 'create trigger' => [
+            'CREATE TRIGGER trg AFTER INSERT ON t BEGIN UPDATE t SET a = 1; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertNull($g->db);
+                self::assertSame('trg', $g->name->text);
+                self::assertFalse($g->temp);
+                self::assertFalse($g->ifNotExists);
+                self::assertSame('after', $g->timing);
+                self::assertSame('insert', $g->event->kind);
+                self::assertNull($g->event->columns);
+                self::assertSame('t', $g->onTable->text);
+                self::assertNull($g->onTableDb);
+                self::assertTrue($g->forEachRow);
+                self::assertNull($g->when);
+                self::assertCount(1, $g->body);
+                self::assertUpdate($g->body[0]);
+            },
+        ];
+        yield 'create trigger before delete when' => [
+            'CREATE TRIGGER trg BEFORE DELETE ON t FOR EACH ROW WHEN old.a = 1 BEGIN DELETE FROM t WHERE id = old.id; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertSame('before', $g->timing);
+                self::assertSame('delete', $g->event->kind);
+                self::assertTrue($g->forEachRow);
+                self::assertInstanceOf(DotPath::class, $g->when);
+                self::assertCount(1, $g->body);
+                self::assertDelete($g->body[0]);
+            },
+        ];
+        yield 'create trigger instead of update of' => [
+            'CREATE TRIGGER trg INSTEAD OF UPDATE OF a, b ON v BEGIN SELECT 1; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertSame('instead of', $g->timing);
+                self::assertSame('update', $g->event->kind);
+                self::assertSame('a', $g->event->columns[0]->text);
+                self::assertSame('b', $g->event->columns[1]->text);
+                self::assertSame('v', $g->onTable->text);
+                self::assertCount(1, $g->body);
+                self::assertSelect($g->body[0]);
+            },
+        ];
+        yield 'create trigger no timing' => [
+            'CREATE TRIGGER trg INSERT ON t BEGIN SELECT 1; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertNull($g->timing);
+                self::assertTrue($g->forEachRow);
+            },
+        ];
+        yield 'create trigger temp if not exists' => [
+            'CREATE TEMP TRIGGER IF NOT EXISTS g BEFORE INSERT ON t BEGIN SELECT 1; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertTrue($g->temp);
+                self::assertTrue($g->ifNotExists);
+            },
+        ];
+        yield 'create trigger multiple statements' => [
+            'CREATE TRIGGER g AFTER INSERT ON t BEGIN UPDATE t SET a = 1; DELETE FROM t WHERE a = 2; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertCount(2, $g->body);
+                self::assertUpdate($g->body[0]);
+                self::assertDelete($g->body[1]);
+            },
+        ];
+
+        // --- DDL: create virtual table ---
+        yield 'create virtual table' => [
+            'CREATE VIRTUAL TABLE v USING fts5(content);',
+            static function (StatementInterface $s): void {
+                $v = self::assertCreateVirtualTable($s);
+                self::assertNull($v->db);
+                self::assertSame('v', $v->name->text);
+                self::assertFalse($v->temp);
+                self::assertFalse($v->ifNotExists);
+                self::assertSame('fts5', $v->module->text);
+                self::assertCount(1, $v->args);
+            },
+        ];
+        yield 'create virtual table args' => [
+            'CREATE VIRTUAL TABLE v USING rtree(id, x, y);',
+            static function (StatementInterface $s): void {
+                $v = self::assertCreateVirtualTable($s);
+                self::assertSame('rtree', $v->module->text);
+                self::assertCount(5, $v->args);
+            },
+        ];
+        yield 'create virtual table temp if not exists' => [
+            'CREATE TEMP VIRTUAL TABLE IF NOT EXISTS v USING fts5(a);',
+            static function (StatementInterface $s): void {
+                $v = self::assertCreateVirtualTable($s);
+                self::assertTrue($v->temp);
+                self::assertTrue($v->ifNotExists);
+            },
+        ];
+
+        // --- DDL: drop ---
+        yield 'drop table' => [
+            'DROP TABLE t;',
+            static function (StatementInterface $s): void {
+                $d = self::assertDrop($s);
+                self::assertSame('table', $d->kind);
+                self::assertSame('t', $d->name->text);
+                self::assertNull($d->db);
+                self::assertFalse($d->ifExists);
+            },
+        ];
+        yield 'drop table if exists' => [
+            'DROP TABLE IF EXISTS t;',
+            static function (StatementInterface $s): void {
+                self::assertTrue(self::assertDrop($s)->ifExists);
+            },
+        ];
+        yield 'drop index' => [
+            'DROP INDEX i;',
+            static function (StatementInterface $s): void {
+                self::assertSame('index', self::assertDrop($s)->kind);
+            },
+        ];
+        yield 'drop view' => [
+            'DROP VIEW v;',
+            static function (StatementInterface $s): void {
+                self::assertSame('view', self::assertDrop($s)->kind);
+            },
+        ];
+        yield 'drop trigger' => [
+            'DROP TRIGGER g;',
+            static function (StatementInterface $s): void {
+                self::assertSame('trigger', self::assertDrop($s)->kind);
+            },
+        ];
+        yield 'drop table database qualified' => [
+            'DROP TABLE main.t;',
+            static function (StatementInterface $s): void {
+                $d = self::assertDrop($s);
+                self::assertSame('main', $d->db?->text);
+                self::assertSame('t', $d->name->text);
+            },
+        ];
+
+        // --- DDL: alter table ---
+        yield 'alter table rename' => [
+            'ALTER TABLE t RENAME TO t2;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertSame('t', $a->table->text);
+                self::assertNull($a->db);
+                self::assertInstanceOf(RenameTableAction::class, $a->action);
+                self::assertSame('t2', $a->action->newName->text);
+            },
+        ];
+        yield 'alter table add column' => [
+            'ALTER TABLE t ADD COLUMN a INT NOT NULL DEFAULT 1;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(AddColumnAction::class, $a->action);
+                $col = $a->action->column;
+                self::assertSame('a', $col->name->text);
+                self::assertSame('INT', $col->type->raw);
+                self::assertInstanceOf(
+                    NotNullConstraint::class,
+                    $col->constraints[0],
+                );
+                self::assertInstanceOf(
+                    DefaultConstraint::class,
+                    $col->constraints[1],
+                );
+            },
+        ];
+        yield 'alter table add column without keyword' => [
+            'ALTER TABLE t ADD a TEXT;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(AddColumnAction::class, $a->action);
+                self::assertSame('TEXT', $a->action->column->type->raw);
+            },
+        ];
+        yield 'alter table drop column' => [
+            'ALTER TABLE t DROP COLUMN a;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(DropColumnAction::class, $a->action);
+                self::assertSame('a', $a->action->column->text);
+            },
+        ];
+        yield 'alter table drop column without keyword' => [
+            'ALTER TABLE t DROP a;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(DropColumnAction::class, $a->action);
+                self::assertSame('a', $a->action->column->text);
+            },
+        ];
+        yield 'alter table rename column' => [
+            'ALTER TABLE t RENAME COLUMN a TO b;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(RenameColumnAction::class, $a->action);
+                self::assertSame('a', $a->action->oldName->text);
+                self::assertSame('b', $a->action->newName->text);
+            },
+        ];
+        yield 'alter table drop constraint' => [
+            'ALTER TABLE t DROP CONSTRAINT c;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(DropConstraintAction::class, $a->action);
+                self::assertSame('c', $a->action->name->text);
+            },
+        ];
+        yield 'alter table alter column drop not null' => [
+            'ALTER TABLE t ALTER COLUMN a DROP NOT NULL;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(
+                    AlterColumnNullAction::class,
+                    $a->action,
+                );
+                self::assertSame('a', $a->action->column->text);
+                self::assertFalse($a->action->notNull);
+                self::assertNull($a->action->onConflict);
+            },
+        ];
+        yield 'alter table alter column set not null' => [
+            'ALTER TABLE t ALTER COLUMN a SET NOT NULL ON CONFLICT ROLLBACK;',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(
+                    AlterColumnNullAction::class,
+                    $a->action,
+                );
+                self::assertTrue($a->action->notNull);
+                self::assertSame(
+                    ConflictPolicyKind::Rollback,
+                    $a->action->onConflict?->kind,
+                );
+            },
+        ];
+        yield 'alter table add constraint check' => [
+            'ALTER TABLE t ADD CONSTRAINT c CHECK (a > 0);',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(AddCheckAction::class, $a->action);
+                self::assertSame('c', $a->action->name?->text);
+                self::assertSame('>', self::bin($a->action->expr)->op);
+                self::assertNull($a->action->onConflict);
+            },
+        ];
+        yield 'alter table add check' => [
+            'ALTER TABLE t ADD CHECK (a > 0);',
+            static function (StatementInterface $s): void {
+                $a = self::assertAlterTable($s);
+                self::assertInstanceOf(AddCheckAction::class, $a->action);
+                self::assertNull($a->action->name);
+            },
+        ];
     }
 
     #[DataProvider('validQueries')]
@@ -2221,6 +3013,43 @@ final class ParseQueryTest extends TestCase
         yield 'pragma bare arg' => ['PRAGMA page_size 4096;'];
         yield 'pragma set without value' => ['PRAGMA page_size =;'];
         yield 'vacuum into without expr' => ['VACUUM INTO;'];
+        yield 'create table autoincrement not after pk' => [
+            'CREATE TABLE t (a INT AUTOINCREMENT);',
+        ];
+        yield 'create table options without comma' => [
+            'CREATE TABLE t (a INT) STRICT WITHOUT ROWID;',
+        ];
+        yield 'create table autoincrement outside parens' => [
+            'CREATE TABLE t (a INT, PRIMARY KEY (a) AUTOINCREMENT);',
+        ];
+        yield 'create table generated bad keyword' => [
+            'CREATE TABLE t (a INT AS (b) MATERIALIZED);',
+        ];
+        yield 'create table default two terms' => [
+            'CREATE TABLE t (a INT DEFAULT 1+2);',
+        ];
+        yield 'create view column collate' => [
+            'CREATE VIEW v (a COLLATE NOCASE) AS SELECT 1;',
+        ];
+        yield 'create view without select' => ['CREATE VIEW v AS;'];
+        yield 'create index without on' => ['CREATE INDEX i (a);'];
+        yield 'create virtual table without using' => [
+            'CREATE VIRTUAL TABLE v;',
+        ];
+        yield 'drop without type' => ['DROP t;'];
+        yield 'trigger body missing final semicolon' => [
+            'CREATE TRIGGER g AFTER INSERT ON t BEGIN UPDATE t SET a = 1 END;',
+        ];
+        yield 'trigger body insert default values' => [
+            'CREATE TRIGGER g AFTER INSERT ON t BEGIN INSERT INTO u DEFAULT VALUES; END;',
+        ];
+        yield 'trigger body indexed by' => [
+            'CREATE TRIGGER g AFTER UPDATE ON t BEGIN UPDATE t INDEXED BY i SET a = 1; END;',
+        ];
+        yield 'alter table set null' => [
+            'ALTER TABLE t ALTER COLUMN a SET NULL;',
+        ];
+        yield 'alter table without action' => ['ALTER TABLE t;'];
         yield 'two statements' => ['BEGIN; COMMIT'];
     }
 
@@ -2341,6 +3170,62 @@ final class ParseQueryTest extends TestCase
         self::assertInstanceOf(Analyze::class, $s);
 
         return $s;
+    }
+
+    private static function assertCreateTable(StatementInterface $s): CreateTable
+    {
+        self::assertInstanceOf(CreateTable::class, $s);
+
+        return $s;
+    }
+
+    private static function assertCreateIndex(StatementInterface $s): CreateIndex
+    {
+        self::assertInstanceOf(CreateIndex::class, $s);
+
+        return $s;
+    }
+
+    private static function assertCreateView(StatementInterface $s): CreateView
+    {
+        self::assertInstanceOf(CreateView::class, $s);
+
+        return $s;
+    }
+
+    private static function assertCreateTrigger(StatementInterface $s): CreateTrigger
+    {
+        self::assertInstanceOf(CreateTrigger::class, $s);
+
+        return $s;
+    }
+
+    private static function assertCreateVirtualTable(StatementInterface $s): CreateVirtualTable
+    {
+        self::assertInstanceOf(CreateVirtualTable::class, $s);
+
+        return $s;
+    }
+
+    private static function assertDrop(StatementInterface $s): Drop
+    {
+        self::assertInstanceOf(Drop::class, $s);
+
+        return $s;
+    }
+
+    private static function assertAlterTable(StatementInterface $s): AlterTable
+    {
+        self::assertInstanceOf(AlterTable::class, $s);
+
+        return $s;
+    }
+
+    private static function tableBody(CreateTable $t): ColumnListBody
+    {
+        self::assertInstanceOf(ColumnListBody::class, $t->body);
+
+        return $t->body;
     }
 
     private static function assertName(Expr $e): Name
