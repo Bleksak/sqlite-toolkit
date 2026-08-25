@@ -89,9 +89,9 @@ WITHOUT
 The other **70 words are true keywords** (never demoted by the lexer to
 a plain ID token): the 60 below, the seven join words, and the three
 context-sensitive words `WINDOW` / `OVER` / `FILTER` (see their table
-below). Of the 70, **59 are never legal names** (the 60 listed here minus
-`INDEXED`, which the `idj` token class accepts as a name — see
-Identifiers below):
+below). Of the 70, **58 are never legal names** (the 60 listed here
+minus `INDEXED`, which the `idj` token class accepts as a name, and
+`WITHIN`, which the engine accepts as a name — see Identifiers below):
 
 ```text
 ADD  ALL  ALTER  AND  AS  AUTOINCREMENT  BETWEEN  CASE  CHECK  COLLATE
@@ -112,33 +112,37 @@ WHERE  WITHIN
   see the table above); inside those contexts they are keywords with no
   fallback.
 
-**Fallback is state-dependent, not word-dependent.** A keyword becomes an
-identifier only in parser states where the keyword token cannot be shifted
-as itself:
+**Fallback is word-dependent: a fixed set of keywords may be names.**
+Verified against the 3.54 engine with `SELECT w(1) FROM t`,
+`SELECT 1 AS w`, and `CREATE TABLE t9 (w INT)` for every keyword:
 
-* In a *name position* (table / column / alias / pragma names) no keyword
-  token is expected, so any fallback keyword works as a name:
-  `SELECT 1 AS row`, `CREATE TABLE t (cast INT)`, `SELECT * FROM match`,
-  `SELECT 1 AS current_date` all parse.
-* In an *expression-start position*, keywords that begin an expression
-  form are parsed as that form, not as a name: `SELECT cast (x AS INT)
-  FROM t` is a CAST expression — so bare `SELECT cast FROM t` is a syntax
-  error (`cast` starts the CAST form, then `FROM` is unexpected); same
-  for `raise`; and `SELECT current_date FROM t` is the current-date
-  *value*, not a column (verified: it executes against a table with no
-  such column). By contrast `SELECT like FROM t`, `SELECT match FROM t`,
-  `SELECT current FROM t` parse as **column references**, because those
-  words cannot start an expression.
-* A true keyword that is not an operator there is a syntax error:
-  `SELECT set FROM t`, `SELECT escape FROM t` fail.
+* In a *name position* (alias / table / column name / pragma name)
+every keyword is a legal name **except the 58 never-name keywords
+above**: `SELECT 1 AS cast`, `SELECT 1 AS current_date`,
+`CREATE TABLE t9 (replace INT)`, `PRAGMA replace = 1` all parse.
+The keyword forms of `WINDOW` / `OVER` / `FILTER` are never names
+(their demoted identifier forms are).
+* In a *bare-column / call-name position* the same set minus the
+expression starters `CAST`, `CURRENT_*`, `RAISE`: `SELECT cast FROM t`
+is a syntax error (CAST starts the CAST form), `SELECT current_date
+FROM t` is the current-date *value*, and `replace('a', 'b', 'c')` is a
+function call. `SELECT like FROM t`, `SELECT match FROM t`,
+`SELECT current FROM t` parse as **column references**, because those
+words cannot start an expression.
+* A never-name keyword that is not an operator there is a syntax
+error: `SELECT set FROM t`, `SELECT escape FROM t`,
+`SELECT 1 AS distinct` fail.
+* `TRUE` / `FALSE` are not keywords: in expression position they are
+boolean literals (1 / 0) that beat any column of the same name; they
+remain legal names in alias / column-name positions.
 
 Implementation consequence (see [08-parser-design.md](08-parser-design.md)):
-when a name is expected, accept any word except the 59 never-name true
-keywords (the join words, `INDEXED`, the demoted context-sensitive words,
-and string literals are all accepted). When an expression is expected, try
-the keyword forms first (`CAST (`, `RAISE (`, `CURRENT_*`, `EXISTS (`,
-`CASE`, `NOT`, and the operators); any other fallback keyword is a plain
-name reference.
+`Parser::isName()` accepts any identifier (quoted or not), a string
+literal, or any keyword token not in the 58 never-name ones; the
+`WINDOW` / `OVER` / `FILTER` keyword forms are excluded. For
+expression positions `Parser::isExprName()` additionally excludes
+`RAISE` (`CAST` / `CURRENT_*` are unreachable — parsed first as their
+expression forms).
 
 ### Context-sensitive keywords
 

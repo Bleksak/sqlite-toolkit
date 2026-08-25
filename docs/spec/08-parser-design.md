@@ -31,15 +31,15 @@ identifier exactly where the keyword token cannot be shifted as itself. A
 recursive-descent parser implements the same effect with **selective
 acceptance**:
 
-* `acceptName()` accepts an `ID` token, **any of the 78 fallback
-  keywords**, the seven JOIN_KW words, `INDEXED`, or a `STRING` token, and
-  builds a `Name` node. It rejects the 59 never-name true keywords.
-* `acceptExpr()` (expression start) first tries the keyword forms that
-  begin expressions — `CAST (`, `RAISE (`, `CURRENT_DATE`/`TIME`/
-  `TIMESTAMP`, `EXISTS (`, `CASE`, `NOT` — and treats any other fallback
-  keyword as a plain name reference (e.g. `SELECT like FROM t` → column
-  `like`). This is what makes `SELECT cast FROM t` a syntax error while
-  `SELECT like FROM t` is a column reference.
+* `isName()` accepts an `ID` token (quoted or not), a `STRING` token, or
+  any keyword token **not** in the 58 never-name keywords; the `WINDOW` /
+  `OVER` / `FILTER` keyword forms are excluded. It builds a `Name` node.
+* `isExprName()` (expression start: bare column reference or call name)
+  is `isName()` minus `RAISE`; the expression-starting keywords `CAST` /
+  `CURRENT_*` are unreachable there (parsed first as their forms). This is
+  what makes `SELECT cast FROM t` a syntax error while
+  `SELECT like FROM t` is a column reference and
+  `replace('a', 'b', 'c')` a call.
 * Where a *specific* keyword is expected (e.g. `FROM`), the parser checks
   that token type directly and does not fall back.
 * Positions sensitive to this are handled by the rules in the grammar

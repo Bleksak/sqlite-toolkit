@@ -137,6 +137,7 @@ use Bleksak\SqliteParser\Ast\WindowRef;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
+use Bleksak\SqliteParser\Lexer\Token\AbstractKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\ActionToken;
 use Bleksak\SqliteParser\Lexer\Token\AddToken;
@@ -261,6 +262,7 @@ use Bleksak\SqliteParser\Lexer\Token\PragmaToken;
 use Bleksak\SqliteParser\Lexer\Token\PrecedingToken;
 use Bleksak\SqliteParser\Lexer\Token\PrimaryToken;
 use Bleksak\SqliteParser\Lexer\Token\QueryToken;
+use Bleksak\SqliteParser\Lexer\Token\RaiseToken;
 use Bleksak\SqliteParser\Lexer\Token\RangeToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
 use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
@@ -3899,10 +3901,10 @@ final class Parser
                     $escape = $this->parseCollate();
                 }
 
-                $op = match ($token->text) {
-                    'LIKE' => LikeOp::Like,
-                    'GLOB' => LikeOp::Glob,
-                    'REGEXP' => LikeOp::Regexp,
+                $op = match (\strtolower($token->text)) {
+                    'like' => LikeOp::Like,
+                    'glob' => LikeOp::Glob,
+                    'regexp' => LikeOp::Regexp,
                     default => throw $this->error(
                         'unknown like operator',
                         $token,
@@ -4337,7 +4339,7 @@ final class Parser
         if ($token instanceof CurrentTimeKeywordToken) {
             $this->advance();
 
-            $kind = match ($token->text) {
+            $kind = match (\strtolower($token->text)) {
                 'current_date' => CurrentTimeKind::Date,
                 'current_time' => CurrentTimeKind::Time,
                 'current_timestamp' => CurrentTimeKind::Timestamp,
@@ -4382,7 +4384,21 @@ final class Parser
             return $parameter;
         }
 
-        if ($this->isName($token)) {
+        if ($this->isExprName($token)) {
+            if ($token instanceof IdentifierToken) {
+                $lower = \strtolower($token->text);
+
+                if ($lower === 'true' || $lower === 'false') {
+                    $this->advance();
+
+                    return new IntegerLiteral(
+                        value: $lower === 'true' ? '1' : '0',
+                        start: $token->start,
+                        end: $token->end,
+                    );
+                }
+            }
+
             $name = $this->parseName();
 
             if ($this->peek() instanceof LeftParenToken) {
@@ -5510,22 +5526,107 @@ final class Parser
         return $this->tokens[$this->pos + $offset] ?? null;
     }
 
+    /**
+     * Keyword tokens that are never legal names (engine-verified for 3.54).
+     *
+     * @var list<class-string<AbstractKeywordToken>>
+     */
+    private const array NEVER_NAME = [
+        AddToken::class,
+        AllToken::class,
+        AlterToken::class,
+        AndToken::class,
+        AsToken::class,
+        AutoincrementToken::class,
+        BetweenToken::class,
+        CaseToken::class,
+        CheckToken::class,
+        CollateToken::class,
+        CommitToken::class,
+        ConstraintToken::class,
+        CreateToken::class,
+        DefaultToken::class,
+        DeferrableToken::class,
+        DeleteToken::class,
+        DistinctToken::class,
+        DropToken::class,
+        ElseToken::class,
+        EscapeToken::class,
+        ExceptToken::class,
+        ExistsToken::class,
+        ForeignToken::class,
+        FromToken::class,
+        GroupToken::class,
+        HavingToken::class,
+        InToken::class,
+        IndexToken::class,
+        InsertToken::class,
+        IntersectToken::class,
+        IntoToken::class,
+        IsToken::class,
+        IsnullToken::class,
+        JoinToken::class,
+        LimitToken::class,
+        NotToken::class,
+        NothingToken::class,
+        NotnullToken::class,
+        NullToken::class,
+        OnToken::class,
+        OrToken::class,
+        OrderToken::class,
+        PrimaryToken::class,
+        ReferencesToken::class,
+        ReturningToken::class,
+        SelectToken::class,
+        SetToken::class,
+        TableToken::class,
+        ThenToken::class,
+        ToToken::class,
+        TransactionToken::class,
+        UnionToken::class,
+        UniqueToken::class,
+        UpdateToken::class,
+        UsingToken::class,
+        ValuesToken::class,
+        WhenToken::class,
+        WhereToken::class,
+    ];
+
+    /**
+     * Whether the token is a legal name in alias / table / column-name /
+     * pragma-name position: an identifier (quoted or not), a string
+     * literal, or any keyword not in NEVER_NAME.
+     */
     private function isName(#[\SensitiveParameter] ?AbstractToken $token): bool
     {
-        return (
+        if (
             $token instanceof IdentifierToken
             || $token instanceof DoubleQuotedToken
             || $token instanceof BackquotedToken
             || $token instanceof BracketToken
             || $token instanceof StringToken
-            || $token instanceof CaseToken
-            || $token instanceof CurrentToken
-            || $token instanceof OverToken
-            || $token instanceof RowToken
-            || $token instanceof MatchToken
-            || $token instanceof LikeKeywordToken
-            || $token instanceof JoinKeywordToken
-        );
+        ) {
+            return true;
+        }
+
+        return $token instanceof AbstractKeywordToken
+        && !$token instanceof WindowToken
+        && !$token instanceof OverToken
+        && !$token instanceof FilterToken
+        && !\in_array($token::class, self::NEVER_NAME, true);
+    }
+
+    /**
+     * Whether the token can start a bare name in an expression position
+     * (column reference or call name). CAST / CURRENT_* are unreachable
+     * here (parsed as their expression forms first); RAISE is excluded
+     * because it is a legal alias / column name but never a call name.
+     */
+    private function isExprName(
+        #[\SensitiveParameter]
+        ?AbstractToken $token,
+    ): bool {
+        return $this->isName($token) && !$token instanceof RaiseToken;
     }
 
     /**

@@ -203,6 +203,15 @@ final class ParseQueryTest extends TestCase
                 self::assertTrue($items[2]->alias?->quoted);
             },
         ];
+        yield 'keyword aliases' => [
+            'SELECT 1 AS cast, 2 AS raise, 3 AS current_date FROM t',
+            static function (StatementInterface $s): void {
+                $items = self::single($s)->items;
+                self::assertSame('cast', $items[0]->alias?->text);
+                self::assertSame('raise', $items[1]->alias?->text);
+                self::assertSame('current_date', $items[2]->alias?->text);
+            },
+        ];
         yield 'distinct and all' => [
             'SELECT DISTINCT a, b FROM t',
             static function (StatementInterface $s): void {
@@ -513,6 +522,25 @@ final class ParseQueryTest extends TestCase
                 self::assertSame(
                     'k',
                     self::lit($exprs[3]->args[0], StringLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'keyword function names' => [
+            'SELECT begin(1), end(1), row(1) FROM t',
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(3, $exprs);
+                self::assertSame(
+                    'begin',
+                    self::lit($exprs[0], Call::class)->name->text,
+                );
+                self::assertSame(
+                    'end',
+                    self::lit($exprs[1], Call::class)->name->text,
+                );
+                self::assertSame(
+                    'row',
+                    self::lit($exprs[2], Call::class)->name->text,
                 );
             },
         ];
@@ -895,11 +923,28 @@ final class ParseQueryTest extends TestCase
                 }
             },
         ];
+        yield 'keyword column names' => [
+            'CREATE TABLE t9 (cast INT, replace INT);',
+            static function (StatementInterface $s): void {
+                $body = self::tableBody(self::assertCreateTable($s));
+                self::assertSame('cast', $body->columns[0]->name->text);
+                self::assertSame('replace', $body->columns[1]->name->text);
+            },
+        ];
         yield 'join keyword as table name' => [
             'SELECT * FROM left AS l',
             static function (StatementInterface $s): void {
                 self::assertSame(
                     'left',
+                    self::from($s)[0]->source->name?->text,
+                );
+            },
+        ];
+        yield 'keyword table name' => [
+            'SELECT * FROM replace;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    'replace',
                     self::from($s)[0]->source->name?->text,
                 );
             },
@@ -3436,6 +3481,8 @@ final class ParseQueryTest extends TestCase
             'ALTER TABLE t ALTER COLUMN a SET NULL;',
         ];
         yield 'alter table without action' => ['ALTER TABLE t;'];
+        yield 'cast bare column' => ['SELECT cast FROM t;'];
+        yield 'case as column name' => ['CREATE TABLE t (case INT);'];
         yield 'two statements' => ['BEGIN; COMMIT'];
     }
 

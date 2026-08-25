@@ -93,6 +93,8 @@ term  ::= INTEGER-literal | FLOAT-literal | QNUMBER-literal
         | string-literal
         | blob-literal
         | NULL
+        | TRUE                                   ; 3.54 boolean literal: 1
+        | FALSE                                  ; 3.54 boolean literal: 0
         | variable
         | CTIME-KW                              ; function-call form, no args
 ```
