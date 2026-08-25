@@ -503,7 +503,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'window functions' => [
-            'SELECT row_number() OVER (), rank() OVER w, dense_rank() OVER w, lag(a, 1) OVER w, lead(a, 1) OVER w, first_value(a) OVER w, last_value(a) OVER w FROM t',
+            'SELECT row_number() OVER (), rank() OVER w, dense_rank() OVER w, lag(a, 1) OVER w, lead(a, 1) OVER w, first_value(a) OVER w, last_value(a) OVER w FROM t WINDOW w AS (PARTITION BY a)',
             static function (StatementInterface $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(7, $exprs);
@@ -554,7 +554,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'filter and over' => [
-            'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t',
+            'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t WINDOW w AS (PARTITION BY a)',
             static function (StatementInterface $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(Call::class, $expr);
@@ -1032,7 +1032,7 @@ final class ParseQueryTest extends TestCase
         // ─── INSERT ────────────────────────────────────────────────
 
         yield 'insert values' => [
-            "INSERT INTO t VALUES (1, 'a')",
+            "INSERT INTO t (a, b) VALUES (1, 'a')",
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 self::assertSame('t', $ins->table->text);
@@ -1040,7 +1040,7 @@ final class ParseQueryTest extends TestCase
                 self::assertNull($ins->alias);
                 self::assertCount(0, $ins->ctes);
                 self::assertNull($ins->policy);
-                self::assertCount(0, $ins->columns);
+                self::assertCount(2, $ins->columns);
                 self::assertInstanceOf(ValuesSource::class, $ins->source);
                 $source = $ins->source;
                 self::assertCount(1, $source->rows);
@@ -1084,7 +1084,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert or replace policy' => [
-            'INSERT OR REPLACE INTO t VALUES (1)',
+            'INSERT OR REPLACE INTO t (a) VALUES (1)',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
@@ -1093,7 +1093,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert or ignore policy' => [
-            'INSERT OR IGNORE INTO t VALUES (1)',
+            'INSERT OR IGNORE INTO t (a) VALUES (1)',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
@@ -1102,7 +1102,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'replace statement sets policy' => [
-            'REPLACE INTO t VALUES (1)',
+            'REPLACE INTO t (a) VALUES (1)',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
@@ -1111,7 +1111,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert with cte' => [
-            'WITH c AS (SELECT 1 AS v) INSERT INTO t SELECT v FROM c',
+            'WITH c AS (SELECT 1 AS v) INSERT INTO t (a) SELECT v FROM c',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 $ctes = $ins->ctes;
@@ -1168,7 +1168,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert upsert no target with where' => [
-            'INSERT INTO t VALUES (1) ON CONFLICT DO UPDATE SET a = 2 WHERE a < 3',
+            'INSERT INTO t (a) VALUES (1) ON CONFLICT DO UPDATE SET a = 2 WHERE a < 3',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 self::assertCount(1, $ins->upserts);
@@ -1206,7 +1206,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert multiple value rows' => [
-            'INSERT INTO t VALUES (1), (2), (3)',
+            'INSERT INTO t (a) VALUES (1), (2), (3)',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ValuesSource::class, $ins->source);
@@ -1216,7 +1216,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert or rollback policy' => [
-            'INSERT OR ROLLBACK INTO t VALUES (1)',
+            'INSERT OR ROLLBACK INTO t (a) VALUES (1)',
             static function (StatementInterface $s): void {
                 $policy = self::assertInsert($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
@@ -1224,7 +1224,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert or abort policy' => [
-            'INSERT OR ABORT INTO t VALUES (1)',
+            'INSERT OR ABORT INTO t (a) VALUES (1)',
             static function (StatementInterface $s): void {
                 $policy = self::assertInsert($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
@@ -1232,7 +1232,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'insert or fail policy' => [
-            'INSERT OR FAIL INTO t VALUES (1)',
+            'INSERT OR FAIL INTO t (a) VALUES (1)',
             static function (StatementInterface $s): void {
                 $policy = self::assertInsert($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
@@ -1250,7 +1250,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert recursive cte' => [
             'WITH RECURSIVE c AS (SELECT 1 AS v UNION ALL SELECT v + 1 FROM c WHERE v < 3)'
-                . ' INSERT INTO t SELECT v FROM c',
+                . ' INSERT INTO t (a) SELECT v FROM c',
             static function (StatementInterface $s): void {
                 $ins = self::assertInsert($s);
                 $ctes = $ins->ctes;
@@ -1521,7 +1521,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'update with cte' => [
-            'WITH c AS (SELECT 1 AS v) UPDATE t SET a = v FROM c',
+            'WITH c AS (SELECT 1 AS vv) UPDATE t SET a = vv FROM c',
             static function (StatementInterface $s): void {
                 $upd = self::assertUpdate($s);
                 $ctes = $upd->ctes;
@@ -1644,7 +1644,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'delete with cte' => [
-            'WITH c AS (SELECT id FROM s) DELETE FROM t WHERE a IN (SELECT v FROM c)',
+            'WITH c AS (SELECT id FROM s) DELETE FROM t WHERE a IN (SELECT id FROM c)',
             static function (StatementInterface $s): void {
                 $del = self::assertDelete($s);
                 $ctes = $del->ctes;
@@ -2095,7 +2095,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'explain insert' => [
-            'EXPLAIN INSERT INTO t VALUES (1);',
+            'EXPLAIN INSERT INTO t (a) VALUES (1);',
             static function (StatementInterface $s): void {
                 self::assertInstanceOf(Explain::class, $s);
                 self::assertInsert($s->statement);
@@ -2215,7 +2215,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'create table without rowid' => [
-            'CREATE TABLE t (a INT) WITHOUT ROWID;',
+            'CREATE TABLE t (a INTEGER PRIMARY KEY) WITHOUT ROWID;',
             static function (StatementInterface $s): void {
                 self::assertSame(
                     ['without rowid'],
@@ -2224,7 +2224,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'create table strict and without rowid' => [
-            'CREATE TABLE t (a INT) STRICT, WITHOUT ROWID;',
+            'CREATE TABLE t (a INTEGER PRIMARY KEY) STRICT, WITHOUT ROWID;',
             static function (StatementInterface $s): void {
                 self::assertSame(
                     ['strict', 'without rowid'],
@@ -2292,7 +2292,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'column constraint default parens' => [
-            'CREATE TABLE t (a INT DEFAULT (a + 1));',
+            'CREATE TABLE t (a INT DEFAULT (1 + 1));',
             static function (StatementInterface $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
@@ -2429,20 +2429,20 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'column constraint generated stored' => [
-            'CREATE TABLE t (a INT AS (b + 1) STORED);',
+            'CREATE TABLE t (b INT, a INT AS (b + 1) STORED);',
             static function (StatementInterface $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
-                $c = $body->columns[0]->constraints[0];
+                $c = $body->columns[1]->constraints[0];
                 self::assertInstanceOf(GeneratedColumnConstraint::class, $c);
                 self::assertTrue($c->stored);
                 self::assertSame(BinaryOperator::Plus, self::bin($c->expr)->op);
             },
         ];
         yield 'column constraint generated virtual' => [
-            'CREATE TABLE t (a INT AS (b + 1));',
+            'CREATE TABLE t (b INT, a INT AS (b + 1));',
             static function (StatementInterface $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
-                $c = $body->columns[0]->constraints[0];
+                $c = $body->columns[1]->constraints[0];
                 self::assertInstanceOf(GeneratedColumnConstraint::class, $c);
                 self::assertFalse($c->stored);
             },
@@ -2475,7 +2475,7 @@ final class ParseQueryTest extends TestCase
             },
         ];
         yield 'table constraint primary key autoincrement' => [
-            'CREATE TABLE t (a INT, PRIMARY KEY (a AUTOINCREMENT));',
+            'CREATE TABLE t (a INTEGER, PRIMARY KEY (a AUTOINCREMENT));',
             static function (StatementInterface $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->constraints[0];
@@ -2843,13 +2843,13 @@ final class ParseQueryTest extends TestCase
 
         // --- DDL: alter table ---
         yield 'alter table rename' => [
-            'ALTER TABLE t RENAME TO t2;',
+            'ALTER TABLE t RENAME TO t3;',
             static function (StatementInterface $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertSame('t', $a->table->text);
                 self::assertNull($a->db);
                 self::assertInstanceOf(RenameTableAction::class, $a->action);
-                self::assertSame('t2', $a->action->newName->text);
+                self::assertSame('t3', $a->action->newName->text);
             },
         ];
         yield 'alter table add column' => [
