@@ -61,6 +61,8 @@ use Bleksak\SqliteParser\Ast\Enum\JoinType;
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
+use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
+use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
@@ -2381,8 +2383,8 @@ final class ParseQueryTest extends TestCase
                 self::assertSame('trg', $g->name->text);
                 self::assertFalse($g->temp);
                 self::assertFalse($g->ifNotExists);
-                self::assertSame('after', $g->timing);
-                self::assertSame('insert', $g->event->kind);
+                self::assertSame(TriggerTiming::After, $g->timing);
+                self::assertSame(TriggerEventKind::Insert, $g->event->kind);
                 self::assertNull($g->event->columns);
                 self::assertSame('t', $g->onTable->text);
                 self::assertNull($g->onTableDb);
@@ -2396,10 +2398,13 @@ final class ParseQueryTest extends TestCase
             'CREATE TRIGGER trg BEFORE DELETE ON t FOR EACH ROW WHEN old.a = 1 BEGIN DELETE FROM t WHERE id = old.id; END;',
             static function (StatementInterface $s): void {
                 $g = self::assertCreateTrigger($s);
-                self::assertSame('before', $g->timing);
-                self::assertSame('delete', $g->event->kind);
+                self::assertSame(TriggerTiming::Before, $g->timing);
+                self::assertSame(TriggerEventKind::Delete, $g->event->kind);
                 self::assertTrue($g->forEachRow);
-                self::assertInstanceOf(DotPath::class, $g->when);
+                self::assertInstanceOf(
+                    DotPath::class,
+                    self::bin($g->when)->left,
+                );
                 self::assertCount(1, $g->body);
                 self::assertDelete($g->body[0]);
             },
@@ -2408,8 +2413,8 @@ final class ParseQueryTest extends TestCase
             'CREATE TRIGGER trg INSTEAD OF UPDATE OF a, b ON v BEGIN SELECT 1; END;',
             static function (StatementInterface $s): void {
                 $g = self::assertCreateTrigger($s);
-                self::assertSame('instead of', $g->timing);
-                self::assertSame('update', $g->event->kind);
+                self::assertSame(TriggerTiming::InsteadOf, $g->timing);
+                self::assertSame(TriggerEventKind::Update, $g->event->kind);
                 self::assertSame('a', $g->event->columns[0]->text);
                 self::assertSame('b', $g->event->columns[1]->text);
                 self::assertSame('v', $g->onTable->text);

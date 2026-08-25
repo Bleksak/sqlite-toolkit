@@ -31,6 +31,7 @@ use Bleksak\SqliteParser\Ast\ConstraintNamed;
 use Bleksak\SqliteParser\Ast\ConstraintNamedTable;
 use Bleksak\SqliteParser\Ast\CreateIndex;
 use Bleksak\SqliteParser\Ast\CreateTable;
+use Bleksak\SqliteParser\Ast\CreateTrigger;
 use Bleksak\SqliteParser\Ast\CreateView;
 use Bleksak\SqliteParser\Ast\CreateVirtualTable;
 use Bleksak\SqliteParser\Ast\Cte;
@@ -59,6 +60,8 @@ use Bleksak\SqliteParser\Ast\Enum\JoinType;
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
+use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
+use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
@@ -107,6 +110,7 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\TableConstraintInterface;
+use Bleksak\SqliteParser\Ast\TriggerEvent;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\UniqueConstraint;
@@ -125,6 +129,7 @@ use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\ActionToken;
+use Bleksak\SqliteParser\Lexer\Token\AfterToken;
 use Bleksak\SqliteParser\Lexer\Token\AllToken;
 use Bleksak\SqliteParser\Lexer\Token\AlwaysToken;
 use Bleksak\SqliteParser\Lexer\Token\AnalyzeToken;
@@ -134,6 +139,7 @@ use Bleksak\SqliteParser\Lexer\Token\AsToken;
 use Bleksak\SqliteParser\Lexer\Token\AttachToken;
 use Bleksak\SqliteParser\Lexer\Token\AutoincrementToken;
 use Bleksak\SqliteParser\Lexer\Token\BackquotedToken;
+use Bleksak\SqliteParser\Lexer\Token\BeforeToken;
 use Bleksak\SqliteParser\Lexer\Token\BeginToken;
 use Bleksak\SqliteParser\Lexer\Token\BetweenToken;
 use Bleksak\SqliteParser\Lexer\Token\BitAndToken;
@@ -167,6 +173,7 @@ use Bleksak\SqliteParser\Lexer\Token\DoToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
 use Bleksak\SqliteParser\Lexer\Token\DoubleQuotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DropToken;
+use Bleksak\SqliteParser\Lexer\Token\EachToken;
 use Bleksak\SqliteParser\Lexer\Token\ElseToken;
 use Bleksak\SqliteParser\Lexer\Token\EndToken;
 use Bleksak\SqliteParser\Lexer\Token\EqualToken;
@@ -181,6 +188,7 @@ use Bleksak\SqliteParser\Lexer\Token\FilterToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FollowingToken;
 use Bleksak\SqliteParser\Lexer\Token\ForeignToken;
+use Bleksak\SqliteParser\Lexer\Token\ForToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeneratedToken;
 use Bleksak\SqliteParser\Lexer\Token\GreaterEqualToken;
@@ -196,6 +204,7 @@ use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
 use Bleksak\SqliteParser\Lexer\Token\IndexToken;
 use Bleksak\SqliteParser\Lexer\Token\InitiallyToken;
 use Bleksak\SqliteParser\Lexer\Token\InsertToken;
+use Bleksak\SqliteParser\Lexer\Token\InsteadToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
 use Bleksak\SqliteParser\Lexer\Token\IntersectToken;
 use Bleksak\SqliteParser\Lexer\Token\InToken;
@@ -224,6 +233,7 @@ use Bleksak\SqliteParser\Lexer\Token\NullsToken;
 use Bleksak\SqliteParser\Lexer\Token\NullToken;
 use Bleksak\SqliteParser\Lexer\Token\NumberWithSeparatorsToken;
 use Bleksak\SqliteParser\Lexer\Token\OffsetToken;
+use Bleksak\SqliteParser\Lexer\Token\OfToken;
 use Bleksak\SqliteParser\Lexer\Token\OnToken;
 use Bleksak\SqliteParser\Lexer\Token\OrderToken;
 use Bleksak\SqliteParser\Lexer\Token\OrToken;
@@ -729,7 +739,7 @@ final class Parser
     }
 
     /**
-     * Parses a CREATE statement (currently: CREATE TABLE).
+     * Parses a CREATE statement.
      *
      * @throws ParseError
      */
@@ -770,8 +780,12 @@ final class Parser
             return $this->parseCreateView($temp, $startTok);
         }
 
+        if ($this->peek() instanceof TriggerToken) {
+            return $this->parseCreateTrigger($temp, $startTok);
+        }
+
         throw $this->error(
-            'expected TABLE, VIRTUAL TABLE, INDEX, or VIEW after CREATE',
+            'expected TABLE, VIRTUAL TABLE, INDEX, VIEW, or TRIGGER after CREATE',
             $this->peek(),
         );
     }
@@ -838,6 +852,371 @@ final class Parser
             select: $select,
             start: $startTok->start,
             end: $select->end,
+        );
+    }
+
+    /**
+     * Parses
+     * `TRIGGER [IF NOT EXISTS] fullname [BEFORE | AFTER | INSTEAD OF]
+     * trigger-event ON fullname [FOR EACH ROW] [WHEN expr]
+     * BEGIN trigger-statement SEMI {trigger-statement SEMI} END`.
+     * Body statements are restricted (see parseTriggerStatement).
+     *
+     * @throws ParseError
+     */
+    private function parseCreateTrigger(
+        bool $temp,
+        AbstractToken $startTok,
+    ): CreateTrigger {
+        $this->advance(); // TRIGGER
+
+        $ifNotExists = false;
+
+        if ($this->peek() instanceof IfToken) {
+            $this->advance();
+            $this->expect(NotToken::class);
+            $this->expect(ExistsToken::class);
+            $ifNotExists = true;
+        }
+
+        $name = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        }
+
+        $timing = null;
+
+        if ($this->peek() instanceof BeforeToken) {
+            $this->advance();
+            $timing = TriggerTiming::Before;
+        } elseif ($this->peek() instanceof AfterToken) {
+            $this->advance();
+            $timing = TriggerTiming::After;
+        } elseif ($this->peek() instanceof InsteadToken) {
+            $this->advance();
+            $this->expect(OfToken::class);
+            $timing = TriggerTiming::InsteadOf;
+        }
+
+        $eventTok = $this->peek();
+
+        if ($eventTok === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        if ($eventTok instanceof InsertToken) {
+            $this->advance();
+            $event = new TriggerEvent(
+                kind: TriggerEventKind::Insert,
+                columns: null,
+                start: $eventTok->start,
+                end: $eventTok->end,
+            );
+        } elseif ($eventTok instanceof DeleteToken) {
+            $this->advance();
+            $event = new TriggerEvent(
+                kind: TriggerEventKind::Delete,
+                columns: null,
+                start: $eventTok->start,
+                end: $eventTok->end,
+            );
+        } elseif ($eventTok instanceof UpdateToken) {
+            $this->advance();
+            $columns = null;
+            $end = $eventTok->end;
+
+            if ($this->peek() instanceof OfToken) {
+                $this->advance();
+                $columns = [$this->parseName()];
+
+                while ($this->peek() instanceof CommaToken) {
+                    $this->advance();
+                    $columns[] = $this->parseName();
+                }
+
+                $end = $columns[\count($columns) - 1]->end;
+            }
+
+            $event = new TriggerEvent(
+                kind: TriggerEventKind::Update,
+                columns: $columns,
+                start: $eventTok->start,
+                end: $end,
+            );
+        } else {
+            throw $this->error(
+                'expected INSERT, DELETE, or UPDATE for the trigger event',
+                $eventTok,
+            );
+        }
+
+        $this->expect(OnToken::class);
+
+        $onTable = $this->parseName();
+        $onTableDb = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $onTableDb = $onTable;
+            $onTable = $this->parseName();
+        }
+
+        $forEachRow = true;
+
+        if ($this->peek() instanceof ForToken) {
+            $this->advance();
+            $this->expect(EachToken::class);
+            $this->expect(RowToken::class);
+        }
+
+        $when = null;
+
+        if ($this->peek() instanceof WhenToken) {
+            $this->advance();
+            $when = $this->parseExpr();
+        }
+
+        $this->expect(BeginToken::class);
+
+        $body = [];
+
+        while (!$this->peek() instanceof EndToken) {
+            $body[] = $this->parseTriggerStatement();
+            $this->expect(SemicolonToken::class);
+        }
+
+        $endTok = $this->advance(); // END
+
+        if ($body === []) {
+            throw $this->error(
+                'expected at least one statement in the trigger body',
+                $endTok,
+            );
+        }
+
+        return new CreateTrigger(
+            db: $db,
+            name: $name,
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            timing: $timing,
+            event: $event,
+            onTable: $onTable,
+            onTableDb: $onTableDb,
+            forEachRow: $forEachRow,
+            when: $when,
+            body: $body,
+            start: $startTok->start,
+            end: $endTok->end,
+        );
+    }
+
+    /**
+     * Parses one restricted statement inside a trigger body:
+     * UPDATE, INSERT, DELETE, or SELECT.
+     *
+     * @throws ParseError
+     */
+    private function parseTriggerStatement(): StatementInterface
+    {
+        $token = $this->peek();
+
+        if ($token instanceof UpdateToken) {
+            return $this->parseTriggerUpdate();
+        }
+
+        if ($token instanceof InsertToken) {
+            return $this->parseTriggerInsert();
+        }
+
+        if ($token instanceof DeleteToken) {
+            return $this->parseTriggerDelete();
+        }
+
+        return $this->parseSelect();
+    }
+
+    /**
+     * Trigger bodies reject `INDEXED BY` / `NOT INDEXED` (reference:
+     * "the INDEXED BY clause is not allowed on UPDATE or DELETE
+     * statements in triggers").
+     *
+     * @throws ParseError
+     */
+    private function rejectTriggerIndexHint(): void
+    {
+        $token = $this->peek();
+
+        if (
+            $token instanceof IndexedToken
+            || $token instanceof NotToken
+            && $this->peekAt(1) instanceof IndexedToken
+        ) {
+            throw $this->error(
+                'INDEXED BY is not allowed in a trigger body',
+                $token,
+            );
+        }
+    }
+
+    /**
+     * Parses `UPDATE [or-conflict] nm SET set-list [FROM seltab] [WHERE expr]`
+     * for a trigger body: no alias, no index hint, no RETURNING.
+     *
+     * @throws ParseError
+     */
+    private function parseTriggerUpdate(): Update
+    {
+        $startTok = $this->advance(); // UPDATE
+        $policy = $this->parseOrConflict();
+        $table = $this->parseName();
+        $this->rejectTriggerIndexHint();
+        $this->expect(SetToken::class);
+        $sets = $this->parseSetItems();
+        $from = $this->parseFrom();
+        $where = null;
+
+        if ($this->peek() instanceof WhereToken) {
+            $this->advance();
+            $where = $this->parseExpr();
+        }
+
+        $end = $sets[\count($sets) - 1]->end;
+
+        if ($from !== null) {
+            $end = $from[\count($from) - 1]->end;
+        }
+
+        if ($where !== null) {
+            $end = $where->end;
+        }
+
+        return new Update(
+            ctes: null,
+            table: $table,
+            db: null,
+            alias: null,
+            policy: $policy,
+            indexHint: null,
+            sets: $sets,
+            from: $from,
+            where: $where,
+            returning: null,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * Parses `INSERT [or-conflict] INTO nm [LP nm {COMMA nm} RP] select upsert`
+     * for a trigger body: unqualified table, select/VALUES source only
+     * (DEFAULT VALUES is a syntax error), no RETURNING.
+     *
+     * @throws ParseError
+     */
+    private function parseTriggerInsert(): Insert
+    {
+        $startTok = $this->advance(); // INSERT
+        $policy = $this->parseOrConflict();
+        $this->expect(IntoToken::class);
+        $table = $this->parseName();
+
+        $columns = null;
+
+        if ($this->peek() instanceof LeftParenToken) {
+            $this->advance();
+            $columns = [$this->parseName()];
+
+            while ($this->peek() instanceof CommaToken) {
+                $this->advance();
+                $columns[] = $this->parseName();
+            }
+
+            $this->expect(RightParenToken::class);
+        }
+
+        if ($this->peek() instanceof ValuesToken) {
+            $values = $this->parseValues();
+            $source = new ValuesSource(
+                rows: $values->rows,
+                start: $values->start,
+                end: $values->end,
+            );
+        } else {
+            $select = $this->parseSelect();
+            $source = new SelectSource(
+                select: $select,
+                start: $select->start,
+                end: $select->end,
+            );
+        }
+
+        $upserts = [];
+
+        while ($this->peek() instanceof OnToken) {
+            $upserts[] = $this->parseUpsert();
+        }
+
+        $end = $source->end;
+
+        if ($upserts !== []) {
+            $end = $upserts[\count($upserts) - 1]->end;
+        }
+
+        return new Insert(
+            ctes: null,
+            table: $table,
+            db: null,
+            alias: null,
+            policy: $policy,
+            columns: $columns,
+            source: $source,
+            upserts: $upserts,
+            returning: null,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * Parses `DELETE FROM nm [WHERE expr]` for a trigger body:
+     * no alias, no index hint, no RETURNING.
+     *
+     * @throws ParseError
+     */
+    private function parseTriggerDelete(): Delete
+    {
+        $startTok = $this->advance(); // DELETE
+        $this->expect(FromToken::class);
+        $table = $this->parseName();
+        $this->rejectTriggerIndexHint();
+        $where = null;
+
+        if ($this->peek() instanceof WhereToken) {
+            $this->advance();
+            $where = $this->parseExpr();
+        }
+
+        $end = $table->end;
+
+        if ($where !== null) {
+            $end = $where->end;
+        }
+
+        return new Delete(
+            ctes: null,
+            table: $table,
+            db: null,
+            alias: null,
+            indexHint: null,
+            where: $where,
+            returning: null,
+            start: $startTok->start,
+            end: $end,
         );
     }
 
