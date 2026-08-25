@@ -23,7 +23,7 @@ their values are the historical lower-case strings.
 ## Shared building blocks
 
 ```php
-final class Name extends AstNode
+final class Name extends Expr
 {
     public readonly string $text;    // as written, unquoted for quoted forms
     public readonly bool $quoted;    // true if " ", ` `, [ ] or ' ' quoted
