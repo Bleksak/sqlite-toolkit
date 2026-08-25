@@ -4,4 +4,4 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class RShiftToken extends AbstractToken {}
+final readonly class LeftShiftToken extends AbstractToken {}

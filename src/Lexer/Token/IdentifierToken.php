@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class IdToken extends AbstractToken
+final readonly class IdentifierToken extends AbstractToken
 {
     public static function isIdentStart(string $c): bool
     {

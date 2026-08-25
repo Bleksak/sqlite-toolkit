@@ -14,11 +14,11 @@ abstract readonly class AbstractKeywordToken extends AbstractToken
 
     public static function lex(string $sql, int $len, int $pos): ?static
     {
-        if ($pos >= $len || !IdToken::isIdentStart($sql[$pos])) {
+        if ($pos >= $len || !IdentifierToken::isIdentStart($sql[$pos])) {
             return null;
         }
 
-        $end = IdToken::scanEnd($sql, $len, $pos + 1);
+        $end = IdentifierToken::scanEnd($sql, $len, $pos + 1);
         $text = \substr($sql, $pos, $end - $pos);
         if (!\in_array(\strtolower($text), static::WORDS, true)) {
             return null;

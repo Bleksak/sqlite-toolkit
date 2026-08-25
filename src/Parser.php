@@ -118,10 +118,9 @@ use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\CommitToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\ConflictToken;
-use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
+use Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
 use Bleksak\SqliteParser\Lexer\Token\DatabaseToken;
-use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DefaultToken;
 use Bleksak\SqliteParser\Lexer\Token\DeferredToken;
 use Bleksak\SqliteParser\Lexer\Token\DeleteToken;
@@ -130,9 +129,10 @@ use Bleksak\SqliteParser\Lexer\Token\DetachToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DoToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
+use Bleksak\SqliteParser\Lexer\Token\DoubleQuotedToken;
 use Bleksak\SqliteParser\Lexer\Token\ElseToken;
 use Bleksak\SqliteParser\Lexer\Token\EndToken;
-use Bleksak\SqliteParser\Lexer\Token\EqToken;
+use Bleksak\SqliteParser\Lexer\Token\EqualToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
 use Bleksak\SqliteParser\Lexer\Token\ExceptToken;
 use Bleksak\SqliteParser\Lexer\Token\ExcludeToken;
@@ -144,12 +144,12 @@ use Bleksak\SqliteParser\Lexer\Token\FilterToken;
 use Bleksak\SqliteParser\Lexer\Token\FirstToken;
 use Bleksak\SqliteParser\Lexer\Token\FollowingToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
-use Bleksak\SqliteParser\Lexer\Token\GeToken;
+use Bleksak\SqliteParser\Lexer\Token\GreaterEqualToken;
+use Bleksak\SqliteParser\Lexer\Token\GreaterThanToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupsToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupToken;
-use Bleksak\SqliteParser\Lexer\Token\GtToken;
 use Bleksak\SqliteParser\Lexer\Token\HavingToken;
-use Bleksak\SqliteParser\Lexer\Token\IdToken;
+use Bleksak\SqliteParser\Lexer\Token\IdentifierToken;
 use Bleksak\SqliteParser\Lexer\Token\IgnoreToken;
 use Bleksak\SqliteParser\Lexer\Token\ImmediateToken;
 use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
@@ -160,26 +160,27 @@ use Bleksak\SqliteParser\Lexer\Token\InToken;
 use Bleksak\SqliteParser\Lexer\Token\IntoToken;
 use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
 use Bleksak\SqliteParser\Lexer\Token\IsToken;
-use Bleksak\SqliteParser\Lexer\Token\JoinKwToken;
+use Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinToken;
 use Bleksak\SqliteParser\Lexer\Token\KeyToken;
 use Bleksak\SqliteParser\Lexer\Token\LastToken;
-use Bleksak\SqliteParser\Lexer\Token\LeToken;
-use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
+use Bleksak\SqliteParser\Lexer\Token\LeftParenToken;
+use Bleksak\SqliteParser\Lexer\Token\LeftShiftToken;
+use Bleksak\SqliteParser\Lexer\Token\LessEqualToken;
+use Bleksak\SqliteParser\Lexer\Token\LessThanToken;
+use Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\LimitToken;
-use Bleksak\SqliteParser\Lexer\Token\LpToken;
-use Bleksak\SqliteParser\Lexer\Token\LShiftToken;
-use Bleksak\SqliteParser\Lexer\Token\LtToken;
 use Bleksak\SqliteParser\Lexer\Token\MatchToken;
 use Bleksak\SqliteParser\Lexer\Token\MaterializedToken;
 use Bleksak\SqliteParser\Lexer\Token\MinusToken;
-use Bleksak\SqliteParser\Lexer\Token\NeToken;
+use Bleksak\SqliteParser\Lexer\Token\NotEqualToken;
 use Bleksak\SqliteParser\Lexer\Token\NothingToken;
 use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
 use Bleksak\SqliteParser\Lexer\Token\NoToken;
 use Bleksak\SqliteParser\Lexer\Token\NotToken;
 use Bleksak\SqliteParser\Lexer\Token\NullsToken;
 use Bleksak\SqliteParser\Lexer\Token\NullToken;
+use Bleksak\SqliteParser\Lexer\Token\NumberWithSeparatorsToken;
 use Bleksak\SqliteParser\Lexer\Token\OffsetToken;
 use Bleksak\SqliteParser\Lexer\Token\OnToken;
 use Bleksak\SqliteParser\Lexer\Token\OrderToken;
@@ -190,10 +191,9 @@ use Bleksak\SqliteParser\Lexer\Token\PartitionToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlanToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
+use Bleksak\SqliteParser\Lexer\Token\PointerToken;
 use Bleksak\SqliteParser\Lexer\Token\PragmaToken;
 use Bleksak\SqliteParser\Lexer\Token\PrecedingToken;
-use Bleksak\SqliteParser\Lexer\Token\PtrToken;
-use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
 use Bleksak\SqliteParser\Lexer\Token\QueryToken;
 use Bleksak\SqliteParser\Lexer\Token\RangeToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
@@ -202,11 +202,11 @@ use Bleksak\SqliteParser\Lexer\Token\ReindexToken;
 use Bleksak\SqliteParser\Lexer\Token\ReleaseToken;
 use Bleksak\SqliteParser\Lexer\Token\ReplaceToken;
 use Bleksak\SqliteParser\Lexer\Token\ReturningToken;
+use Bleksak\SqliteParser\Lexer\Token\RightParenToken;
+use Bleksak\SqliteParser\Lexer\Token\RightShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\RollbackToken;
 use Bleksak\SqliteParser\Lexer\Token\RowsToken;
 use Bleksak\SqliteParser\Lexer\Token\RowToken;
-use Bleksak\SqliteParser\Lexer\Token\RpToken;
-use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SavepointToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
 use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
@@ -444,7 +444,7 @@ final class Parser
 
         $columns = null;
 
-        if ($this->peek() instanceof LpToken) {
+        if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
             $columns = [$this->parseName()];
 
@@ -453,7 +453,7 @@ final class Parser
                 $columns[] = $this->parseName();
             }
 
-            $this->expect(RpToken::class);
+            $this->expect(RightParenToken::class);
         }
 
         $sourceTok = $this->peek();
@@ -527,10 +527,10 @@ final class Parser
         $target = null;
         $targetWhere = null;
 
-        if ($this->peek() instanceof LpToken) {
+        if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
             $target = $this->parseSortItems();
-            $this->expect(RpToken::class);
+            $this->expect(RightParenToken::class);
         }
 
         if ($this->peek() instanceof WhereToken) {
@@ -805,7 +805,7 @@ final class Parser
 
         $start = $token->start;
 
-        if ($token instanceof LpToken) {
+        if ($token instanceof LeftParenToken) {
             $this->advance();
             $columns = [$this->parseName()];
 
@@ -814,12 +814,12 @@ final class Parser
                 $columns[] = $this->parseName();
             }
 
-            $this->expect(RpToken::class);
+            $this->expect(RightParenToken::class);
         } else {
             $columns = [$this->parseName()];
         }
 
-        $this->expect(EqToken::class);
+        $this->expect(EqualToken::class);
         $value = $this->parseExpr();
 
         return new SetItem(
@@ -1059,8 +1059,8 @@ final class Parser
         $token = $this->peek();
 
         if (
-            $token instanceof IdToken
-            || $token instanceof DblquotedToken
+            $token instanceof IdentifierToken
+            || $token instanceof DoubleQuotedToken
             || $token instanceof BackquotedToken
             || $token instanceof BracketToken
         ) {
@@ -1099,13 +1099,13 @@ final class Parser
         $end = $name->end;
         $token = $this->peek();
 
-        if ($token instanceof EqToken) {
+        if ($token instanceof EqualToken) {
             $this->advance();
             [$value, $word, $end] = $this->parsePragmaValue();
-        } elseif ($token instanceof LpToken) {
+        } elseif ($token instanceof LeftParenToken) {
             $this->advance();
             [$value, $word] = $this->parsePragmaValue();
-            $end = $this->expect(RpToken::class)->end;
+            $end = $this->expect(RightParenToken::class)->end;
         } elseif ($token !== null && !$token instanceof SemicolonToken) {
             throw $this->error('expected = or (', $token);
         }
@@ -1137,7 +1137,7 @@ final class Parser
             || $token instanceof MinusToken
             || $token instanceof IntegerToken
             || $token instanceof RealToken
-            || $token instanceof QnumberToken
+            || $token instanceof NumberWithSeparatorsToken
         ) {
             $expr = $this->parseUnary();
 
@@ -1358,7 +1358,7 @@ final class Parser
         $name = $this->parseName();
         $columns = null;
 
-        if ($this->peek() instanceof LpToken) {
+        if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
             $columns = [$this->parseName()];
 
@@ -1367,7 +1367,7 @@ final class Parser
                 $columns[] = $this->parseName();
             }
 
-            $this->expect(RpToken::class);
+            $this->expect(RightParenToken::class);
         }
 
         $this->expect(AsToken::class);
@@ -1387,9 +1387,9 @@ final class Parser
             $materialized = CteMaterialized::Yes;
         }
 
-        $this->expect(LpToken::class);
+        $this->expect(LeftParenToken::class);
         $select = $this->parseSelect();
-        $rp = $this->expect(RpToken::class);
+        $rp = $this->expect(RightParenToken::class);
 
         return new Cte(
             name: $name,
@@ -1637,10 +1637,10 @@ final class Parser
      */
     private function parseValueRow(): array
     {
-        $this->expect(LpToken::class);
+        $this->expect(LeftParenToken::class);
         $row = [];
 
-        if (!$this->peek() instanceof RpToken) {
+        if (!$this->peek() instanceof RightParenToken) {
             $row[] = $this->parseExpr();
 
             while ($this->peek() instanceof CommaToken) {
@@ -1649,7 +1649,7 @@ final class Parser
             }
         }
 
-        $rp = $this->expect(RpToken::class);
+        $rp = $this->expect(RightParenToken::class);
 
         return [$row, $rp];
     }
@@ -1799,7 +1799,7 @@ final class Parser
             if (
                 $token instanceof NotToken
                 && (
-                    $next instanceof LikeKwToken
+                    $next instanceof LikeKeywordToken
                     || $next instanceof MatchToken
                     || $next instanceof InToken
                     || $next instanceof BetweenToken
@@ -1810,37 +1810,37 @@ final class Parser
                 $token = $next;
             }
 
-            if ($token instanceof EqToken) {
+            if ($token instanceof EqualToken) {
                 $this->advance();
                 $left = $this->binary($left, '=', $this->parseCollate());
                 continue;
             }
 
-            if ($token instanceof NeToken) {
+            if ($token instanceof NotEqualToken) {
                 $this->advance();
                 $left = $this->binary($left, '!=', $this->parseCollate());
                 continue;
             }
 
-            if ($token instanceof LtToken) {
+            if ($token instanceof LessThanToken) {
                 $this->advance();
                 $left = $this->binary($left, '<', $this->parseCollate());
                 continue;
             }
 
-            if ($token instanceof LeToken) {
+            if ($token instanceof LessEqualToken) {
                 $this->advance();
                 $left = $this->binary($left, '<=', $this->parseCollate());
                 continue;
             }
 
-            if ($token instanceof GtToken) {
+            if ($token instanceof GreaterThanToken) {
                 $this->advance();
                 $left = $this->binary($left, '>', $this->parseCollate());
                 continue;
             }
 
-            if ($token instanceof GeToken) {
+            if ($token instanceof GreaterEqualToken) {
                 $this->advance();
                 $left = $this->binary($left, '>=', $this->parseCollate());
                 continue;
@@ -1888,7 +1888,7 @@ final class Parser
                 continue;
             }
 
-            if ($token instanceof LikeKwToken) {
+            if ($token instanceof LikeKeywordToken) {
                 $this->advance();
                 $right = $this->parseCollate();
                 $escape = null;
@@ -2050,7 +2050,7 @@ final class Parser
         while (true) {
             $ptr = $this->peek();
 
-            if (!$ptr instanceof PtrToken || $ptr->text !== '->>') {
+            if (!$ptr instanceof PointerToken || $ptr->text !== '->>') {
                 break;
             }
 
@@ -2083,7 +2083,7 @@ final class Parser
         while (true) {
             $ptr = $this->peek();
 
-            if (!$ptr instanceof PtrToken || $ptr->text !== '->') {
+            if (!$ptr instanceof PointerToken || $ptr->text !== '->') {
                 break;
             }
 
@@ -2123,9 +2123,9 @@ final class Parser
         $left = $this->parseAdditive();
 
         while (true) {
-            if ($this->peek() instanceof LShiftToken) {
+            if ($this->peek() instanceof LeftShiftToken) {
                 $op = '<<';
-            } elseif ($this->peek() instanceof RShiftToken) {
+            } elseif ($this->peek() instanceof RightShiftToken) {
                 $op = '>>';
             } else {
                 break;
@@ -2237,7 +2237,7 @@ final class Parser
             throw $this->error('unexpected end of input');
         }
 
-        if ($token instanceof LpToken) {
+        if ($token instanceof LeftParenToken) {
             if ($this->peekAt(1) instanceof SelectToken) {
                 return $this->parseSubquery();
             }
@@ -2259,8 +2259,8 @@ final class Parser
             );
         }
 
-        if ($token instanceof QnumberToken) {
-            return $this->parseQnumber();
+        if ($token instanceof NumberWithSeparatorsToken) {
+            return $this->parseNumberWithSeparators();
         }
 
         if ($token instanceof BlobToken) {
@@ -2300,9 +2300,9 @@ final class Parser
 
         if ($token instanceof ExistsToken) {
             $kw = $this->advance();
-            $this->expect(LpToken::class);
+            $this->expect(LeftParenToken::class);
             $select = $this->parseSelect();
-            $rp = $this->expect(RpToken::class);
+            $rp = $this->expect(RightParenToken::class);
 
             return new Exists(
                 select: $select,
@@ -2311,7 +2311,7 @@ final class Parser
             );
         }
 
-        if ($token instanceof CtimeKwToken) {
+        if ($token instanceof CurrentTimeKeywordToken) {
             $this->advance();
 
             $kind = match ($token->text) {
@@ -2362,7 +2362,7 @@ final class Parser
         if ($this->isName($token)) {
             $name = $this->parseName();
 
-            if ($this->peek() instanceof LpToken) {
+            if ($this->peek() instanceof LeftParenToken) {
                 return $this->parseCall($name);
             }
 
@@ -2391,12 +2391,12 @@ final class Parser
                 $items[] = $this->parseExpr();
             }
 
-            $rp = $this->expect(RpToken::class);
+            $rp = $this->expect(RightParenToken::class);
 
             return new Vector(items: $items, start: $lp->start, end: $rp->end);
         }
 
-        $this->expect(RpToken::class);
+        $this->expect(RightParenToken::class);
 
         return $first;
     }
@@ -2408,12 +2408,12 @@ final class Parser
     {
         $token = $this->peek();
 
-        if ($token instanceof LpToken) {
+        if ($token instanceof LeftParenToken) {
             $this->advance();
 
             if ($this->peek() instanceof SelectToken) {
                 $select = $this->parseSelect();
-                $rp = $this->expect(RpToken::class);
+                $rp = $this->expect(RightParenToken::class);
 
                 return new InSelect(
                     select: $select,
@@ -2424,7 +2424,7 @@ final class Parser
 
             $items = [];
 
-            if ($this->peek() instanceof RpToken) {
+            if ($this->peek() instanceof RightParenToken) {
                 // empty list: IN ()
             } else {
                 $items[] = $this->parseExpr();
@@ -2435,7 +2435,7 @@ final class Parser
                 }
             }
 
-            $rp = $this->expect(RpToken::class);
+            $rp = $this->expect(RightParenToken::class);
 
             return new InList(
                 items: $items,
@@ -2459,10 +2459,10 @@ final class Parser
 
         $funcArgs = [];
 
-        if ($this->peek() instanceof LpToken) {
+        if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
 
-            if ($this->peek() instanceof RpToken) {
+            if ($this->peek() instanceof RightParenToken) {
                 // f()
             } else {
                 $funcArgs[] = $this->parseExpr();
@@ -2473,7 +2473,7 @@ final class Parser
                 }
             }
 
-            $this->expect(RpToken::class);
+            $this->expect(RightParenToken::class);
         }
 
         return new InTable(
@@ -2546,14 +2546,14 @@ final class Parser
      */
     private function parseCall(Name $name): Call
     {
-        $this->expect(LpToken::class);
+        $this->expect(LeftParenToken::class);
         $star = false;
         $distinct = null;
         $args = [];
 
         $token = $this->peek();
 
-        if (!$token instanceof RpToken) {
+        if (!$token instanceof RightParenToken) {
             if ($token instanceof DistinctToken) {
                 $this->advance();
                 $distinct = Distinct::Distinct;
@@ -2585,17 +2585,17 @@ final class Parser
             $orderBy = $this->parseSortItems();
         }
 
-        $rp = $this->expect(RpToken::class);
+        $rp = $this->expect(RightParenToken::class);
 
         $filter = null;
         $window = null;
 
         if ($this->peek() instanceof FilterToken) {
             $this->advance();
-            $this->expect(LpToken::class);
+            $this->expect(LeftParenToken::class);
             $this->expect(WhereToken::class);
             $filter = $this->parseExpr();
-            $this->expect(RpToken::class);
+            $this->expect(RightParenToken::class);
         }
 
         if ($this->peek() instanceof OverToken) {
@@ -2634,7 +2634,7 @@ final class Parser
         $spec = null;
         $name = null;
 
-        if ($this->peek() instanceof LpToken) {
+        if ($this->peek() instanceof LeftParenToken) {
             $spec = $this->parseWindowSpec();
         } else {
             $name = $this->parseName();
@@ -2653,7 +2653,7 @@ final class Parser
      */
     private function parseWindowSpec(): WindowSpec
     {
-        $lp = $this->expect(LpToken::class);
+        $lp = $this->expect(LeftParenToken::class);
         $base = null;
         $partitionBy = [];
         $orderBy = [];
@@ -2663,7 +2663,7 @@ final class Parser
         $second = $this->peekAt(1);
 
         if (
-            $first instanceof IdToken
+            $first instanceof IdentifierToken
             && (
                 $second instanceof PartitionToken
                 || $second instanceof OrderToken
@@ -2672,7 +2672,7 @@ final class Parser
                 || $second instanceof GroupsToken
                 || $second instanceof BetweenToken
                 || $second instanceof ExcludeToken
-                || $second instanceof RpToken
+                || $second instanceof RightParenToken
             )
         ) {
             $base = $this->parseName();
@@ -2694,7 +2694,7 @@ final class Parser
                 $this->advance();
                 $this->expect(ByToken::class);
                 $orderBy = $this->parseSortItems();
-            } elseif ($token instanceof RpToken) {
+            } elseif ($token instanceof RightParenToken) {
                 break;
             } else {
                 $frame = $this->parseFrame();
@@ -2702,7 +2702,7 @@ final class Parser
             }
         }
 
-        $rp = $this->expect(RpToken::class);
+        $rp = $this->expect(RightParenToken::class);
 
         return new WindowSpec(
             base: $base,
@@ -3032,7 +3032,7 @@ final class Parser
                 $joinEnd = $on;
             } elseif ($jTok instanceof UsingToken) {
                 $this->advance();
-                $this->expect(LpToken::class);
+                $this->expect(LeftParenToken::class);
 
                 $using = [];
                 $name = $this->parseName();
@@ -3044,7 +3044,7 @@ final class Parser
                     $using[] = $name;
                 }
 
-                $joinEnd = $this->expect(RpToken::class);
+                $joinEnd = $this->expect(RightParenToken::class);
             }
 
             $join = new Join(
@@ -3089,7 +3089,7 @@ final class Parser
 
         $token = $this->peek();
 
-        if ($token instanceof JoinKwToken) {
+        if ($token instanceof JoinKeywordToken) {
             $word = \strtoupper($token->text);
             $this->advance();
 
@@ -3108,7 +3108,7 @@ final class Parser
             $outer = $this->peek();
 
             if (
-                $outer instanceof JoinKwToken
+                $outer instanceof JoinKeywordToken
                 && \strtoupper($outer->text) === 'OUTER'
             ) {
                 $this->advance();
@@ -3165,11 +3165,11 @@ final class Parser
     {
         $token = $this->peek();
 
-        if ($token instanceof LpToken) {
+        if ($token instanceof LeftParenToken) {
             if ($this->peekAt(1) instanceof SelectToken) {
                 $lp = $this->advance();
                 $select = $this->parseSelect();
-                $rp = $this->expect(RpToken::class);
+                $rp = $this->expect(RightParenToken::class);
 
                 return new FromSource(
                     name: null,
@@ -3184,7 +3184,7 @@ final class Parser
 
             $lp = $this->advance();
             $terms = $this->parseFromTerms();
-            $rp = $this->expect(RpToken::class);
+            $rp = $this->expect(RightParenToken::class);
 
             return new FromSource(
                 name: null,
@@ -3197,7 +3197,8 @@ final class Parser
             );
         }
 
-        $name = $token instanceof JoinKwToken && !$this->isJoinStart($token)
+        $name = $token instanceof JoinKeywordToken
+        && !$this->isJoinStart($token)
             ? $this->parseKeywordName($token)
             : $this->parseName();
         $db = null;
@@ -3211,11 +3212,11 @@ final class Parser
             $name = $this->parseName();
         }
 
-        if ($this->peek() instanceof LpToken) {
+        if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
             $args = [];
 
-            if (!$this->peek() instanceof RpToken) {
+            if (!$this->peek() instanceof RightParenToken) {
                 $args[] = $this->parseExpr();
 
                 while ($this->peek() instanceof CommaToken) {
@@ -3224,7 +3225,7 @@ final class Parser
                 }
             }
 
-            $rp = $this->expect(RpToken::class);
+            $rp = $this->expect(RightParenToken::class);
 
             return new FromSource(
                 name: $name,
@@ -3255,7 +3256,7 @@ final class Parser
     {
         $lp = $this->advance();
         $select = $this->parseSelect();
-        $rp = $this->expect(RpToken::class);
+        $rp = $this->expect(RightParenToken::class);
 
         return new Subquery(select: $select, start: $lp->start, end: $rp->end);
     }
@@ -3317,11 +3318,11 @@ final class Parser
     private function parseCast(): Cast
     {
         $kw = $this->advance();
-        $this->expect(LpToken::class);
+        $this->expect(LeftParenToken::class);
         $expr = $this->parseExpr();
         $this->expect(AsToken::class);
         $type = $this->parseTypeName();
-        $rp = $this->expect(RpToken::class);
+        $rp = $this->expect(RightParenToken::class);
 
         return new Cast(
             expr: $expr,
@@ -3341,7 +3342,7 @@ final class Parser
         $scale = null;
         $last = $name;
 
-        if ($this->peek() instanceof LpToken) {
+        if ($this->peek() instanceof LeftParenToken) {
             $this->advance();
             $intTok = $this->expect(IntegerToken::class);
             $precision = (int) $intTok->text;
@@ -3352,7 +3353,7 @@ final class Parser
                 $scale = (int) $intTok2->text;
             }
 
-            $last = $this->expect(RpToken::class);
+            $last = $this->expect(RightParenToken::class);
         }
 
         return new TypeName(
@@ -3385,7 +3386,7 @@ final class Parser
             $after = $this->peek();
 
             if (
-                $after instanceof IdToken
+                $after instanceof IdentifierToken
                 && \preg_match('/^[eE][+-]?[0-9]+$/', $after->text) === 1
             ) {
                 $this->advance();
@@ -3410,7 +3411,7 @@ final class Parser
      *
      * @throws ParseError
      */
-    private function parseQnumber(): Expr
+    private function parseNumberWithSeparators(): Expr
     {
         $token = $this->advance();
         $text = $token->text;
@@ -3474,8 +3475,8 @@ final class Parser
     private function isName(#[\SensitiveParameter] ?AbstractToken $token): bool
     {
         return (
-            $token instanceof IdToken
-            || $token instanceof DblquotedToken
+            $token instanceof IdentifierToken
+            || $token instanceof DoubleQuotedToken
             || $token instanceof BackquotedToken
             || $token instanceof BracketToken
             || $token instanceof StringToken
@@ -3484,7 +3485,7 @@ final class Parser
             || $token instanceof OverToken
             || $token instanceof RowToken
             || $token instanceof MatchToken
-            || $token instanceof LikeKwToken
+            || $token instanceof LikeKeywordToken
         );
     }
 
@@ -3504,7 +3505,7 @@ final class Parser
             return true;
         }
 
-        if (!$token instanceof JoinKwToken) {
+        if (!$token instanceof JoinKeywordToken) {
             return false;
         }
 
@@ -3529,7 +3530,7 @@ final class Parser
             $outer = $this->peekAt(2);
 
             return (
-                $next instanceof JoinKwToken
+                $next instanceof JoinKeywordToken
                 && \strtoupper($next->text) === 'OUTER'
                 && $outer instanceof JoinToken
             );
@@ -3556,7 +3557,7 @@ final class Parser
         $this->advance();
 
         $quoted =
-            $token instanceof DblquotedToken
+            $token instanceof DoubleQuotedToken
             || $token instanceof BackquotedToken
             || $token instanceof BracketToken
             || $token instanceof StringToken;

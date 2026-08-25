@@ -13,26 +13,26 @@ use Bleksak\SqliteParser\Lexer\Token\BlobToken;
 use Bleksak\SqliteParser\Lexer\Token\BracketToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
-use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
-use Bleksak\SqliteParser\Lexer\Token\EqToken;
-use Bleksak\SqliteParser\Lexer\Token\GeToken;
-use Bleksak\SqliteParser\Lexer\Token\GtToken;
-use Bleksak\SqliteParser\Lexer\Token\IdToken;
+use Bleksak\SqliteParser\Lexer\Token\DoubleQuotedToken;
+use Bleksak\SqliteParser\Lexer\Token\EqualToken;
+use Bleksak\SqliteParser\Lexer\Token\GreaterEqualToken;
+use Bleksak\SqliteParser\Lexer\Token\GreaterThanToken;
+use Bleksak\SqliteParser\Lexer\Token\IdentifierToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
-use Bleksak\SqliteParser\Lexer\Token\LeToken;
-use Bleksak\SqliteParser\Lexer\Token\LpToken;
-use Bleksak\SqliteParser\Lexer\Token\LShiftToken;
-use Bleksak\SqliteParser\Lexer\Token\LtToken;
+use Bleksak\SqliteParser\Lexer\Token\LeftParenToken;
+use Bleksak\SqliteParser\Lexer\Token\LeftShiftToken;
+use Bleksak\SqliteParser\Lexer\Token\LessEqualToken;
+use Bleksak\SqliteParser\Lexer\Token\LessThanToken;
 use Bleksak\SqliteParser\Lexer\Token\MinusToken;
-use Bleksak\SqliteParser\Lexer\Token\NeToken;
+use Bleksak\SqliteParser\Lexer\Token\NotEqualToken;
+use Bleksak\SqliteParser\Lexer\Token\NumberWithSeparatorsToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
-use Bleksak\SqliteParser\Lexer\Token\PtrToken;
-use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
+use Bleksak\SqliteParser\Lexer\Token\PointerToken;
 use Bleksak\SqliteParser\Lexer\Token\RealToken;
-use Bleksak\SqliteParser\Lexer\Token\RpToken;
-use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
+use Bleksak\SqliteParser\Lexer\Token\RightParenToken;
+use Bleksak\SqliteParser\Lexer\Token\RightShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
 use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
 use Bleksak\SqliteParser\Lexer\Token\SlashToken;
@@ -62,30 +62,34 @@ final class LexerTest extends TestCase
      */
     public static function numbers(): iterable
     {
-        yield 'separator' => ['SELECT 1_0', QnumberToken::class, '1_0'];
+        yield 'separator' => [
+            'SELECT 1_0',
+            NumberWithSeparatorsToken::class,
+            '1_0',
+        ];
         yield 'many separators' => [
             'SELECT 1_0_0_0',
-            QnumberToken::class,
+            NumberWithSeparatorsToken::class,
             '1_0_0_0',
         ];
         yield 'separator and dot' => [
             'SELECT 1_0_0.2',
-            QnumberToken::class,
+            NumberWithSeparatorsToken::class,
             '1_0_0.2',
         ];
         yield 'double separator' => [
             'SELECT 1__0',
-            QnumberToken::class,
+            NumberWithSeparatorsToken::class,
             '1__0',
         ];
         yield 'separator in exponent' => [
             'SELECT 1_0e_5',
-            QnumberToken::class,
+            NumberWithSeparatorsToken::class,
             '1_0e_5',
         ];
         yield 'separator and exponent' => [
             'SELECT 1_0e2',
-            QnumberToken::class,
+            NumberWithSeparatorsToken::class,
             '1_0e2',
         ];
         yield 'trailing dot' => ['SELECT 1.0', RealToken::class, '1.0'];
@@ -95,7 +99,11 @@ final class LexerTest extends TestCase
         yield 'leading dot' => ['SELECT .5', RealToken::class, '.5'];
         yield 'trailing dot at end' => ['SELECT 1.', RealToken::class, '1.'];
         yield 'hex integer' => ['SELECT 0x1F', IntegerToken::class, '0x1F'];
-        yield 'hex separator' => ['SELECT 0x1_F', QnumberToken::class, '0x1_F'];
+        yield 'hex separator' => [
+            'SELECT 0x1_F',
+            NumberWithSeparatorsToken::class,
+            '0x1_F',
+        ];
     }
 
     #[DataProvider('numbers')]
@@ -113,16 +121,16 @@ final class LexerTest extends TestCase
      */
     public static function identifiers(): iterable
     {
-        yield 'bare' => ['SELECT a', IdToken::class, 'a'];
+        yield 'bare' => ['SELECT a', IdentifierToken::class, 'a'];
         yield 'mixed case with digits' => [
             'SELECT AbC123',
-            IdToken::class,
+            IdentifierToken::class,
             'AbC123',
         ];
-        yield 'underscore start' => ['SELECT _x', IdToken::class, '_x'];
+        yield 'underscore start' => ['SELECT _x', IdentifierToken::class, '_x'];
         yield 'utf-8 run is one token' => [
             'SELECT héllo',
-            IdToken::class,
+            IdentifierToken::class,
             'héllo',
         ];
     }
@@ -167,24 +175,24 @@ final class LexerTest extends TestCase
      */
     public static function operators(): iterable
     {
-        yield 'double eq' => ['==', EqToken::class, '=='];
-        yield 'not eq bang' => ['!=', NeToken::class, '!='];
-        yield 'not eq angle' => ['<>', NeToken::class, '<>'];
-        yield 'lt' => ['<', LtToken::class, '<'];
-        yield 'le' => ['<=', LeToken::class, '<='];
-        yield 'gt' => ['>', GtToken::class, '>'];
-        yield 'ge' => ['>=', GeToken::class, '>='];
+        yield 'double eq' => ['==', EqualToken::class, '=='];
+        yield 'not eq bang' => ['!=', NotEqualToken::class, '!='];
+        yield 'not eq angle' => ['<>', NotEqualToken::class, '<>'];
+        yield 'lt' => ['<', LessThanToken::class, '<'];
+        yield 'le' => ['<=', LessEqualToken::class, '<='];
+        yield 'gt' => ['>', GreaterThanToken::class, '>'];
+        yield 'ge' => ['>=', GreaterEqualToken::class, '>='];
         yield 'concat' => ['||', ConcatToken::class, '||'];
         yield 'bit or' => ['|', BitOrToken::class, '|'];
         yield 'bit and' => ['&', BitAndToken::class, '&'];
-        yield 'lshift' => ['<<', LShiftToken::class, '<<'];
-        yield 'rshift' => ['>>', RShiftToken::class, '>>'];
+        yield 'lshift' => ['<<', LeftShiftToken::class, '<<'];
+        yield 'rshift' => ['>>', RightShiftToken::class, '>>'];
         yield 'bit not' => ['~', BitNotToken::class, '~'];
-        yield 'ptr' => ['->', PtrToken::class, '->'];
-        yield 'ptr double' => ['->>', PtrToken::class, '->>'];
+        yield 'ptr' => ['->', PointerToken::class, '->'];
+        yield 'ptr double' => ['->>', PointerToken::class, '->>'];
         yield 'minus' => ['-', MinusToken::class, '-'];
-        yield 'lp' => ['(', LpToken::class, '('];
-        yield 'rp' => [')', RpToken::class, ')'];
+        yield 'lp' => ['(', LeftParenToken::class, '('];
+        yield 'rp' => [')', RightParenToken::class, ')'];
         yield 'comma' => [',', CommaToken::class, ','];
         yield 'dot' => ['.', DotToken::class, '.'];
         yield 'semicolon' => [';', SemicolonToken::class, ';'];
@@ -254,7 +262,7 @@ final class LexerTest extends TestCase
     public function testDblquoted(): void
     {
         $tokens = iterator_to_array(new Lexer('SELECT "a b"')->tokens(), false);
-        self::assertSame(DblquotedToken::class, $tokens[1]::class);
+        self::assertSame(DoubleQuotedToken::class, $tokens[1]::class);
         self::assertSame('"a b"', $tokens[1]->text);
     }
 
@@ -264,7 +272,7 @@ final class LexerTest extends TestCase
             new Lexer('SELECT "a""b"')->tokens(),
             false,
         );
-        self::assertSame(DblquotedToken::class, $tokens[1]::class);
+        self::assertSame(DoubleQuotedToken::class, $tokens[1]::class);
         self::assertSame('"a""b"', $tokens[1]->text);
     }
 
@@ -336,7 +344,7 @@ final class LexerTest extends TestCase
         $tokens = iterator_to_array(new Lexer('SELECT 1.x')->tokens(), false);
         self::assertSame(IntegerToken::class, $tokens[1]::class);
         self::assertSame(DotToken::class, $tokens[2]::class);
-        self::assertSame(IdToken::class, $tokens[3]::class);
+        self::assertSame(IdentifierToken::class, $tokens[3]::class);
     }
 
     public function testDotDotNumberSequence(): void
@@ -465,7 +473,7 @@ final class LexerTest extends TestCase
         ];
         yield 'CROSS' => [
             'cross',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
         ];
         yield 'CURRENT' => [
             'current',
@@ -473,15 +481,15 @@ final class LexerTest extends TestCase
         ];
         yield 'CURRENT_DATE' => [
             'current_date',
-            \Bleksak\SqliteParser\Lexer\Token\CtimeKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken::class,
         ];
         yield 'CURRENT_TIME' => [
             'current_time',
-            \Bleksak\SqliteParser\Lexer\Token\CtimeKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken::class,
         ];
         yield 'CURRENT_TIMESTAMP' => [
             'current_timestamp',
-            \Bleksak\SqliteParser\Lexer\Token\CtimeKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken::class,
         ];
         yield 'DATABASE' => [
             'database',
@@ -582,7 +590,7 @@ final class LexerTest extends TestCase
         ];
         yield 'FULL' => [
             'full',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
         ];
         yield 'GENERATED' => [
             'generated',
@@ -590,7 +598,7 @@ final class LexerTest extends TestCase
         ];
         yield 'GLOB' => [
             'glob',
-            \Bleksak\SqliteParser\Lexer\Token\LikeKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken::class,
         ];
         yield 'GROUP' => [
             'group',
@@ -628,7 +636,7 @@ final class LexerTest extends TestCase
         ];
         yield 'INNER' => [
             'inner',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
         ];
         yield 'INSERT' => [
             'insert',
@@ -665,11 +673,11 @@ final class LexerTest extends TestCase
         ];
         yield 'LEFT' => [
             'left',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
         ];
         yield 'LIKE' => [
             'like',
-            \Bleksak\SqliteParser\Lexer\Token\LikeKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken::class,
         ];
         yield 'LIMIT' => [
             'limit',
@@ -685,7 +693,7 @@ final class LexerTest extends TestCase
         ];
         yield 'NATURAL' => [
             'natural',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
         ];
         yield 'NO' => ['no', \Bleksak\SqliteParser\Lexer\Token\NoToken::class];
         yield 'NOT' => [
@@ -725,7 +733,7 @@ final class LexerTest extends TestCase
         ];
         yield 'OUTER' => [
             'outer',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
         ];
         yield 'PARTITION' => [
             'partition',
@@ -769,7 +777,7 @@ final class LexerTest extends TestCase
         ];
         yield 'REGEXP' => [
             'regexp',
-            \Bleksak\SqliteParser\Lexer\Token\LikeKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken::class,
         ];
         yield 'REINDEX' => [
             'reindex',
@@ -797,7 +805,7 @@ final class LexerTest extends TestCase
         ];
         yield 'RIGHT' => [
             'right',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKwToken::class,
+            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
         ];
         yield 'ROLLBACK' => [
             'rollback',
@@ -945,13 +953,13 @@ final class LexerTest extends TestCase
         yield 'over without rp before is id' => [
             'SELECT over x FROM t',
             1,
-            IdToken::class,
+            IdentifierToken::class,
             'over',
         ];
         yield 'over then true keyword is id' => [
             'SELECT sum(x) over FROM t',
             5,
-            IdToken::class,
+            IdentifierToken::class,
             'over',
         ];
         yield 'filter after rp and lp' => [
@@ -963,7 +971,7 @@ final class LexerTest extends TestCase
         yield 'filter then ident is id' => [
             'SELECT sum(x) filter y FROM t',
             5,
-            IdToken::class,
+            IdentifierToken::class,
             'filter',
         ];
         yield 'window ident as' => [
@@ -981,13 +989,13 @@ final class LexerTest extends TestCase
         yield 'window then true keyword is id' => [
             'SELECT window FROM t',
             1,
-            IdToken::class,
+            IdentifierToken::class,
             'window',
         ];
         yield 'window without as is id' => [
             'SELECT x FROM t WINDOW w ORDER BY x',
             4,
-            IdToken::class,
+            IdentifierToken::class,
             'WINDOW',
         ];
     }

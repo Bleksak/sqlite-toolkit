@@ -41,10 +41,9 @@ use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\ConflictToken;
 use Bleksak\SqliteParser\Lexer\Token\ConstraintToken;
 use Bleksak\SqliteParser\Lexer\Token\CreateToken;
-use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
+use Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
 use Bleksak\SqliteParser\Lexer\Token\DatabaseToken;
-use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DefaultToken;
 use Bleksak\SqliteParser\Lexer\Token\DeferrableToken;
 use Bleksak\SqliteParser\Lexer\Token\DeferredToken;
@@ -54,11 +53,12 @@ use Bleksak\SqliteParser\Lexer\Token\DetachToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DoToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
+use Bleksak\SqliteParser\Lexer\Token\DoubleQuotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DropToken;
 use Bleksak\SqliteParser\Lexer\Token\EachToken;
 use Bleksak\SqliteParser\Lexer\Token\ElseToken;
 use Bleksak\SqliteParser\Lexer\Token\EndToken;
-use Bleksak\SqliteParser\Lexer\Token\EqToken;
+use Bleksak\SqliteParser\Lexer\Token\EqualToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
 use Bleksak\SqliteParser\Lexer\Token\ExceptToken;
 use Bleksak\SqliteParser\Lexer\Token\ExcludeToken;
@@ -73,12 +73,12 @@ use Bleksak\SqliteParser\Lexer\Token\ForeignToken;
 use Bleksak\SqliteParser\Lexer\Token\ForToken;
 use Bleksak\SqliteParser\Lexer\Token\FromToken;
 use Bleksak\SqliteParser\Lexer\Token\GeneratedToken;
-use Bleksak\SqliteParser\Lexer\Token\GeToken;
+use Bleksak\SqliteParser\Lexer\Token\GreaterEqualToken;
+use Bleksak\SqliteParser\Lexer\Token\GreaterThanToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupsToken;
 use Bleksak\SqliteParser\Lexer\Token\GroupToken;
-use Bleksak\SqliteParser\Lexer\Token\GtToken;
 use Bleksak\SqliteParser\Lexer\Token\HavingToken;
-use Bleksak\SqliteParser\Lexer\Token\IdToken;
+use Bleksak\SqliteParser\Lexer\Token\IdentifierToken;
 use Bleksak\SqliteParser\Lexer\Token\IfToken;
 use Bleksak\SqliteParser\Lexer\Token\IgnoreToken;
 use Bleksak\SqliteParser\Lexer\Token\ImmediateToken;
@@ -93,26 +93,27 @@ use Bleksak\SqliteParser\Lexer\Token\InToken;
 use Bleksak\SqliteParser\Lexer\Token\IntoToken;
 use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
 use Bleksak\SqliteParser\Lexer\Token\IsToken;
-use Bleksak\SqliteParser\Lexer\Token\JoinKwToken;
+use Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinToken;
 use Bleksak\SqliteParser\Lexer\Token\KeyToken;
 use Bleksak\SqliteParser\Lexer\Token\LastToken;
-use Bleksak\SqliteParser\Lexer\Token\LeToken;
-use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
+use Bleksak\SqliteParser\Lexer\Token\LeftParenToken;
+use Bleksak\SqliteParser\Lexer\Token\LeftShiftToken;
+use Bleksak\SqliteParser\Lexer\Token\LessEqualToken;
+use Bleksak\SqliteParser\Lexer\Token\LessThanToken;
+use Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken;
 use Bleksak\SqliteParser\Lexer\Token\LimitToken;
-use Bleksak\SqliteParser\Lexer\Token\LpToken;
-use Bleksak\SqliteParser\Lexer\Token\LShiftToken;
-use Bleksak\SqliteParser\Lexer\Token\LtToken;
 use Bleksak\SqliteParser\Lexer\Token\MatchToken;
 use Bleksak\SqliteParser\Lexer\Token\MaterializedToken;
 use Bleksak\SqliteParser\Lexer\Token\MinusToken;
-use Bleksak\SqliteParser\Lexer\Token\NeToken;
+use Bleksak\SqliteParser\Lexer\Token\NotEqualToken;
 use Bleksak\SqliteParser\Lexer\Token\NothingToken;
 use Bleksak\SqliteParser\Lexer\Token\NotnullToken;
 use Bleksak\SqliteParser\Lexer\Token\NoToken;
 use Bleksak\SqliteParser\Lexer\Token\NotToken;
 use Bleksak\SqliteParser\Lexer\Token\NullsToken;
 use Bleksak\SqliteParser\Lexer\Token\NullToken;
+use Bleksak\SqliteParser\Lexer\Token\NumberWithSeparatorsToken;
 use Bleksak\SqliteParser\Lexer\Token\OffsetToken;
 use Bleksak\SqliteParser\Lexer\Token\OfToken;
 use Bleksak\SqliteParser\Lexer\Token\OnToken;
@@ -124,11 +125,10 @@ use Bleksak\SqliteParser\Lexer\Token\PartitionToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlanToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
+use Bleksak\SqliteParser\Lexer\Token\PointerToken;
 use Bleksak\SqliteParser\Lexer\Token\PragmaToken;
 use Bleksak\SqliteParser\Lexer\Token\PrecedingToken;
 use Bleksak\SqliteParser\Lexer\Token\PrimaryToken;
-use Bleksak\SqliteParser\Lexer\Token\PtrToken;
-use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
 use Bleksak\SqliteParser\Lexer\Token\QueryToken;
 use Bleksak\SqliteParser\Lexer\Token\RaiseToken;
 use Bleksak\SqliteParser\Lexer\Token\RangeToken;
@@ -141,11 +141,11 @@ use Bleksak\SqliteParser\Lexer\Token\RenameToken;
 use Bleksak\SqliteParser\Lexer\Token\ReplaceToken;
 use Bleksak\SqliteParser\Lexer\Token\RestrictToken;
 use Bleksak\SqliteParser\Lexer\Token\ReturningToken;
+use Bleksak\SqliteParser\Lexer\Token\RightParenToken;
+use Bleksak\SqliteParser\Lexer\Token\RightShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\RollbackToken;
 use Bleksak\SqliteParser\Lexer\Token\RowsToken;
 use Bleksak\SqliteParser\Lexer\Token\RowToken;
-use Bleksak\SqliteParser\Lexer\Token\RpToken;
-use Bleksak\SqliteParser\Lexer\Token\RShiftToken;
 use Bleksak\SqliteParser\Lexer\Token\SavepointToken;
 use Bleksak\SqliteParser\Lexer\Token\SelectToken;
 use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
@@ -209,11 +209,11 @@ final class Lexer implements LexerInterface
         'conflict' => ConflictToken::class,
         'constraint' => ConstraintToken::class,
         'create' => CreateToken::class,
-        'cross' => JoinKwToken::class,
+        'cross' => JoinKeywordToken::class,
         'current' => CurrentToken::class,
-        'current_date' => CtimeKwToken::class,
-        'current_time' => CtimeKwToken::class,
-        'current_timestamp' => CtimeKwToken::class,
+        'current_date' => CurrentTimeKeywordToken::class,
+        'current_time' => CurrentTimeKeywordToken::class,
+        'current_timestamp' => CurrentTimeKeywordToken::class,
         'database' => DatabaseToken::class,
         'default' => DefaultToken::class,
         'deferrable' => DeferrableToken::class,
@@ -240,9 +240,9 @@ final class Lexer implements LexerInterface
         'for' => ForToken::class,
         'foreign' => ForeignToken::class,
         'from' => FromToken::class,
-        'full' => JoinKwToken::class,
+        'full' => JoinKeywordToken::class,
         'generated' => GeneratedToken::class,
-        'glob' => LikeKwToken::class,
+        'glob' => LikeKeywordToken::class,
         'group' => GroupToken::class,
         'groups' => GroupsToken::class,
         'having' => HavingToken::class,
@@ -253,7 +253,7 @@ final class Lexer implements LexerInterface
         'index' => IndexToken::class,
         'indexed' => IndexedToken::class,
         'initially' => InitiallyToken::class,
-        'inner' => JoinKwToken::class,
+        'inner' => JoinKeywordToken::class,
         'insert' => InsertToken::class,
         'instead' => InsteadToken::class,
         'intersect' => IntersectToken::class,
@@ -263,12 +263,12 @@ final class Lexer implements LexerInterface
         'join' => JoinToken::class,
         'key' => KeyToken::class,
         'last' => LastToken::class,
-        'left' => JoinKwToken::class,
-        'like' => LikeKwToken::class,
+        'left' => JoinKeywordToken::class,
+        'like' => LikeKeywordToken::class,
         'limit' => LimitToken::class,
         'match' => MatchToken::class,
         'materialized' => MaterializedToken::class,
-        'natural' => JoinKwToken::class,
+        'natural' => JoinKeywordToken::class,
         'no' => NoToken::class,
         'not' => NotToken::class,
         'nothing' => NothingToken::class,
@@ -281,7 +281,7 @@ final class Lexer implements LexerInterface
         'or' => OrToken::class,
         'order' => OrderToken::class,
         'others' => OthersToken::class,
-        'outer' => JoinKwToken::class,
+        'outer' => JoinKeywordToken::class,
         'over' => OverToken::class,
         'partition' => PartitionToken::class,
         'plan' => PlanToken::class,
@@ -293,14 +293,14 @@ final class Lexer implements LexerInterface
         'range' => RangeToken::class,
         'recursive' => RecursiveToken::class,
         'references' => ReferencesToken::class,
-        'regexp' => LikeKwToken::class,
+        'regexp' => LikeKeywordToken::class,
         'reindex' => ReindexToken::class,
         'release' => ReleaseToken::class,
         'rename' => RenameToken::class,
         'replace' => ReplaceToken::class,
         'restrict' => RestrictToken::class,
         'returning' => ReturningToken::class,
-        'right' => JoinKwToken::class,
+        'right' => JoinKeywordToken::class,
         'rollback' => RollbackToken::class,
         'row' => RowToken::class,
         'rows' => RowsToken::class,
@@ -395,14 +395,14 @@ final class Lexer implements LexerInterface
                 continue;
             }
 
-            if (IdToken::isIdentStart($c)) {
+            if (IdentifierToken::isIdentStart($c)) {
                 $start = $pos;
-                $end = IdToken::scanEnd($sql, $len, $pos + 1);
+                $end = IdentifierToken::scanEnd($sql, $len, $pos + 1);
                 $text = \substr($sql, $start, $end - $start);
                 $class = self::KEYWORDS[\strtolower($text)] ?? null;
                 $token = $class === null
-                    ? new IdToken($text, $start, $end)
-                    : $class::lex($sql, $len, $start) ?? new IdToken(
+                    ? new IdentifierToken($text, $start, $end)
+                    : $class::lex($sql, $len, $start) ?? new IdentifierToken(
                         $text,
                         $start,
                         $end,
@@ -420,7 +420,7 @@ final class Lexer implements LexerInterface
                         $len,
                         $end,
                     )) {
-                        $token = new IdToken($text, $start, $end);
+                        $token = new IdentifierToken($text, $start, $end);
                     }
                 }
 
@@ -518,14 +518,14 @@ final class Lexer implements LexerInterface
         if ($token instanceof FilterToken) {
             [$kind] = $this->peekKind($sql, $len, $pos);
 
-            return $prev instanceof RpToken && $kind === 'lparen';
+            return $prev instanceof RightParenToken && $kind === 'lparen';
         }
 
         if ($token instanceof OverToken) {
             [$kind] = $this->peekKind($sql, $len, $pos);
 
             return (
-                $prev instanceof RpToken
+                $prev instanceof RightParenToken
                 && ($kind === 'lparen' || $kind === 'id')
             );
         }
@@ -553,13 +553,13 @@ final class Lexer implements LexerInterface
             return ['lparen', $pos];
         }
 
-        if (IdToken::isIdentStart($c)) {
+        if (IdentifierToken::isIdentStart($c)) {
             $blob =
                 ($c === 'X' || $c === 'x')
                 && ($pos + 1) < $len
                 && $sql[$pos + 1] === "'";
             if (!$blob) {
-                $end = IdToken::scanEnd($sql, $len, $pos + 1);
+                $end = IdentifierToken::scanEnd($sql, $len, $pos + 1);
                 $word = \strtolower(\substr($sql, $pos, $end - $pos));
 
                 return [
@@ -703,8 +703,8 @@ final class Lexer implements LexerInterface
             }
         }
 
-        if ($pos < $len && IdToken::isIdentChar($sql[$pos])) {
-            $pos = IdToken::scanEnd($sql, $len, $pos);
+        if ($pos < $len && IdentifierToken::isIdentChar($sql[$pos])) {
+            $pos = IdentifierToken::scanEnd($sql, $len, $pos);
             $text = \substr($sql, $start, $pos - $start);
             throw new ParseError(
                 \sprintf('unrecognized token: %s', $text),
@@ -715,7 +715,7 @@ final class Lexer implements LexerInterface
 
         $text = \substr($sql, $start, $pos - $start);
         if (\str_contains($text, '_')) {
-            return new QnumberToken($text, $start, $pos);
+            return new NumberWithSeparatorsToken($text, $start, $pos);
         }
 
         if ($sawHex || !$sawDot && !$sawExp) {
@@ -744,7 +744,7 @@ final class Lexer implements LexerInterface
         }
 
         $pos = $start + 1;
-        if ($pos >= $len || !IdToken::isIdentChar($sql[$pos])) {
+        if ($pos >= $len || !IdentifierToken::isIdentChar($sql[$pos])) {
             throw new ParseError(
                 \sprintf('unrecognized token: %s', $sql[$start]),
                 $start,
@@ -753,7 +753,7 @@ final class Lexer implements LexerInterface
         }
 
         while ($pos < $len) {
-            if (IdToken::isIdentChar($sql[$pos])) {
+            if (IdentifierToken::isIdentChar($sql[$pos])) {
                 $pos++;
 
                 continue;
@@ -764,7 +764,7 @@ final class Lexer implements LexerInterface
                 && ($pos + 1) < $len
                 && $sql[$pos + 1] === ':'
                 && ($pos + 2) < $len
-                && IdToken::isIdentChar($sql[$pos + 2])
+                && IdentifierToken::isIdentChar($sql[$pos + 2])
             ) {
                 $pos += 2;
 
@@ -811,7 +811,7 @@ final class Lexer implements LexerInterface
 
                 return match ($q) {
                     "'" => new StringToken($text, $start, $pos + 1),
-                    '"' => new DblquotedToken($text, $start, $pos + 1),
+                    '"' => new DoubleQuotedToken($text, $start, $pos + 1),
                     '`' => new BackquotedToken($text, $start, $pos + 1),
                     default => throw new ParseError(
                         \sprintf('unrecognized quote: %s', $q),
@@ -897,11 +897,11 @@ final class Lexer implements LexerInterface
 
         if ($c === '-') {
             if (\substr($sql, $start, 3) === '->>') {
-                return new PtrToken('->>', $start, $start + 3);
+                return new PointerToken('->>', $start, $start + 3);
             }
 
             if (\substr($sql, $start, 2) === '->') {
-                return new PtrToken('->', $start, $start + 2);
+                return new PointerToken('->', $start, $start + 2);
             }
 
             return new MinusToken('-', $start, $start + 1);
@@ -909,18 +909,18 @@ final class Lexer implements LexerInterface
 
         if ($c === '<') {
             return match ($next) {
-                '<' => new LShiftToken('<<', $start, $start + 2),
-                '=' => new LeToken('<=', $start, $start + 2),
-                '>' => new NeToken('<>', $start, $start + 2),
-                default => new LtToken('<', $start, $start + 1),
+                '<' => new LeftShiftToken('<<', $start, $start + 2),
+                '=' => new LessEqualToken('<=', $start, $start + 2),
+                '>' => new NotEqualToken('<>', $start, $start + 2),
+                default => new LessThanToken('<', $start, $start + 1),
             };
         }
 
         if ($c === '>') {
             return match ($next) {
-                '>' => new RShiftToken('>>', $start, $start + 2),
-                '=' => new GeToken('>=', $start, $start + 2),
-                default => new GtToken('>', $start, $start + 1),
+                '>' => new RightShiftToken('>>', $start, $start + 2),
+                '=' => new GreaterEqualToken('>=', $start, $start + 2),
+                default => new GreaterThanToken('>', $start, $start + 1),
             };
         }
 
@@ -932,21 +932,21 @@ final class Lexer implements LexerInterface
 
         if ($c === '=') {
             return $next === '='
-                ? new EqToken('==', $start, $start + 2)
-                : new EqToken('=', $start, $start + 1);
+                ? new EqualToken('==', $start, $start + 2)
+                : new EqualToken('=', $start, $start + 1);
         }
 
         if ($c === '!') {
             if ($next === '=') {
-                return new NeToken('!=', $start, $start + 2);
+                return new NotEqualToken('!=', $start, $start + 2);
             }
 
             throw new ParseError('unrecognized token: !', $start, '!');
         }
 
         return match ($c) {
-            '(' => new LpToken('(', $start, $start + 1),
-            ')' => new RpToken(')', $start, $start + 1),
+            '(' => new LeftParenToken('(', $start, $start + 1),
+            ')' => new RightParenToken(')', $start, $start + 1),
             ',' => new CommaToken(',', $start, $start + 1),
             '.' => new DotToken('.', $start, $start + 1),
             ';' => new SemicolonToken(';', $start, $start + 1),

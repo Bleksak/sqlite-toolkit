@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "php": {
+      "command": "/home/bleksak/.cargo/bin/phpantom_lsp",
+      "args": ["--stdio"]
+    }
+  }
+}

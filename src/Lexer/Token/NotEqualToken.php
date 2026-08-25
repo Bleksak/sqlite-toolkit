@@ -4,4 +4,4 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class GeToken extends AbstractToken {}
+final readonly class NotEqualToken extends AbstractToken {}
