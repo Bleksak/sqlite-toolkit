@@ -63,6 +63,7 @@ use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
+use Bleksak\SqliteParser\Ast\Pragma;
 use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
 use Bleksak\SqliteParser\Ast\Rollback;
 use Bleksak\SqliteParser\Ast\RollbackTo;
@@ -185,6 +186,7 @@ use Bleksak\SqliteParser\Lexer\Token\PartitionToken;
 use Bleksak\SqliteParser\Lexer\Token\PercentToken;
 use Bleksak\SqliteParser\Lexer\Token\PlanToken;
 use Bleksak\SqliteParser\Lexer\Token\PlusToken;
+use Bleksak\SqliteParser\Lexer\Token\PragmaToken;
 use Bleksak\SqliteParser\Lexer\Token\PrecedingToken;
 use Bleksak\SqliteParser\Lexer\Token\PtrToken;
 use Bleksak\SqliteParser\Lexer\Token\QnumberToken;
@@ -367,6 +369,10 @@ final class Parser
 
         if ($token instanceof DetachToken) {
             return $this->parseDetach($spanStart);
+        }
+
+        if ($token instanceof PragmaToken) {
+            return $this->parsePragma($spanStart);
         }
 
         $ctes = null;
@@ -1050,6 +1056,91 @@ final class Parser
             start: $startTok->start,
             end: $name->end,
         );
+    }
+
+    /**
+     * Parses `PRAGMA nm [DOT nm] [EQ|LP value RP]`.
+     *
+     * @throws ParseError
+     */
+    private function parsePragma(AbstractToken $startTok): Pragma
+    {
+        $this->advance();
+        $name = $this->parseName();
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        } else {
+            $db = null;
+        }
+
+        $value = null;
+        $word = null;
+        $end = $name->end;
+        $token = $this->peek();
+
+        if ($token instanceof EqToken) {
+            $this->advance();
+            [$value, $word, $end] = $this->parsePragmaValue();
+        } elseif ($token instanceof LpToken) {
+            $this->advance();
+            [$value, $word] = $this->parsePragmaValue();
+            $end = $this->expect(RpToken::class)->end;
+        } elseif ($token !== null && !$token instanceof SemicolonToken) {
+            throw $this->error('expected = or (', $token);
+        }
+
+        return new Pragma(
+            name: $name,
+            db: $db,
+            value: $value,
+            word: $word,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * Parses a pragma value: a (signed) number becomes an expression, a
+     * word (ON / DELETE / DEFAULT or a plain id) is kept as text.
+     *
+     * @return array{0: ?Expr, 1: ?string, 2: int} value, word, end
+     *
+     * @throws ParseError
+     */
+    private function parsePragmaValue(): array
+    {
+        $token = $this->peek();
+
+        if (
+            $token instanceof PlusToken
+            || $token instanceof MinusToken
+            || $token instanceof IntegerToken
+            || $token instanceof RealToken
+            || $token instanceof QnumberToken
+        ) {
+            $expr = $this->parseUnary();
+
+            return [$expr, null, $expr->end];
+        }
+
+        if (
+            $token !== null
+            && (
+                $this->isName($token)
+                || $token instanceof OnToken
+                || $token instanceof DefaultToken
+                || $token instanceof DeleteToken
+            )
+        ) {
+            $this->advance();
+
+            return [null, $token->text, $token->end];
+        }
+
+        throw $this->error('expected pragma value', $token);
     }
 
     /**
