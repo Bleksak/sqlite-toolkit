@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AstNode;
+use Bleksak\SqliteParser\Ast\Attach;
 use Bleksak\SqliteParser\Ast\Begin;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\BinaryExpr;
@@ -21,6 +22,7 @@ use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DefaultValues;
 use Bleksak\SqliteParser\Ast\Delete;
+use Bleksak\SqliteParser\Ast\Detach;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
@@ -94,6 +96,7 @@ use Bleksak\SqliteParser\Lexer\Token\AllToken;
 use Bleksak\SqliteParser\Lexer\Token\AndToken;
 use Bleksak\SqliteParser\Lexer\Token\AscToken;
 use Bleksak\SqliteParser\Lexer\Token\AsToken;
+use Bleksak\SqliteParser\Lexer\Token\AttachToken;
 use Bleksak\SqliteParser\Lexer\Token\BackquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\BeginToken;
 use Bleksak\SqliteParser\Lexer\Token\BetweenToken;
@@ -112,11 +115,13 @@ use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\ConflictToken;
 use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
+use Bleksak\SqliteParser\Lexer\Token\DatabaseToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DefaultToken;
 use Bleksak\SqliteParser\Lexer\Token\DeferredToken;
 use Bleksak\SqliteParser\Lexer\Token\DeleteToken;
 use Bleksak\SqliteParser\Lexer\Token\DescToken;
+use Bleksak\SqliteParser\Lexer\Token\DetachToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DoToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
@@ -152,6 +157,7 @@ use Bleksak\SqliteParser\Lexer\Token\IsnullToken;
 use Bleksak\SqliteParser\Lexer\Token\IsToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinKwToken;
 use Bleksak\SqliteParser\Lexer\Token\JoinToken;
+use Bleksak\SqliteParser\Lexer\Token\KeyToken;
 use Bleksak\SqliteParser\Lexer\Token\LastToken;
 use Bleksak\SqliteParser\Lexer\Token\LeToken;
 use Bleksak\SqliteParser\Lexer\Token\LikeKwToken;
@@ -353,6 +359,14 @@ final class Parser
 
         if ($token instanceof ReleaseToken) {
             return $this->parseRelease($spanStart);
+        }
+
+        if ($token instanceof AttachToken) {
+            return $this->parseAttach($spanStart);
+        }
+
+        if ($token instanceof DetachToken) {
+            return $this->parseDetach($spanStart);
         }
 
         $ctes = null;
@@ -917,7 +931,8 @@ final class Parser
      *
      * @throws ParseError
      */
-    private function parseRollbackTo(AbstractToken $startTok): RollbackTo {
+    private function parseRollbackTo(AbstractToken $startTok): RollbackTo
+    {
         $this->advance();
 
         if ($this->peek() instanceof SavepointToken) {
@@ -966,6 +981,71 @@ final class Parser
         $name = $this->parseName();
 
         return new ReleaseSavepoint(
+            name: $name,
+            start: $startTok->start,
+            end: $name->end,
+        );
+    }
+
+    /**
+     * Parses `ATTACH [DATABASE] expr AS nm [KEY expr]`.
+     *
+     * @throws ParseError
+     */
+    private function parseAttach(AbstractToken $startTok): Attach
+    {
+        $this->advance();
+
+        if ($this->peek() instanceof DatabaseToken) {
+            $this->advance();
+        }
+
+        $filename = $this->parseExpr();
+        $this->expect(AsToken::class);
+        $alias = $this->parseName();
+        $key = null;
+
+        if ($this->peek() instanceof KeyToken) {
+            $this->advance();
+            $key = $this->parseExpr();
+        }
+
+        return new Attach(
+            filename: $filename,
+            alias: $alias,
+            key: $key,
+            start: $startTok->start,
+            end: ($key ?? $alias)->end,
+        );
+    }
+
+    /**
+     * Parses `DETACH [DATABASE] expr`.
+     *
+     * @throws ParseError
+     */
+    private function parseDetach(AbstractToken $startTok): Detach
+    {
+        $this->advance();
+
+        if ($this->peek() instanceof DatabaseToken) {
+            $this->advance();
+        }
+
+        $token = $this->peek();
+
+        if (
+            $token instanceof IdToken
+            || $token instanceof DblquotedToken
+            || $token instanceof BackquotedToken
+            || $token instanceof BracketToken
+        ) {
+            $name = $this->parseName();
+        } else {
+            $name = $this->parseExpr();
+        }
+
+        return new Detach(
             name: $name,
             start: $startTok->start,
             end: $name->end,
