@@ -423,15 +423,15 @@ final class AlterTable implements StatementInterface
 }
 
 interface AlterActionInterface extends AbstractAstNode {}
-final class RenameTableAction implements AlterAction { public readonly Name $newName; }
-final class AddColumnAction implements AlterAction { public readonly ColumnDef $column; }
-final class DropColumnAction implements AlterAction { public readonly Name $column; }
+final class RenameTableAction implements AlterActionInterface { public readonly Name $newName; }
+final class AddColumnAction implements AlterActionInterface { public readonly ColumnDef $column; }
+final class DropColumnAction implements AlterActionInterface { public readonly Name $column; }
 final class RenameColumnAction implements AlterActionInterface
 {
     public readonly Name $oldName;
     public readonly Name $newName;
 }
-final class DropConstraintAction implements AlterAction { public readonly Name $name; }
+final class DropConstraintAction implements AlterActionInterface { public readonly Name $name; }
 final class AlterColumnNullAction implements AlterActionInterface
 {
     public readonly Name $column;

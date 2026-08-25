@@ -6,6 +6,10 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
+use Bleksak\SqliteParser\Ast\AddCheckAction;
+use Bleksak\SqliteParser\Ast\AddColumnAction;
+use Bleksak\SqliteParser\Ast\AlterColumnNullAction;
+use Bleksak\SqliteParser\Ast\AlterTable;
 use Bleksak\SqliteParser\Ast\Analyze;
 use Bleksak\SqliteParser\Ast\AsSelectBody;
 use Bleksak\SqliteParser\Ast\Attach;
@@ -44,6 +48,8 @@ use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
 use Bleksak\SqliteParser\Ast\Drop;
+use Bleksak\SqliteParser\Ast\DropColumnAction;
+use Bleksak\SqliteParser\Ast\DropConstraintAction;
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
@@ -95,6 +101,8 @@ use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
 use Bleksak\SqliteParser\Ast\PrimaryKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Reindex;
 use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
+use Bleksak\SqliteParser\Ast\RenameColumnAction;
+use Bleksak\SqliteParser\Ast\RenameTableAction;
 use Bleksak\SqliteParser\Ast\Rollback;
 use Bleksak\SqliteParser\Ast\RollbackTo;
 use Bleksak\SqliteParser\Ast\Savepoint;
@@ -129,8 +137,10 @@ use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token\AbortToken;
 use Bleksak\SqliteParser\Lexer\Token\AbstractToken;
 use Bleksak\SqliteParser\Lexer\Token\ActionToken;
+use Bleksak\SqliteParser\Lexer\Token\AddToken;
 use Bleksak\SqliteParser\Lexer\Token\AfterToken;
 use Bleksak\SqliteParser\Lexer\Token\AllToken;
+use Bleksak\SqliteParser\Lexer\Token\AlterToken;
 use Bleksak\SqliteParser\Lexer\Token\AlwaysToken;
 use Bleksak\SqliteParser\Lexer\Token\AnalyzeToken;
 use Bleksak\SqliteParser\Lexer\Token\AndToken;
@@ -153,6 +163,7 @@ use Bleksak\SqliteParser\Lexer\Token\CaseToken;
 use Bleksak\SqliteParser\Lexer\Token\CastToken;
 use Bleksak\SqliteParser\Lexer\Token\CheckToken;
 use Bleksak\SqliteParser\Lexer\Token\CollateToken;
+use Bleksak\SqliteParser\Lexer\Token\ColumnToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
 use Bleksak\SqliteParser\Lexer\Token\CommitToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
@@ -254,6 +265,7 @@ use Bleksak\SqliteParser\Lexer\Token\RecursiveToken;
 use Bleksak\SqliteParser\Lexer\Token\ReferencesToken;
 use Bleksak\SqliteParser\Lexer\Token\ReindexToken;
 use Bleksak\SqliteParser\Lexer\Token\ReleaseToken;
+use Bleksak\SqliteParser\Lexer\Token\RenameToken;
 use Bleksak\SqliteParser\Lexer\Token\ReplaceToken;
 use Bleksak\SqliteParser\Lexer\Token\RestrictToken;
 use Bleksak\SqliteParser\Lexer\Token\ReturningToken;
@@ -461,6 +473,10 @@ final class Parser
 
         if ($token instanceof DropToken) {
             return $this->parseDrop($spanStart);
+        }
+
+        if ($token instanceof AlterToken) {
+            return $this->parseAlterTable($spanStart);
         }
 
         $ctes = [];
@@ -1225,6 +1241,203 @@ final class Parser
      *
      * @throws ParseError
      */
+    /**
+     * Parses an ALTER TABLE statement with one of its nine actions.
+     *
+     * @throws ParseError
+     */
+    private function parseAlterTable(AbstractToken $spanStart): AlterTable
+    {
+        $this->advance(); // ALTER
+
+        $this->expect(TableToken::class);
+
+        $table = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $table;
+            $table = $this->parseName();
+        }
+
+        $actionTok = $this->peek();
+
+        if ($actionTok === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        if ($actionTok instanceof RenameToken) {
+            $this->advance(); // RENAME
+
+            if ($this->peek() instanceof ToToken) {
+                $this->advance();
+                $newName = $this->parseName();
+
+                $action = new RenameTableAction(
+                    newName: $newName,
+                    start: $actionTok->start,
+                    end: $newName->end,
+                );
+            } else {
+                $this->skipOptionalColumn();
+                $oldName = $this->parseName();
+                $this->expect(ToToken::class);
+                $newName = $this->parseName();
+
+                $action = new RenameColumnAction(
+                    oldName: $oldName,
+                    newName: $newName,
+                    start: $actionTok->start,
+                    end: $newName->end,
+                );
+            }
+        } elseif ($actionTok instanceof AddToken) {
+            $this->advance(); // ADD
+
+            if ($this->peek() instanceof ConstraintToken) {
+                $this->advance();
+                $name = $this->parseName();
+                $this->expect(CheckToken::class);
+                [$expr, $last] = $this->parseCheckExpr();
+                $onConflict = $this->parseOnConflict();
+
+                $action = new AddCheckAction(
+                    name: $name,
+                    expr: $expr,
+                    onConflict: $onConflict,
+                    start: $actionTok->start,
+                    end: ($onConflict ?? $last)->end,
+                );
+            } elseif ($this->peek() instanceof CheckToken) {
+                $this->advance();
+                [$expr, $last] = $this->parseCheckExpr();
+                $onConflict = $this->parseOnConflict();
+
+                $action = new AddCheckAction(
+                    name: null,
+                    expr: $expr,
+                    onConflict: $onConflict,
+                    start: $actionTok->start,
+                    end: ($onConflict ?? $last)->end,
+                );
+            } else {
+                $this->skipOptionalColumn();
+                $column = $this->parseColumnDef();
+
+                $action = new AddColumnAction(
+                    column: $column,
+                    start: $actionTok->start,
+                    end: $column->end,
+                );
+            }
+        } elseif ($actionTok instanceof DropToken) {
+            $this->advance(); // DROP
+
+            if ($this->peek() instanceof ConstraintToken) {
+                $this->advance();
+                $name = $this->parseName();
+
+                $action = new DropConstraintAction(
+                    name: $name,
+                    start: $actionTok->start,
+                    end: $name->end,
+                );
+            } else {
+                $this->skipOptionalColumn();
+                $column = $this->parseName();
+
+                $action = new DropColumnAction(
+                    column: $column,
+                    start: $actionTok->start,
+                    end: $column->end,
+                );
+            }
+        } elseif ($actionTok instanceof AlterToken) {
+            $this->advance(); // ALTER
+            $this->skipOptionalColumn();
+            $column = $this->parseName();
+
+            $setTok = $this->peek();
+
+            if ($setTok === null) {
+                throw $this->error('unexpected end of input');
+            }
+
+            if ($setTok instanceof SetToken) {
+                $this->advance(); // SET
+                $this->expect(NotToken::class);
+                $this->expect(NullToken::class);
+                $onConflict = $this->parseOnConflict();
+
+                $action = new AlterColumnNullAction(
+                    column: $column,
+                    notNull: true,
+                    onConflict: $onConflict,
+                    start: $actionTok->start,
+                    end: ($onConflict ?? $setTok)->end,
+                );
+            } elseif ($setTok instanceof DropToken) {
+                $this->advance(); // DROP
+                $this->expect(NotToken::class);
+                $this->expect(NullToken::class);
+
+                $action = new AlterColumnNullAction(
+                    column: $column,
+                    notNull: false,
+                    onConflict: null,
+                    start: $actionTok->start,
+                    end: $setTok->end,
+                );
+            } else {
+                throw $this->error(
+                    'expected SET NOT NULL or DROP NOT NULL',
+                    $setTok,
+                );
+            }
+        } else {
+            throw $this->error('expected an ALTER TABLE action', $actionTok);
+        }
+
+        return new AlterTable(
+            table: $table,
+            db: $db,
+            action: $action,
+            start: $spanStart->start,
+            end: $action->end,
+        );
+    }
+
+    /**
+     * Consumes the optional COLUMN keyword where the grammar allows it.
+     *
+     * @throws ParseError
+     */
+    private function skipOptionalColumn(): void
+    {
+        if (!$this->peek() instanceof ColumnToken) {
+            return;
+        }
+
+        $this->advance();
+    }
+
+    /**
+     * Parses `LP expr RP`, returning the expression and the closing token.
+     *
+     * @return array{0: AbstractExpr, 1: AbstractToken}
+     *
+     * @throws ParseError
+     */
+    private function parseCheckExpr(): array
+    {
+        $this->expect(LeftParenToken::class);
+        $expr = $this->parseExpr();
+        $last = $this->expect(RightParenToken::class);
+
+        return [$expr, $last];
+    }
+
     private function parseDrop(AbstractToken $spanStart): Drop
     {
         $this->advance(); // DROP
