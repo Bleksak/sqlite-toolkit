@@ -159,6 +159,16 @@ final class ParseQueryTest extends TestCase
                 self::assertSelect($s);
             },
         ];
+        yield 'select where' => [
+            'SELECT a FROM t WHERE a = 1;',
+            static function (StatementInterface $s): void {
+                $one = self::single($s);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($one->where)->op,
+                );
+            },
+        ];
         yield 'columns from table' => [
             'SELECT a, b FROM t',
             static function (StatementInterface $s): void {
@@ -393,6 +403,33 @@ final class ParseQueryTest extends TestCase
                 $call = $expr;
                 self::assertInstanceOf(BinaryExpr::class, $call->filter);
                 self::assertSame('w', $call->window?->name?->text);
+            },
+        ];
+        yield 'filter without over' => [
+            'SELECT sum(x) FILTER (WHERE x > 0) FROM t',
+            static function (StatementInterface $s): void {
+                $call = self::lit(
+                    self::single($s)->items[0]->expr,
+                    Call::class,
+                );
+                self::assertNotNull($call->filter);
+                self::assertNull($call->window);
+            },
+        ];
+        yield 'over empty spec' => [
+            'SELECT sum(x) OVER () FROM t',
+            static function (StatementInterface $s): void {
+                $call = self::lit(
+                    self::single($s)->items[0]->expr,
+                    Call::class,
+                );
+                self::assertNotNull($call->window);
+                self::assertNull($call->window->name);
+                $spec = $call->window->spec;
+                self::assertNotNull($spec);
+                self::assertCount(0, $spec->partitionBy);
+                self::assertCount(0, $spec->orderBy);
+                self::assertNull($spec->frame);
             },
         ];
         yield 'window spec' => [
@@ -761,6 +798,24 @@ final class ParseQueryTest extends TestCase
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(CurrentTime::class, $expr);
                 self::assertSame(CurrentTimeKind::Date, $expr->kind);
+            },
+        ];
+        yield 'current time values' => [
+            'SELECT CURRENT_DATE, CURRENT_TIME, CURRENT_TIMESTAMP FROM t',
+            static function (StatementInterface $s): void {
+                $items = self::single($s)->items;
+                self::assertSame(
+                    CurrentTimeKind::Date,
+                    self::lit($items[0]->expr, CurrentTime::class)->kind,
+                );
+                self::assertSame(
+                    CurrentTimeKind::Time,
+                    self::lit($items[1]->expr, CurrentTime::class)->kind,
+                );
+                self::assertSame(
+                    CurrentTimeKind::Timestamp,
+                    self::lit($items[2]->expr, CurrentTime::class)->kind,
+                );
             },
         ];
         yield 'quoted identifier forms' => [
@@ -1864,6 +1919,13 @@ final class ParseQueryTest extends TestCase
                 self::assertDelete($s->statement);
             },
         ];
+        yield 'explain insert' => [
+            'EXPLAIN INSERT INTO t VALUES (1);',
+            static function (StatementInterface $s): void {
+                self::assertInstanceOf(Explain::class, $s);
+                self::assertInsert($s->statement);
+            },
+        ];
         yield 'explain query plan delete' => [
             'EXPLAIN QUERY PLAN DELETE FROM t;',
             static function (StatementInterface $s): void {
@@ -2473,6 +2535,38 @@ final class ParseQueryTest extends TestCase
                 self::assertDelete($g->body[1]);
             },
         ];
+        yield 'create trigger instead of insert' => [
+            'CREATE TRIGGER trg INSTEAD OF INSERT ON v BEGIN DELETE FROM o; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertSame(TriggerTiming::InsteadOf, $g->timing);
+                self::assertSame(TriggerEventKind::Insert, $g->event->kind);
+                self::assertCount(0, $g->event->columns);
+                self::assertSame('v', $g->onTable->text);
+                self::assertDelete($g->body[0]);
+            },
+        ];
+        yield 'create trigger instead of delete' => [
+            'CREATE TRIGGER trg INSTEAD OF DELETE ON v BEGIN INSERT INTO o VALUES (1); END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertSame(TriggerTiming::InsteadOf, $g->timing);
+                self::assertSame(TriggerEventKind::Delete, $g->event->kind);
+                self::assertCount(0, $g->event->columns);
+                self::assertInsert($g->body[0]);
+            },
+        ];
+        yield 'create trigger without for each row' => [
+            'CREATE TRIGGER trg AFTER UPDATE ON t BEGIN UPDATE t SET a = 1; END;',
+            static function (StatementInterface $s): void {
+                $g = self::assertCreateTrigger($s);
+                self::assertSame(TriggerTiming::After, $g->timing);
+                self::assertSame(TriggerEventKind::Update, $g->event->kind);
+                self::assertCount(0, $g->event->columns);
+                self::assertTrue($g->forEachRow);
+                self::assertUpdate($g->body[0]);
+            },
+        ];
 
         // --- DDL: create virtual table ---
         yield 'create virtual table' => [
@@ -2537,6 +2631,30 @@ final class ParseQueryTest extends TestCase
             'DROP TRIGGER g;',
             static function (StatementInterface $s): void {
                 self::assertSame(DropKind::Trigger, self::assertDrop($s)->kind);
+            },
+        ];
+        yield 'drop index if exists' => [
+            'DROP INDEX IF EXISTS i;',
+            static function (StatementInterface $s): void {
+                $d = self::assertDrop($s);
+                self::assertSame(DropKind::Index, $d->kind);
+                self::assertTrue($d->ifExists);
+            },
+        ];
+        yield 'drop view if exists' => [
+            'DROP VIEW IF EXISTS v;',
+            static function (StatementInterface $s): void {
+                $d = self::assertDrop($s);
+                self::assertSame(DropKind::View, $d->kind);
+                self::assertTrue($d->ifExists);
+            },
+        ];
+        yield 'drop trigger if exists' => [
+            'DROP TRIGGER IF EXISTS g;',
+            static function (StatementInterface $s): void {
+                $d = self::assertDrop($s);
+                self::assertSame(DropKind::Trigger, $d->kind);
+                self::assertTrue($d->ifExists);
             },
         ];
         yield 'drop table database qualified' => [
@@ -2848,6 +2966,38 @@ final class ParseQueryTest extends TestCase
             static function (AbstractExpr $e): void {
                 self::assertInstanceOf(LikeExpr::class, $e);
                 self::assertSame(LikeOp::Glob, $e->op);
+            },
+        ];
+        yield 'like lowercase' => [
+            'a like b',
+            static function (AbstractExpr $e): void {
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame(LikeOp::Like, $e->op);
+                self::assertFalse($e->not);
+            },
+        ];
+        yield 'not glob' => [
+            'a NOT GLOB b',
+            static function (AbstractExpr $e): void {
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame(LikeOp::Glob, $e->op);
+                self::assertTrue($e->not);
+            },
+        ];
+        yield 'not regexp' => [
+            'a NOT REGEXP b',
+            static function (AbstractExpr $e): void {
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame(LikeOp::Regexp, $e->op);
+                self::assertTrue($e->not);
+            },
+        ];
+        yield 'not match' => [
+            'a NOT MATCH b',
+            static function (AbstractExpr $e): void {
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertSame(LikeOp::Match, $e->op);
+                self::assertTrue($e->not);
             },
         ];
         yield 'regexp' => [
