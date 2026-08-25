@@ -30,6 +30,7 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\ConstraintNamed;
 use Bleksak\SqliteParser\Ast\ConstraintNamedTable;
 use Bleksak\SqliteParser\Ast\CreateTable;
+use Bleksak\SqliteParser\Ast\CreateVirtualTable;
 use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\CurrentTime;
 use Bleksak\SqliteParser\Ast\DefaultConstraint;
@@ -39,12 +40,14 @@ use Bleksak\SqliteParser\Ast\Detach;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
+use Bleksak\SqliteParser\Ast\Drop;
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Enum\CurrentTimeKind;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
+use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
@@ -161,6 +164,7 @@ use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
 use Bleksak\SqliteParser\Lexer\Token\DoToken;
 use Bleksak\SqliteParser\Lexer\Token\DotToken;
 use Bleksak\SqliteParser\Lexer\Token\DoubleQuotedToken;
+use Bleksak\SqliteParser\Lexer\Token\DropToken;
 use Bleksak\SqliteParser\Lexer\Token\ElseToken;
 use Bleksak\SqliteParser\Lexer\Token\EndToken;
 use Bleksak\SqliteParser\Lexer\Token\EqualToken;
@@ -187,6 +191,7 @@ use Bleksak\SqliteParser\Lexer\Token\IfToken;
 use Bleksak\SqliteParser\Lexer\Token\IgnoreToken;
 use Bleksak\SqliteParser\Lexer\Token\ImmediateToken;
 use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
+use Bleksak\SqliteParser\Lexer\Token\IndexToken;
 use Bleksak\SqliteParser\Lexer\Token\InitiallyToken;
 use Bleksak\SqliteParser\Lexer\Token\InsertToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
@@ -258,6 +263,7 @@ use Bleksak\SqliteParser\Lexer\Token\ThenToken;
 use Bleksak\SqliteParser\Lexer\Token\TiesToken;
 use Bleksak\SqliteParser\Lexer\Token\ToToken;
 use Bleksak\SqliteParser\Lexer\Token\TransactionToken;
+use Bleksak\SqliteParser\Lexer\Token\TriggerToken;
 use Bleksak\SqliteParser\Lexer\Token\UnboundedToken;
 use Bleksak\SqliteParser\Lexer\Token\UnionToken;
 use Bleksak\SqliteParser\Lexer\Token\UniqueToken;
@@ -266,6 +272,8 @@ use Bleksak\SqliteParser\Lexer\Token\UsingToken;
 use Bleksak\SqliteParser\Lexer\Token\VacuumToken;
 use Bleksak\SqliteParser\Lexer\Token\ValuesToken;
 use Bleksak\SqliteParser\Lexer\Token\VariableToken;
+use Bleksak\SqliteParser\Lexer\Token\ViewToken;
+use Bleksak\SqliteParser\Lexer\Token\VirtualToken;
 use Bleksak\SqliteParser\Lexer\Token\WhenToken;
 use Bleksak\SqliteParser\Lexer\Token\WhereToken;
 use Bleksak\SqliteParser\Lexer\Token\WindowToken;
@@ -437,6 +445,10 @@ final class Parser
 
         if ($token instanceof CreateToken) {
             return $this->parseCreate($spanStart);
+        }
+
+        if ($token instanceof DropToken) {
+            return $this->parseDrop($spanStart);
         }
 
         $ctes = null;
@@ -733,7 +745,129 @@ final class Parser
             return $this->parseCreateTable($temp, $startTok);
         }
 
-        throw $this->error('expected TABLE after CREATE', $this->peek());
+        if ($this->peek() instanceof VirtualToken) {
+            return $this->parseCreateVirtualTable($temp, $startTok);
+        }
+
+        throw $this->error(
+            'expected TABLE or VIRTUAL TABLE after CREATE',
+            $this->peek(),
+        );
+    }
+
+    /**
+     * Parses `DROP {TABLE|INDEX|VIEW|TRIGGER} [IF EXISTS] nm`.
+     *
+     * @throws ParseError
+     */
+    private function parseDrop(AbstractToken $spanStart): Drop
+    {
+        $this->advance(); // DROP
+
+        $kind = match (true) {
+            $this->peek() instanceof TableToken => DropKind::Table,
+            $this->peek() instanceof IndexToken => DropKind::Index,
+            $this->peek() instanceof ViewToken => DropKind::View,
+            $this->peek() instanceof TriggerToken => DropKind::Trigger,
+            default => throw $this->error(
+                'expected TABLE, INDEX, VIEW, or TRIGGER after DROP',
+                $this->peek(),
+            ),
+        };
+
+        $this->advance(); // kind keyword
+
+        $ifExists = false;
+
+        if ($this->peek() instanceof IfToken) {
+            $this->advance();
+            $this->expect(ExistsToken::class);
+            $ifExists = true;
+        }
+
+        $name = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        }
+
+        return new Drop(
+            kind: $kind,
+            name: $name,
+            db: $db,
+            ifExists: $ifExists,
+            start: $spanStart->start,
+            end: $name->end,
+        );
+    }
+
+    /**
+     * Parses `VIRTUAL TABLE [IF NOT EXISTS] fullname USING module [(args)]`.
+     * The module argument list is stored as an opaque token stream.
+     *
+     * @throws ParseError
+     */
+    private function parseCreateVirtualTable(
+        bool $temp,
+        AbstractToken $startTok,
+    ): CreateVirtualTable {
+        $this->advance(); // VIRTUAL
+
+        $this->expect(TableToken::class);
+
+        $ifNotExists = false;
+
+        if ($this->peek() instanceof IfToken) {
+            $this->advance();
+            $this->expect(NotToken::class);
+            $this->expect(ExistsToken::class);
+            $ifNotExists = true;
+        }
+
+        $name = $this->parseName();
+        $db = null;
+
+        if ($this->peek() instanceof DotToken) {
+            $this->advance();
+            $db = $name;
+            $name = $this->parseName();
+        }
+
+        $this->expect(UsingToken::class);
+
+        $module = $this->parseName();
+        $end = $module->end;
+
+        $args = [];
+
+        if ($this->peek() instanceof LeftParenToken) {
+            $this->advance();
+
+            while (true) {
+                $token = $this->advance();
+
+                if ($token instanceof RightParenToken) {
+                    $end = $token->end;
+                    break;
+                }
+
+                $args[] = $token;
+            }
+        }
+
+        return new CreateVirtualTable(
+            db: $db,
+            name: $name,
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            module: $module,
+            args: $args,
+            start: $startTok->start,
+            end: $end,
+        );
     }
 
     /**

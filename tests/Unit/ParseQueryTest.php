@@ -51,6 +51,7 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Enum\CurrentTimeKind;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
+use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
@@ -2445,7 +2446,7 @@ final class ParseQueryTest extends TestCase
             'DROP TABLE t;',
             static function (StatementInterface $s): void {
                 $d = self::assertDrop($s);
-                self::assertSame('table', $d->kind);
+                self::assertSame(DropKind::Table, $d->kind);
                 self::assertSame('t', $d->name->text);
                 self::assertNull($d->db);
                 self::assertFalse($d->ifExists);
@@ -2460,19 +2461,19 @@ final class ParseQueryTest extends TestCase
         yield 'drop index' => [
             'DROP INDEX i;',
             static function (StatementInterface $s): void {
-                self::assertSame('index', self::assertDrop($s)->kind);
+                self::assertSame(DropKind::Index, self::assertDrop($s)->kind);
             },
         ];
         yield 'drop view' => [
             'DROP VIEW v;',
             static function (StatementInterface $s): void {
-                self::assertSame('view', self::assertDrop($s)->kind);
+                self::assertSame(DropKind::View, self::assertDrop($s)->kind);
             },
         ];
         yield 'drop trigger' => [
             'DROP TRIGGER g;',
             static function (StatementInterface $s): void {
-                self::assertSame('trigger', self::assertDrop($s)->kind);
+                self::assertSame(DropKind::Trigger, self::assertDrop($s)->kind);
             },
         ];
         yield 'drop table database qualified' => [
@@ -3047,6 +3048,7 @@ final class ParseQueryTest extends TestCase
             'CREATE VIRTUAL TABLE v;',
         ];
         yield 'drop without type' => ['DROP t;'];
+        yield 'drop virtual table' => ['DROP VIRTUAL TABLE vt;'];
         yield 'trigger body missing final semicolon' => [
             'CREATE TRIGGER g AFTER INSERT ON t BEGIN UPDATE t SET a = 1 END;',
         ];
