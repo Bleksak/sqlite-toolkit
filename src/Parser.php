@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AstNode;
+use Bleksak\SqliteParser\Ast\Begin;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\BinaryExpr;
 use Bleksak\SqliteParser\Ast\BlobLiteral;
@@ -12,6 +13,7 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\CaseExpr;
 use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\CollateExpr;
+use Bleksak\SqliteParser\Ast\Commit;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\CompoundTerm;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
@@ -22,6 +24,7 @@ use Bleksak\SqliteParser\Ast\Delete;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\DoUpdate;
+use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
@@ -58,6 +61,7 @@ use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\Parameter;
+use Bleksak\SqliteParser\Ast\Rollback;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SelectOpInterface;
@@ -88,6 +92,7 @@ use Bleksak\SqliteParser\Lexer\Token\AndToken;
 use Bleksak\SqliteParser\Lexer\Token\AscToken;
 use Bleksak\SqliteParser\Lexer\Token\AsToken;
 use Bleksak\SqliteParser\Lexer\Token\BackquotedToken;
+use Bleksak\SqliteParser\Lexer\Token\BeginToken;
 use Bleksak\SqliteParser\Lexer\Token\BetweenToken;
 use Bleksak\SqliteParser\Lexer\Token\BitAndToken;
 use Bleksak\SqliteParser\Lexer\Token\BitNotToken;
@@ -99,12 +104,14 @@ use Bleksak\SqliteParser\Lexer\Token\CaseToken;
 use Bleksak\SqliteParser\Lexer\Token\CastToken;
 use Bleksak\SqliteParser\Lexer\Token\CollateToken;
 use Bleksak\SqliteParser\Lexer\Token\CommaToken;
+use Bleksak\SqliteParser\Lexer\Token\CommitToken;
 use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
 use Bleksak\SqliteParser\Lexer\Token\ConflictToken;
 use Bleksak\SqliteParser\Lexer\Token\CtimeKwToken;
 use Bleksak\SqliteParser\Lexer\Token\CurrentToken;
 use Bleksak\SqliteParser\Lexer\Token\DblquotedToken;
 use Bleksak\SqliteParser\Lexer\Token\DefaultToken;
+use Bleksak\SqliteParser\Lexer\Token\DeferredToken;
 use Bleksak\SqliteParser\Lexer\Token\DeleteToken;
 use Bleksak\SqliteParser\Lexer\Token\DescToken;
 use Bleksak\SqliteParser\Lexer\Token\DistinctToken;
@@ -116,6 +123,7 @@ use Bleksak\SqliteParser\Lexer\Token\EqToken;
 use Bleksak\SqliteParser\Lexer\Token\EscapeToken;
 use Bleksak\SqliteParser\Lexer\Token\ExceptToken;
 use Bleksak\SqliteParser\Lexer\Token\ExcludeToken;
+use Bleksak\SqliteParser\Lexer\Token\ExclusiveToken;
 use Bleksak\SqliteParser\Lexer\Token\ExistsToken;
 use Bleksak\SqliteParser\Lexer\Token\ExplainToken;
 use Bleksak\SqliteParser\Lexer\Token\FailToken;
@@ -130,6 +138,7 @@ use Bleksak\SqliteParser\Lexer\Token\GtToken;
 use Bleksak\SqliteParser\Lexer\Token\HavingToken;
 use Bleksak\SqliteParser\Lexer\Token\IdToken;
 use Bleksak\SqliteParser\Lexer\Token\IgnoreToken;
+use Bleksak\SqliteParser\Lexer\Token\ImmediateToken;
 use Bleksak\SqliteParser\Lexer\Token\IndexedToken;
 use Bleksak\SqliteParser\Lexer\Token\InsertToken;
 use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
@@ -189,6 +198,7 @@ use Bleksak\SqliteParser\Lexer\Token\StarToken;
 use Bleksak\SqliteParser\Lexer\Token\StringToken;
 use Bleksak\SqliteParser\Lexer\Token\ThenToken;
 use Bleksak\SqliteParser\Lexer\Token\TiesToken;
+use Bleksak\SqliteParser\Lexer\Token\TransactionToken;
 use Bleksak\SqliteParser\Lexer\Token\UnboundedToken;
 use Bleksak\SqliteParser\Lexer\Token\UnionToken;
 use Bleksak\SqliteParser\Lexer\Token\UpdateToken;
@@ -301,7 +311,36 @@ final class Parser
             return $this->parseExplain();
         }
 
+        return $this->parseCmd();
+    }
+
+    /**
+     * Parses one statement form after any EXPLAIN prefix.
+     *
+     * @throws ParseError
+     */
+    private function parseCmd(): StatementInterface
+    {
+        $token = $this->peek();
+
+        if ($token === null) {
+            throw $this->error('unexpected end of input');
+        }
+
         $spanStart = $token;
+
+        if ($token instanceof BeginToken) {
+            return $this->parseBegin($spanStart);
+        }
+
+        if ($token instanceof CommitToken || $token instanceof EndToken) {
+            return $this->parseCommit($spanStart);
+        }
+
+        if ($token instanceof RollbackToken) {
+            return $this->parseRollback($spanStart);
+        }
+
         $ctes = null;
         $recursive = false;
 
@@ -740,6 +779,121 @@ final class Parser
     }
 
     /**
+     * Parses `BEGIN [mode] [TRANSACTION [nm]]`.
+     *
+     * @throws ParseError
+     */
+    private function parseBegin(AbstractToken $startTok): Begin
+    {
+        $this->advance();
+
+        $mode = BeginMode::Deferred;
+        $end = $startTok->end;
+        $token = $this->peek();
+
+        if (
+            $token instanceof DeferredToken
+            || $token instanceof ImmediateToken
+            || $token instanceof ExclusiveToken
+        ) {
+            $this->advance();
+            $end = $token->end;
+
+            $mode = match (true) {
+                $token instanceof ImmediateToken => BeginMode::Immediate,
+                $token instanceof ExclusiveToken => BeginMode::Exclusive,
+                default => BeginMode::Deferred,
+            };
+        } elseif (
+            $token !== null
+            && !$token instanceof TransactionToken
+            && !$token instanceof SemicolonToken
+        ) {
+            throw $this->error('expected transaction mode', $token);
+        }
+
+        $txTok = $this->peek();
+
+        if ($txTok instanceof TransactionToken) {
+            $this->advance();
+            $end = $txTok->end;
+        }
+
+        $name = null;
+        $token = $this->peek();
+
+        if ($token !== null && $this->isName($token)) {
+            $name = $this->parseName();
+            $end = $name->end;
+        }
+
+        return new Begin(
+            mode: $mode,
+            name: $name,
+            start: $startTok->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * Parses `COMMIT [TRANSACTION [nm]]` (END is an alias for COMMIT).
+     *
+     * @throws ParseError
+     */
+    private function parseCommit(AbstractToken $startTok): Commit
+    {
+        $this->advance();
+
+        $end = $startTok->end;
+
+        $txTok = $this->peek();
+
+        if ($txTok instanceof TransactionToken) {
+            $this->advance();
+            $end = $txTok->end;
+        }
+
+        $name = null;
+        $token = $this->peek();
+
+        if ($token !== null && $this->isName($token)) {
+            $name = $this->parseName();
+            $end = $name->end;
+        }
+
+        return new Commit(name: $name, start: $startTok->start, end: $end);
+    }
+
+    /**
+     * Parses `ROLLBACK [TRANSACTION [nm]]`.
+     *
+     * @throws ParseError
+     */
+    private function parseRollback(AbstractToken $startTok): Rollback
+    {
+        $this->advance();
+
+        $end = $startTok->end;
+
+        $txTok = $this->peek();
+
+        if ($txTok instanceof TransactionToken) {
+            $this->advance();
+            $end = $txTok->end;
+        }
+
+        $name = null;
+        $token = $this->peek();
+
+        if ($token !== null && $this->isName($token)) {
+            $name = $this->parseName();
+            $end = $name->end;
+        }
+
+        return new Rollback(name: $name, start: $startTok->start, end: $end);
+    }
+
+    /**
      * @throws ParseError
      */
     private function parseExplain(): Explain
@@ -756,7 +910,7 @@ final class Parser
             $queryPlan = true;
         }
 
-        $statement = $this->parseSelect();
+        $statement = $this->parseCmd();
 
         return new Explain(
             queryPlan: $queryPlan,
