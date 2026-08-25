@@ -395,6 +395,127 @@ final class ParseQueryTest extends TestCase
                 self::assertCount(1, $orderBy);
             },
         ];
+        yield 'boolean values' => [
+            'SELECT true, false FROM t',
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertSame(
+                    '1',
+                    self::lit($exprs[0], IntegerLiteral::class)->value,
+                );
+                self::assertSame(
+                    '0',
+                    self::lit($exprs[1], IntegerLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'date functions' => [
+            "SELECT datetime('now'), julianday('now'), date('now'), time('now'), strftime('%Y-%m-%d', 'now') FROM t",
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(5, $exprs);
+                self::assertSame(
+                    'datetime',
+                    self::lit($exprs[0], Call::class)->name->text,
+                );
+                self::assertSame(
+                    'now',
+                    self::lit($exprs[0]->args[0], StringLiteral::class)->value,
+                );
+                self::assertSame(
+                    '%Y-%m-%d',
+                    self::lit($exprs[4]->args[0], StringLiteral::class)->value,
+                );
+            },
+        ];
+        yield 'math functions' => [
+            'SELECT abs(-42), round(3.14159, 2), max(10, 20, 5), min(10, 20, 5), random(), randomblob(16), changes(), last_insert_rowid(), sqlite_version() FROM t',
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(9, $exprs);
+                $abs = self::lit($exprs[0], Call::class);
+                self::assertSame('abs', $abs->name->text);
+                self::assertInstanceOf(UnaryExpr::class, $abs->args[0]);
+                self::assertCount(2, self::lit($exprs[1], Call::class)->args);
+                self::assertCount(3, self::lit($exprs[2], Call::class)->args);
+                self::assertSame([], self::lit($exprs[4], Call::class)->args);
+            },
+        ];
+        yield 'string functions' => [
+            'SELECT length(\'hello\'), lower(\'HELLO\'), upper(\'hello\'), trim(\'   hello   \'), ltrim(\'   hello\'), rtrim(\'hello   \'), substr(\'hello\', 2, 3), replace(\'hello\', \'l\', \'x\'), instr(\'hello\', \'ll\'), \'hello\' || \' \' || \'world\' FROM t',
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(10, $exprs);
+                self::assertSame(
+                    'length',
+                    self::lit($exprs[0], Call::class)->name->text,
+                );
+                self::assertCount(3, self::lit($exprs[6], Call::class)->args);
+                self::assertSame(
+                    'replace',
+                    self::lit($exprs[7], Call::class)->name->text,
+                );
+                $concat = self::bin($exprs[9]);
+                self::assertSame(BinaryOperator::Concat, $concat->op);
+                self::assertInstanceOf(BinaryExpr::class, $concat->left);
+                self::assertInstanceOf(StringLiteral::class, $concat->right);
+            },
+        ];
+        yield 'null functions' => [
+            'SELECT coalesce(a, b, c), nullif(a, b), ifnull(a, b), iif(cond, a, b), typeof(v), quote(v), hex(v) FROM t',
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(7, $exprs);
+                self::assertCount(3, self::lit($exprs[0], Call::class)->args);
+                self::assertCount(3, self::lit($exprs[3], Call::class)->args);
+                self::assertSame(
+                    'typeof',
+                    self::lit($exprs[4], Call::class)->name->text,
+                );
+            },
+        ];
+        yield 'aggregate functions' => [
+            'SELECT count(*), sum(amount), avg(amount), min(amount), max(amount), group_concat(name) FROM t',
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(6, $exprs);
+                $count = self::lit($exprs[0], Call::class);
+                self::assertTrue($count->star);
+                self::assertSame([], $count->args);
+                foreach (\array_slice($exprs, 1) as $expr) {
+                    self::assertCount(1, self::lit($expr, Call::class)->args);
+                }
+            },
+        ];
+        yield 'window functions' => [
+            'SELECT row_number() OVER (), rank() OVER w, dense_rank() OVER w, lag(a, 1) OVER w, lead(a, 1) OVER w, first_value(a) OVER w, last_value(a) OVER w FROM t',
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(7, $exprs);
+                $first = self::lit($exprs[0], Call::class);
+                self::assertSame('row_number', $first->name->text);
+                self::assertNotNull($first->window);
+                self::assertNull($first->window->name);
+                self::assertNotNull($first->window->spec);
+                self::assertSame(
+                    'w',
+                    self::lit($exprs[1], Call::class)->window?->name?->text,
+                );
+                self::assertCount(2, self::lit($exprs[3], Call::class)->args);
+            },
+        ];
+        yield 'json functions' => [
+            "SELECT json(a), json_extract(a, 'b'), json_array(1, 2), json_object('k', v) FROM t",
+            static function (StatementInterface $s): void {
+                $exprs = self::exprs($s);
+                self::assertCount(4, $exprs);
+                self::assertCount(2, self::lit($exprs[1], Call::class)->args);
+                self::assertSame(
+                    'k',
+                    self::lit($exprs[3]->args[0], StringLiteral::class)->value,
+                );
+            },
+        ];
         yield 'filter and over' => [
             'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t',
             static function (StatementInterface $s): void {
