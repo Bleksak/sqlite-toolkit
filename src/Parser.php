@@ -44,6 +44,7 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Enum\CurrentTimeKind;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
+use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
 use Bleksak\SqliteParser\Ast\Enum\FrameKind;
@@ -55,8 +56,8 @@ use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\Expr;
-use Bleksak\SqliteParser\Ast\FkAction;
 use Bleksak\SqliteParser\Ast\FloatLiteral;
+use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
 use Bleksak\SqliteParser\Ast\ForeignKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Frame;
@@ -815,7 +816,7 @@ final class Parser
      * Columns come first, always comma-separated; commas between table
      * constraints are optional. A column cannot follow a table constraint.
      *
-     * @return array{0: list<ColumnDef>, 1: list<TableConstraintInterface>, 2: AbstractToken}
+     * @return array{0: list<ColumnDef>, 1: list<TableConstraintInterface>, 2: ColumnDef|TableConstraintInterface}
      *
      * @throws ParseError
      */
@@ -823,7 +824,6 @@ final class Parser
     {
         $columns = [];
         $constraints = [];
-        $last = null;
         $seenConstraint = false;
 
         while (true) {
@@ -864,10 +864,6 @@ final class Parser
             }
 
             break;
-        }
-
-        if ($last === null) {
-            throw $this->error('expected column definition');
         }
 
         $this->expect(RightParenToken::class);
@@ -1194,7 +1190,7 @@ final class Parser
         if ($value instanceof DotPath && \count($value->parts) === 1) {
             $first = $value->parts[0];
 
-            if ($first instanceof Name && !$first->quoted) {
+            if (!$first->quoted) {
                 $bare = $first;
             }
         }
@@ -1361,7 +1357,7 @@ final class Parser
      * Parses `MATCH nm` / `ON INSERT|DELETE|UPDATE ref-action` arguments.
      * ON INSERT is accepted but has no effect.
      *
-     * @return array{0: ?Name, 1: ?FkAction, 2: ?FkAction, 3: int}
+     * @return array{0: ?Name, 1: ?ForeignKeyAction, 2: ?ForeignKeyAction, 3: int}
      *
      * @throws ParseError
      */
@@ -1420,7 +1416,7 @@ final class Parser
      *
      * @throws ParseError
      */
-    private function parseRefAction(): FkAction
+    private function parseRefAction(): ForeignKeyAction
     {
         $token = $this->peek();
 
@@ -1429,16 +1425,16 @@ final class Parser
             $what = $this->advance();
 
             if ($what instanceof NullToken) {
-                return new FkAction(
-                    kind: 'set null',
+                return new ForeignKeyAction(
+                    kind: ForeignKeyActionKind::SetNull,
                     start: $set->start,
                     end: $what->end,
                 );
             }
 
             if ($what instanceof DefaultToken) {
-                return new FkAction(
-                    kind: 'set default',
+                return new ForeignKeyAction(
+                    kind: ForeignKeyActionKind::SetDefault,
                     start: $set->start,
                     end: $what->end,
                 );
@@ -1450,16 +1446,16 @@ final class Parser
         $first = $this->advance();
 
         if ($first instanceof CascadeToken) {
-            return new FkAction(
-                kind: 'cascade',
+            return new ForeignKeyAction(
+                kind: ForeignKeyActionKind::Cascade,
                 start: $first->start,
                 end: $first->end,
             );
         }
 
         if ($first instanceof RestrictToken) {
-            return new FkAction(
-                kind: 'restrict',
+            return new ForeignKeyAction(
+                kind: ForeignKeyActionKind::Restrict,
                 start: $first->start,
                 end: $first->end,
             );
@@ -1468,8 +1464,8 @@ final class Parser
         if ($first instanceof NoToken && $this->peek() instanceof ActionToken) {
             $action = $this->advance();
 
-            return new FkAction(
-                kind: 'no action',
+            return new ForeignKeyAction(
+                kind: ForeignKeyActionKind::NoAction,
                 start: $first->start,
                 end: $action->end,
             );

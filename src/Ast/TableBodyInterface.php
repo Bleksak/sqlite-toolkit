@@ -7,4 +7,9 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Marker for CREATE TABLE bodies (column list or AS SELECT).
  */
-interface TableBodyInterface {}
+interface TableBodyInterface
+{
+    public int $start { get; }
+
+    public int $end { get; }
+}

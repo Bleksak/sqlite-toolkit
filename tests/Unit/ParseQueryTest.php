@@ -50,6 +50,7 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Enum\CurrentTimeKind;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
+use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
 use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
 use Bleksak\SqliteParser\Ast\Enum\FrameKind;
@@ -2093,8 +2094,14 @@ final class ParseQueryTest extends TestCase
                 self::assertNull($c->db);
                 self::assertSame('id', $c->refColumns[0]->text);
                 self::assertSame('FULL', $c->match?->text);
-                self::assertSame('cascade', $c->onDelete?->kind);
-                self::assertSame('set null', $c->onUpdate?->kind);
+                self::assertSame(
+                    ForeignKeyActionKind::Cascade,
+                    $c->onDelete?->kind,
+                );
+                self::assertSame(
+                    ForeignKeyActionKind::SetNull,
+                    $c->onUpdate?->kind,
+                );
                 self::assertFalse($c->deferrable);
                 self::assertFalse($c->initiallyDeferred);
             },
@@ -2215,7 +2222,10 @@ final class ParseQueryTest extends TestCase
                 self::assertSame('s', $c->table->text);
                 self::assertSame('i', $c->refColumns[0]->text);
                 self::assertSame('j', $c->refColumns[1]->text);
-                self::assertSame('cascade', $c->onDelete?->kind);
+                self::assertSame(
+                    ForeignKeyActionKind::Cascade,
+                    $c->onDelete?->kind,
+                );
                 self::assertNull($c->onUpdate);
             },
         ];

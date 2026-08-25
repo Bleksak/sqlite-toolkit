@@ -7,4 +7,9 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Marker for table-level constraints.
  */
-interface TableConstraintInterface {}
+interface TableConstraintInterface
+{
+    public int $start { get; }
+
+    public int $end { get; }
+}

@@ -296,8 +296,8 @@ final class ForeignKeyColumnConstraint extends AstNode
     public readonly ?Name $db;
     public readonly ?list<Name> $refColumns;
     public readonly ?Name $match;
-    public readonly ?FkAction $onDelete;
-    public readonly ?FkAction $onUpdate;
+    public readonly ?ForeignKeyAction $onDelete;
+    public readonly ?ForeignKeyAction $onUpdate;
     public readonly bool $deferrable;
     public readonly bool $initiallyDeferred;
 }
@@ -340,14 +340,14 @@ final class ForeignKeyTableConstraint extends AstNode
     public readonly ?Name $db;
     public readonly ?list<Name> $refColumns;
     public readonly ?Name $match;
-    public readonly ?FkAction $onDelete;
-    public readonly ?FkAction $onUpdate;
+    public readonly ?ForeignKeyAction $onDelete;
+    public readonly ?ForeignKeyAction $onUpdate;
     public readonly bool $deferrable;
     public readonly bool $initiallyDeferred;
 }
-final class FkAction extends AstNode
-{   // set null | set default | cascade | restrict | no action
-    public readonly string $kind;
+final class ForeignKeyAction extends AstNode
+{
+    public readonly ForeignKeyActionKind $kind;  // set null | set default | cascade | restrict | no action
 }
 
 final class CreateIndex implements StatementInterface
@@ -377,7 +377,7 @@ final class CreateTrigger implements StatementInterface
     public readonly Name $name;
     public readonly bool $temp;
     public readonly bool $ifNotExists;
-    public readonly ?string $timing;     // 'before' | 'after' | 'instead of' | null
+    public readonly ?TriggerTiming $timing;     // before | after | instead of | null
     public readonly TriggerEvent $event;
     public readonly Name $onTable;
     public readonly ?Name $onTableDb;
@@ -388,7 +388,7 @@ final class CreateTrigger implements StatementInterface
 
 final class TriggerEvent extends AstNode
 {
-    public readonly string $kind;        // 'insert' | 'delete' | 'update'
+    public readonly TriggerEventKind $kind;  // insert | delete | update
     public readonly ?list<Name> $columns;   // UPDATE OF a, b
 }
 
@@ -404,7 +404,7 @@ final class CreateVirtualTable implements StatementInterface
 
 final class Drop implements StatementInterface
 {
-    public readonly string $kind;        // 'table' | 'index' | 'view' | 'trigger'
+    public readonly DropKind $kind;      // table | index | view | trigger
     public readonly Name $name;
     public readonly ?Name $db;
     public readonly bool $ifExists;

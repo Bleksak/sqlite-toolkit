@@ -7,4 +7,9 @@ namespace Bleksak\SqliteParser\Ast;
 /**
  * @api Marker for column-level constraints.
  */
-interface ColumnConstraintInterface {}
+interface ColumnConstraintInterface
+{
+    public int $start { get; }
+
+    public int $end { get; }
+}
