@@ -4,133 +4,101 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Tests;
 
+use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Lexer;
-use Bleksak\SqliteParser\Lexer\Token\BackquotedToken;
-use Bleksak\SqliteParser\Lexer\Token\BitAndToken;
-use Bleksak\SqliteParser\Lexer\Token\BitNotToken;
-use Bleksak\SqliteParser\Lexer\Token\BitOrToken;
-use Bleksak\SqliteParser\Lexer\Token\BlobToken;
-use Bleksak\SqliteParser\Lexer\Token\BracketToken;
-use Bleksak\SqliteParser\Lexer\Token\CommaToken;
-use Bleksak\SqliteParser\Lexer\Token\ConcatToken;
-use Bleksak\SqliteParser\Lexer\Token\DotToken;
-use Bleksak\SqliteParser\Lexer\Token\DoubleQuotedToken;
-use Bleksak\SqliteParser\Lexer\Token\EqualToken;
-use Bleksak\SqliteParser\Lexer\Token\GreaterEqualToken;
-use Bleksak\SqliteParser\Lexer\Token\GreaterThanToken;
-use Bleksak\SqliteParser\Lexer\Token\IdentifierToken;
-use Bleksak\SqliteParser\Lexer\Token\IntegerToken;
-use Bleksak\SqliteParser\Lexer\Token\LeftParenToken;
-use Bleksak\SqliteParser\Lexer\Token\LeftShiftToken;
-use Bleksak\SqliteParser\Lexer\Token\LessEqualToken;
-use Bleksak\SqliteParser\Lexer\Token\LessThanToken;
-use Bleksak\SqliteParser\Lexer\Token\MinusToken;
-use Bleksak\SqliteParser\Lexer\Token\NotEqualToken;
-use Bleksak\SqliteParser\Lexer\Token\NumberWithSeparatorsToken;
-use Bleksak\SqliteParser\Lexer\Token\PercentToken;
-use Bleksak\SqliteParser\Lexer\Token\PlusToken;
-use Bleksak\SqliteParser\Lexer\Token\PointerToken;
-use Bleksak\SqliteParser\Lexer\Token\RealToken;
-use Bleksak\SqliteParser\Lexer\Token\RightParenToken;
-use Bleksak\SqliteParser\Lexer\Token\RightShiftToken;
-use Bleksak\SqliteParser\Lexer\Token\SelectToken;
-use Bleksak\SqliteParser\Lexer\Token\SemicolonToken;
-use Bleksak\SqliteParser\Lexer\Token\SlashToken;
-use Bleksak\SqliteParser\Lexer\Token\StarToken;
-use Bleksak\SqliteParser\Lexer\Token\StringToken;
-use Bleksak\SqliteParser\Lexer\Token\VariableToken;
 use Bleksak\SqliteParser\ParseError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-
-use function iterator_to_array;
 
 final class LexerTest extends TestCase
 {
     public function testSelectOne(): void
     {
-        $tokens = iterator_to_array(new Lexer('SELECT 1')->tokens(), false);
+        $tokens = new Lexer('SELECT 1')->tokens();
         self::assertCount(2, $tokens);
-        self::assertSame(SelectToken::class, $tokens[0]::class);
+        self::assertSame(TokenKind::Select, $tokens[0]->kind);
         self::assertSame('SELECT', $tokens[0]->text);
-        self::assertSame(IntegerToken::class, $tokens[1]::class);
+        self::assertSame(TokenKind::Integer, $tokens[1]->kind);
         self::assertSame('1', $tokens[1]->text);
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: class-string, 2: string}>
+     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
      */
     public static function numbers(): iterable
     {
         yield 'separator' => [
             'SELECT 1_0',
-            NumberWithSeparatorsToken::class,
+            TokenKind::NumberWithSeparators,
             '1_0',
         ];
         yield 'many separators' => [
             'SELECT 1_0_0_0',
-            NumberWithSeparatorsToken::class,
+            TokenKind::NumberWithSeparators,
             '1_0_0_0',
         ];
         yield 'separator and dot' => [
             'SELECT 1_0_0.2',
-            NumberWithSeparatorsToken::class,
+            TokenKind::NumberWithSeparators,
             '1_0_0.2',
         ];
         yield 'double separator' => [
             'SELECT 1__0',
-            NumberWithSeparatorsToken::class,
+            TokenKind::NumberWithSeparators,
             '1__0',
         ];
         yield 'separator in exponent' => [
             'SELECT 1_0e_5',
-            NumberWithSeparatorsToken::class,
+            TokenKind::NumberWithSeparators,
             '1_0e_5',
         ];
         yield 'separator and exponent' => [
             'SELECT 1_0e2',
-            NumberWithSeparatorsToken::class,
+            TokenKind::NumberWithSeparators,
             '1_0e2',
         ];
-        yield 'trailing dot' => ['SELECT 1.0', RealToken::class, '1.0'];
-        yield 'dot' => ['SELECT 1.2', RealToken::class, '1.2'];
-        yield 'exponent' => ['SELECT 1e2', RealToken::class, '1e2'];
-        yield 'negative exponent' => ['SELECT 1e-2', RealToken::class, '1e-2'];
-        yield 'leading dot' => ['SELECT .5', RealToken::class, '.5'];
-        yield 'trailing dot at end' => ['SELECT 1.', RealToken::class, '1.'];
-        yield 'hex integer' => ['SELECT 0x1F', IntegerToken::class, '0x1F'];
+        yield 'trailing dot' => ['SELECT 1.0', TokenKind::Real, '1.0'];
+        yield 'dot' => ['SELECT 1.2', TokenKind::Real, '1.2'];
+        yield 'exponent' => ['SELECT 1e2', TokenKind::Real, '1e2'];
+        yield 'negative exponent' => ['SELECT 1e-2', TokenKind::Real, '1e-2'];
+        yield 'leading dot' => ['SELECT .5', TokenKind::Real, '.5'];
+        yield 'trailing dot at end' => ['SELECT 1.', TokenKind::Real, '1.'];
+        yield 'hex integer' => ['SELECT 0x1F', TokenKind::Integer, '0x1F'];
         yield 'hex separator' => [
             'SELECT 0x1_F',
-            NumberWithSeparatorsToken::class,
+            TokenKind::NumberWithSeparators,
             '0x1_F',
         ];
     }
 
     #[DataProvider('numbers')]
-    public function testNumbers(string $sql, string $class, string $text): void
-    {
-        $tokens = iterator_to_array(new Lexer($sql)->tokens(), false);
+    public function testNumbers(
+        string $sql,
+        TokenKind $class,
+        string $text,
+    ): void {
+        $tokens = new Lexer($sql)->tokens();
         self::assertCount(2, $tokens);
-        self::assertSame(SelectToken::class, $tokens[0]::class);
-        self::assertSame($class, $tokens[1]::class);
+        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame($class, $tokens[1]->kind);
         self::assertSame($text, $tokens[1]->text);
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: class-string, 2: string}>
+     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
      */
     public static function identifiers(): iterable
     {
-        yield 'bare' => ['SELECT a', IdentifierToken::class, 'a'];
+        yield 'bare' => ['SELECT a', TokenKind::Identifier, 'a'];
         yield 'mixed case with digits' => [
             'SELECT AbC123',
-            IdentifierToken::class,
+            TokenKind::Identifier,
             'AbC123',
         ];
-        yield 'underscore start' => ['SELECT _x', IdentifierToken::class, '_x'];
+        yield 'underscore start' => ['SELECT _x', TokenKind::Identifier, '_x'];
         yield 'utf-8 run is one token' => [
             'SELECT héllo',
-            IdentifierToken::class,
+            TokenKind::Identifier,
             'héllo',
         ];
     }
@@ -138,13 +106,13 @@ final class LexerTest extends TestCase
     #[DataProvider('identifiers')]
     public function testIdentifiers(
         string $sql,
-        string $class,
+        TokenKind $class,
         string $text,
     ): void {
-        $tokens = iterator_to_array(new Lexer($sql)->tokens(), false);
+        $tokens = new Lexer($sql)->tokens();
         self::assertCount(2, $tokens);
-        self::assertSame(SelectToken::class, $tokens[0]::class);
-        self::assertSame($class, $tokens[1]::class);
+        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame($class, $tokens[1]->kind);
         self::assertSame($text, $tokens[1]->text);
     }
 
@@ -164,53 +132,53 @@ final class LexerTest extends TestCase
     #[DataProvider('skippedText')]
     public function testSkippedText(string $sql, int $count): void
     {
-        $tokens = iterator_to_array(new Lexer($sql)->tokens(), false);
+        $tokens = new Lexer($sql)->tokens();
         self::assertCount($count, $tokens);
-        self::assertSame(SelectToken::class, $tokens[0]::class);
-        self::assertSame(IntegerToken::class, $tokens[1]::class);
+        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame(TokenKind::Integer, $tokens[1]->kind);
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: class-string, 2: string}>
+     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
      */
     public static function operators(): iterable
     {
-        yield 'double eq' => ['==', EqualToken::class, '=='];
-        yield 'not eq bang' => ['!=', NotEqualToken::class, '!='];
-        yield 'not eq angle' => ['<>', NotEqualToken::class, '<>'];
-        yield 'lt' => ['<', LessThanToken::class, '<'];
-        yield 'le' => ['<=', LessEqualToken::class, '<='];
-        yield 'gt' => ['>', GreaterThanToken::class, '>'];
-        yield 'ge' => ['>=', GreaterEqualToken::class, '>='];
-        yield 'concat' => ['||', ConcatToken::class, '||'];
-        yield 'bit or' => ['|', BitOrToken::class, '|'];
-        yield 'bit and' => ['&', BitAndToken::class, '&'];
-        yield 'lshift' => ['<<', LeftShiftToken::class, '<<'];
-        yield 'rshift' => ['>>', RightShiftToken::class, '>>'];
-        yield 'bit not' => ['~', BitNotToken::class, '~'];
-        yield 'ptr' => ['->', PointerToken::class, '->'];
-        yield 'ptr double' => ['->>', PointerToken::class, '->>'];
-        yield 'minus' => ['-', MinusToken::class, '-'];
-        yield 'lp' => ['(', LeftParenToken::class, '('];
-        yield 'rp' => [')', RightParenToken::class, ')'];
-        yield 'comma' => [',', CommaToken::class, ','];
-        yield 'dot' => ['.', DotToken::class, '.'];
-        yield 'semicolon' => [';', SemicolonToken::class, ';'];
-        yield 'star' => ['*', StarToken::class, '*'];
-        yield 'plus' => ['+', PlusToken::class, '+'];
-        yield 'slash' => ['/', SlashToken::class, '/'];
-        yield 'percent' => ['%', PercentToken::class, '%'];
+        yield 'double eq' => ['==', TokenKind::Equal, '=='];
+        yield 'not eq bang' => ['!=', TokenKind::NotEqual, '!='];
+        yield 'not eq angle' => ['<>', TokenKind::NotEqual, '<>'];
+        yield 'lt' => ['<', TokenKind::LessThan, '<'];
+        yield 'le' => ['<=', TokenKind::LessEqual, '<='];
+        yield 'gt' => ['>', TokenKind::GreaterThan, '>'];
+        yield 'ge' => ['>=', TokenKind::GreaterEqual, '>='];
+        yield 'concat' => ['||', TokenKind::Concat, '||'];
+        yield 'bit or' => ['|', TokenKind::BitOr, '|'];
+        yield 'bit and' => ['&', TokenKind::BitAnd, '&'];
+        yield 'lshift' => ['<<', TokenKind::LeftShift, '<<'];
+        yield 'rshift' => ['>>', TokenKind::RightShift, '>>'];
+        yield 'bit not' => ['~', TokenKind::BitNot, '~'];
+        yield 'ptr' => ['->', TokenKind::Pointer, '->'];
+        yield 'ptr double' => ['->>', TokenKind::Pointer, '->>'];
+        yield 'minus' => ['-', TokenKind::Minus, '-'];
+        yield 'lp' => ['(', TokenKind::LeftParen, '('];
+        yield 'rp' => [')', TokenKind::RightParen, ')'];
+        yield 'comma' => [',', TokenKind::Comma, ','];
+        yield 'dot' => ['.', TokenKind::Dot, '.'];
+        yield 'semicolon' => [';', TokenKind::Semicolon, ';'];
+        yield 'star' => ['*', TokenKind::Star, '*'];
+        yield 'plus' => ['+', TokenKind::Plus, '+'];
+        yield 'slash' => ['/', TokenKind::Slash, '/'];
+        yield 'percent' => ['%', TokenKind::Percent, '%'];
     }
 
     #[DataProvider('operators')]
     public function testOperators(
         string $sql,
-        string $class,
+        TokenKind $class,
         string $text,
     ): void {
-        $tokens = iterator_to_array(new Lexer($sql)->tokens(), false);
+        $tokens = new Lexer($sql)->tokens();
         self::assertCount(1, $tokens);
-        self::assertSame($class, $tokens[0]::class);
+        self::assertSame($class, $tokens[0]->kind);
         self::assertSame($text, $tokens[0]->text);
     }
 
@@ -233,69 +201,60 @@ final class LexerTest extends TestCase
     #[DataProvider('variables')]
     public function testVariables(string $sql, string $text): void
     {
-        $tokens = iterator_to_array(new Lexer($sql)->tokens(), false);
+        $tokens = new Lexer($sql)->tokens();
         self::assertCount(1, $tokens);
-        self::assertSame(VariableToken::class, $tokens[0]::class);
+        self::assertSame(TokenKind::Variable, $tokens[0]->kind);
         self::assertSame($text, $tokens[0]->text);
     }
 
     public function testStringEscapedQuote(): void
     {
-        $tokens = iterator_to_array(
-            new Lexer("SELECT 'it''s'")->tokens(),
-            false,
-        );
-        self::assertSame(StringToken::class, $tokens[1]::class);
+        $tokens = new Lexer("SELECT 'it''s'")->tokens();
+        self::assertSame(TokenKind::StringLiteral, $tokens[1]->kind);
         self::assertSame("'it''s'", $tokens[1]->text);
     }
 
     public function testStringBackslashOrdinary(): void
     {
-        $tokens = iterator_to_array(
-            new Lexer("SELECT 'a\\nb'")->tokens(),
-            false,
-        );
-        self::assertSame(StringToken::class, $tokens[1]::class);
+        $tokens = new Lexer("SELECT 'a\\nb'")->tokens();
+        self::assertSame(TokenKind::StringLiteral, $tokens[1]->kind);
         self::assertSame("'a\\nb'", $tokens[1]->text);
     }
 
     public function testDblquoted(): void
     {
-        $tokens = iterator_to_array(new Lexer('SELECT "a b"')->tokens(), false);
-        self::assertSame(DoubleQuotedToken::class, $tokens[1]::class);
+        $tokens = new Lexer('SELECT "a b"')->tokens();
+        self::assertSame(TokenKind::DoubleQuoted, $tokens[1]->kind);
         self::assertSame('"a b"', $tokens[1]->text);
     }
 
     public function testDblquotedEscaped(): void
     {
-        $tokens = iterator_to_array(
-            new Lexer('SELECT "a""b"')->tokens(),
-            false,
-        );
-        self::assertSame(DoubleQuotedToken::class, $tokens[1]::class);
+        $tokens = new Lexer('SELECT "a""b"')->tokens();
+        self::assertSame(TokenKind::DoubleQuoted, $tokens[1]->kind);
         self::assertSame('"a""b"', $tokens[1]->text);
     }
 
     public function testBracketed(): void
     {
-        $tokens = iterator_to_array(new Lexer('SELECT [tab]')->tokens(), false);
-        self::assertSame(BracketToken::class, $tokens[1]::class);
+        $tokens = new Lexer('SELECT [tab]')->tokens();
+        self::assertSame(TokenKind::Bracket, $tokens[1]->kind);
         self::assertSame('[tab]', $tokens[1]->text);
     }
 
     public function testBackquoted(): void
     {
-        $tokens = iterator_to_array(new Lexer('SELECT `c`')->tokens(), false);
-        self::assertSame(BackquotedToken::class, $tokens[1]::class);
+        $tokens = new Lexer('SELECT `c`')->tokens();
+        self::assertSame(TokenKind::Backquoted, $tokens[1]->kind);
         self::assertSame('`c`', $tokens[1]->text);
     }
 
     public function testBlobs(): void
     {
         foreach (["X'FF01'", "x'ff01'"] as $sql) {
-            $tokens = iterator_to_array(new Lexer($sql)->tokens(), false);
+            $tokens = new Lexer($sql)->tokens();
             self::assertCount(1, $tokens);
-            self::assertSame(BlobToken::class, $tokens[0]::class);
+            self::assertSame(TokenKind::Blob, $tokens[0]->kind);
             self::assertSame($sql, $tokens[0]->text);
         }
     }
@@ -327,12 +286,12 @@ final class LexerTest extends TestCase
     public function testErrors(string $sql): void
     {
         $this->expectException(ParseError::class);
-        iterator_to_array(new Lexer($sql)->tokens(), false);
+        new Lexer($sql)->tokens();
     }
 
     public function testOffsets(): void
     {
-        $tokens = iterator_to_array(new Lexer(' SELECT 1')->tokens(), false);
+        $tokens = new Lexer(' SELECT 1')->tokens();
         self::assertSame(1, $tokens[0]?->start);
         self::assertSame(7, $tokens[0]?->end);
         self::assertSame(8, $tokens[1]?->start);
@@ -341,661 +300,661 @@ final class LexerTest extends TestCase
 
     public function testDotNotFollowedByDigitIsDotToken(): void
     {
-        $tokens = iterator_to_array(new Lexer('SELECT 1.x')->tokens(), false);
-        self::assertSame(IntegerToken::class, $tokens[1]::class);
-        self::assertSame(DotToken::class, $tokens[2]::class);
-        self::assertSame(IdentifierToken::class, $tokens[3]::class);
+        $tokens = new Lexer('SELECT 1.x')->tokens();
+        self::assertSame(TokenKind::Integer, $tokens[1]->kind);
+        self::assertSame(TokenKind::Dot, $tokens[2]->kind);
+        self::assertSame(TokenKind::Identifier, $tokens[3]->kind);
     }
 
     public function testDotDotNumberSequence(): void
     {
-        $tokens = iterator_to_array(new Lexer('SELECT 1.2.3')->tokens(), false);
+        $tokens = new Lexer('SELECT 1.2.3')->tokens();
         self::assertCount(3, $tokens);
-        self::assertSame(RealToken::class, $tokens[1]::class);
+        self::assertSame(TokenKind::Real, $tokens[1]->kind);
         self::assertSame('1.2', $tokens[1]->text);
-        self::assertSame(RealToken::class, $tokens[2]::class);
+        self::assertSame(TokenKind::Real, $tokens[2]->kind);
         self::assertSame('.3', $tokens[2]->text);
     }
 
     public function testKeywordMixedCase(): void
     {
-        $tokens = iterator_to_array(new Lexer('SeLeCt 1')->tokens(), false);
-        self::assertSame(SelectToken::class, $tokens[0]::class);
+        $tokens = new Lexer('SeLeCt 1')->tokens();
+        self::assertSame(TokenKind::Select, $tokens[0]->kind);
         self::assertSame('SeLeCt', $tokens[0]->text);
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: class-string}>
+     * @return iterable<string, array{0: string, 1: TokenKind}>
      */
     public static function keywords(): iterable
     {
         yield 'ABORT' => [
             'abort',
-            \Bleksak\SqliteParser\Lexer\Token\AbortToken::class,
+            TokenKind::Abort,
         ];
         yield 'ACTION' => [
             'action',
-            \Bleksak\SqliteParser\Lexer\Token\ActionToken::class,
+            TokenKind::Action,
         ];
         yield 'ADD' => [
             'add',
-            \Bleksak\SqliteParser\Lexer\Token\AddToken::class,
+            TokenKind::Add,
         ];
         yield 'AFTER' => [
             'after',
-            \Bleksak\SqliteParser\Lexer\Token\AfterToken::class,
+            TokenKind::After,
         ];
         yield 'ALL' => [
             'all',
-            \Bleksak\SqliteParser\Lexer\Token\AllToken::class,
+            TokenKind::All,
         ];
         yield 'ALTER' => [
             'alter',
-            \Bleksak\SqliteParser\Lexer\Token\AlterToken::class,
+            TokenKind::Alter,
         ];
         yield 'ALWAYS' => [
             'always',
-            \Bleksak\SqliteParser\Lexer\Token\AlwaysToken::class,
+            TokenKind::Always,
         ];
         yield 'ANALYZE' => [
             'analyze',
-            \Bleksak\SqliteParser\Lexer\Token\AnalyzeToken::class,
+            TokenKind::Analyze,
         ];
         yield 'AND' => [
             'and',
-            \Bleksak\SqliteParser\Lexer\Token\AndToken::class,
+            TokenKind::And,
         ];
-        yield 'AS' => ['as', \Bleksak\SqliteParser\Lexer\Token\AsToken::class];
+        yield 'AS' => ['as', TokenKind::As];
         yield 'ASC' => [
             'asc',
-            \Bleksak\SqliteParser\Lexer\Token\AscToken::class,
+            TokenKind::Asc,
         ];
         yield 'ATTACH' => [
             'attach',
-            \Bleksak\SqliteParser\Lexer\Token\AttachToken::class,
+            TokenKind::Attach,
         ];
         yield 'AUTOINCREMENT' => [
             'autoincrement',
-            \Bleksak\SqliteParser\Lexer\Token\AutoincrementToken::class,
+            TokenKind::Autoincrement,
         ];
         yield 'BEFORE' => [
             'before',
-            \Bleksak\SqliteParser\Lexer\Token\BeforeToken::class,
+            TokenKind::Before,
         ];
         yield 'BEGIN' => [
             'begin',
-            \Bleksak\SqliteParser\Lexer\Token\BeginToken::class,
+            TokenKind::Begin,
         ];
         yield 'BETWEEN' => [
             'between',
-            \Bleksak\SqliteParser\Lexer\Token\BetweenToken::class,
+            TokenKind::Between,
         ];
-        yield 'BY' => ['by', \Bleksak\SqliteParser\Lexer\Token\ByToken::class];
+        yield 'BY' => ['by', TokenKind::By];
         yield 'CASCADE' => [
             'cascade',
-            \Bleksak\SqliteParser\Lexer\Token\CascadeToken::class,
+            TokenKind::Cascade,
         ];
         yield 'CASE' => [
             'case',
-            \Bleksak\SqliteParser\Lexer\Token\CaseToken::class,
+            TokenKind::Case,
         ];
         yield 'CAST' => [
             'cast',
-            \Bleksak\SqliteParser\Lexer\Token\CastToken::class,
+            TokenKind::Cast,
         ];
         yield 'CHECK' => [
             'check',
-            \Bleksak\SqliteParser\Lexer\Token\CheckToken::class,
+            TokenKind::Check,
         ];
         yield 'COLLATE' => [
             'collate',
-            \Bleksak\SqliteParser\Lexer\Token\CollateToken::class,
+            TokenKind::Collate,
         ];
         yield 'COLUMN' => [
             'column',
-            \Bleksak\SqliteParser\Lexer\Token\ColumnToken::class,
+            TokenKind::Column,
         ];
         yield 'COMMIT' => [
             'commit',
-            \Bleksak\SqliteParser\Lexer\Token\CommitToken::class,
+            TokenKind::Commit,
         ];
         yield 'CONFLICT' => [
             'conflict',
-            \Bleksak\SqliteParser\Lexer\Token\ConflictToken::class,
+            TokenKind::Conflict,
         ];
         yield 'CONSTRAINT' => [
             'constraint',
-            \Bleksak\SqliteParser\Lexer\Token\ConstraintToken::class,
+            TokenKind::Constraint,
         ];
         yield 'CREATE' => [
             'create',
-            \Bleksak\SqliteParser\Lexer\Token\CreateToken::class,
+            TokenKind::Create,
         ];
         yield 'CROSS' => [
             'cross',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
+            TokenKind::Cross,
         ];
         yield 'CURRENT' => [
             'current',
-            \Bleksak\SqliteParser\Lexer\Token\CurrentToken::class,
+            TokenKind::Current,
         ];
         yield 'CURRENT_DATE' => [
             'current_date',
-            \Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken::class,
+            TokenKind::CurrentDate,
         ];
         yield 'CURRENT_TIME' => [
             'current_time',
-            \Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken::class,
+            TokenKind::CurrentTime,
         ];
         yield 'CURRENT_TIMESTAMP' => [
             'current_timestamp',
-            \Bleksak\SqliteParser\Lexer\Token\CurrentTimeKeywordToken::class,
+            TokenKind::CurrentTimestamp,
         ];
         yield 'DATABASE' => [
             'database',
-            \Bleksak\SqliteParser\Lexer\Token\DatabaseToken::class,
+            TokenKind::Database,
         ];
         yield 'DEFAULT' => [
             'default',
-            \Bleksak\SqliteParser\Lexer\Token\DefaultToken::class,
+            TokenKind::Default,
         ];
         yield 'DEFERRED' => [
             'deferred',
-            \Bleksak\SqliteParser\Lexer\Token\DeferredToken::class,
+            TokenKind::Deferred,
         ];
         yield 'DEFERRABLE' => [
             'deferrable',
-            \Bleksak\SqliteParser\Lexer\Token\DeferrableToken::class,
+            TokenKind::Deferrable,
         ];
         yield 'DELETE' => [
             'delete',
-            \Bleksak\SqliteParser\Lexer\Token\DeleteToken::class,
+            TokenKind::Delete,
         ];
         yield 'DESC' => [
             'desc',
-            \Bleksak\SqliteParser\Lexer\Token\DescToken::class,
+            TokenKind::Desc,
         ];
         yield 'DETACH' => [
             'detach',
-            \Bleksak\SqliteParser\Lexer\Token\DetachToken::class,
+            TokenKind::Detach,
         ];
         yield 'DISTINCT' => [
             'distinct',
-            \Bleksak\SqliteParser\Lexer\Token\DistinctToken::class,
+            TokenKind::Distinct,
         ];
-        yield 'DO' => ['do', \Bleksak\SqliteParser\Lexer\Token\DoToken::class];
+        yield 'DO' => ['do', TokenKind::Do];
         yield 'DROP' => [
             'drop',
-            \Bleksak\SqliteParser\Lexer\Token\DropToken::class,
+            TokenKind::Drop,
         ];
         yield 'EACH' => [
             'each',
-            \Bleksak\SqliteParser\Lexer\Token\EachToken::class,
+            TokenKind::Each,
         ];
         yield 'ELSE' => [
             'else',
-            \Bleksak\SqliteParser\Lexer\Token\ElseToken::class,
+            TokenKind::Else,
         ];
         yield 'END' => [
             'end',
-            \Bleksak\SqliteParser\Lexer\Token\EndToken::class,
+            TokenKind::End,
         ];
         yield 'ESCAPE' => [
             'escape',
-            \Bleksak\SqliteParser\Lexer\Token\EscapeToken::class,
+            TokenKind::Escape,
         ];
         yield 'EXCEPT' => [
             'except',
-            \Bleksak\SqliteParser\Lexer\Token\ExceptToken::class,
+            TokenKind::Except,
         ];
         yield 'EXCLUDE' => [
             'exclude',
-            \Bleksak\SqliteParser\Lexer\Token\ExcludeToken::class,
+            TokenKind::Exclude,
         ];
         yield 'EXCLUSIVE' => [
             'exclusive',
-            \Bleksak\SqliteParser\Lexer\Token\ExclusiveToken::class,
+            TokenKind::Exclusive,
         ];
         yield 'EXISTS' => [
             'exists',
-            \Bleksak\SqliteParser\Lexer\Token\ExistsToken::class,
+            TokenKind::Exists,
         ];
         yield 'EXPLAIN' => [
             'explain',
-            \Bleksak\SqliteParser\Lexer\Token\ExplainToken::class,
+            TokenKind::Explain,
         ];
         yield 'FAIL' => [
             'fail',
-            \Bleksak\SqliteParser\Lexer\Token\FailToken::class,
+            TokenKind::Fail,
         ];
         yield 'FIRST' => [
             'first',
-            \Bleksak\SqliteParser\Lexer\Token\FirstToken::class,
+            TokenKind::First,
         ];
         yield 'FOLLOWING' => [
             'following',
-            \Bleksak\SqliteParser\Lexer\Token\FollowingToken::class,
+            TokenKind::Following,
         ];
         yield 'FOR' => [
             'for',
-            \Bleksak\SqliteParser\Lexer\Token\ForToken::class,
+            TokenKind::For,
         ];
         yield 'FOREIGN' => [
             'foreign',
-            \Bleksak\SqliteParser\Lexer\Token\ForeignToken::class,
+            TokenKind::Foreign,
         ];
         yield 'FROM' => [
             'from',
-            \Bleksak\SqliteParser\Lexer\Token\FromToken::class,
+            TokenKind::From,
         ];
         yield 'FULL' => [
             'full',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
+            TokenKind::Full,
         ];
         yield 'GENERATED' => [
             'generated',
-            \Bleksak\SqliteParser\Lexer\Token\GeneratedToken::class,
+            TokenKind::Generated,
         ];
         yield 'GLOB' => [
             'glob',
-            \Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken::class,
+            TokenKind::Glob,
         ];
         yield 'GROUP' => [
             'group',
-            \Bleksak\SqliteParser\Lexer\Token\GroupToken::class,
+            TokenKind::Group,
         ];
         yield 'GROUPS' => [
             'groups',
-            \Bleksak\SqliteParser\Lexer\Token\GroupsToken::class,
+            TokenKind::Groups,
         ];
         yield 'HAVING' => [
             'having',
-            \Bleksak\SqliteParser\Lexer\Token\HavingToken::class,
+            TokenKind::Having,
         ];
-        yield 'IF' => ['if', \Bleksak\SqliteParser\Lexer\Token\IfToken::class];
+        yield 'IF' => ['if', TokenKind::If];
         yield 'IGNORE' => [
             'ignore',
-            \Bleksak\SqliteParser\Lexer\Token\IgnoreToken::class,
+            TokenKind::Ignore,
         ];
         yield 'IMMEDIATE' => [
             'immediate',
-            \Bleksak\SqliteParser\Lexer\Token\ImmediateToken::class,
+            TokenKind::Immediate,
         ];
-        yield 'IN' => ['in', \Bleksak\SqliteParser\Lexer\Token\InToken::class];
+        yield 'IN' => ['in', TokenKind::In];
         yield 'INDEX' => [
             'index',
-            \Bleksak\SqliteParser\Lexer\Token\IndexToken::class,
+            TokenKind::Index,
         ];
         yield 'INDEXED' => [
             'indexed',
-            \Bleksak\SqliteParser\Lexer\Token\IndexedToken::class,
+            TokenKind::Indexed,
         ];
         yield 'INITIALLY' => [
             'initially',
-            \Bleksak\SqliteParser\Lexer\Token\InitiallyToken::class,
+            TokenKind::Initially,
         ];
         yield 'INNER' => [
             'inner',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
+            TokenKind::Inner,
         ];
         yield 'INSERT' => [
             'insert',
-            \Bleksak\SqliteParser\Lexer\Token\InsertToken::class,
+            TokenKind::Insert,
         ];
         yield 'INSTEAD' => [
             'instead',
-            \Bleksak\SqliteParser\Lexer\Token\InsteadToken::class,
+            TokenKind::Instead,
         ];
         yield 'INTERSECT' => [
             'intersect',
-            \Bleksak\SqliteParser\Lexer\Token\IntersectToken::class,
+            TokenKind::Intersect,
         ];
         yield 'INTO' => [
             'into',
-            \Bleksak\SqliteParser\Lexer\Token\IntoToken::class,
+            TokenKind::Into,
         ];
-        yield 'IS' => ['is', \Bleksak\SqliteParser\Lexer\Token\IsToken::class];
+        yield 'IS' => ['is', TokenKind::Is];
         yield 'ISNULL' => [
             'isnull',
-            \Bleksak\SqliteParser\Lexer\Token\IsnullToken::class,
+            TokenKind::Isnull,
         ];
         yield 'JOIN' => [
             'join',
-            \Bleksak\SqliteParser\Lexer\Token\JoinToken::class,
+            TokenKind::Join,
         ];
         yield 'KEY' => [
             'key',
-            \Bleksak\SqliteParser\Lexer\Token\KeyToken::class,
+            TokenKind::Key,
         ];
         yield 'LAST' => [
             'last',
-            \Bleksak\SqliteParser\Lexer\Token\LastToken::class,
+            TokenKind::Last,
         ];
         yield 'LEFT' => [
             'left',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
+            TokenKind::Left,
         ];
         yield 'LIKE' => [
             'like',
-            \Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken::class,
+            TokenKind::Like,
         ];
         yield 'LIMIT' => [
             'limit',
-            \Bleksak\SqliteParser\Lexer\Token\LimitToken::class,
+            TokenKind::Limit,
         ];
         yield 'MATCH' => [
             'match',
-            \Bleksak\SqliteParser\Lexer\Token\MatchToken::class,
+            TokenKind::Match,
         ];
         yield 'MATERIALIZED' => [
             'materialized',
-            \Bleksak\SqliteParser\Lexer\Token\MaterializedToken::class,
+            TokenKind::Materialized,
         ];
         yield 'NATURAL' => [
             'natural',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
+            TokenKind::Natural,
         ];
-        yield 'NO' => ['no', \Bleksak\SqliteParser\Lexer\Token\NoToken::class];
+        yield 'NO' => ['no', TokenKind::No];
         yield 'NOT' => [
             'not',
-            \Bleksak\SqliteParser\Lexer\Token\NotToken::class,
+            TokenKind::Not,
         ];
         yield 'NOTHING' => [
             'nothing',
-            \Bleksak\SqliteParser\Lexer\Token\NothingToken::class,
+            TokenKind::Nothing,
         ];
         yield 'NOTNULL' => [
             'notnull',
-            \Bleksak\SqliteParser\Lexer\Token\NotnullToken::class,
+            TokenKind::Notnull,
         ];
         yield 'NULL' => [
             'null',
-            \Bleksak\SqliteParser\Lexer\Token\NullToken::class,
+            TokenKind::Null,
         ];
         yield 'NULLS' => [
             'nulls',
-            \Bleksak\SqliteParser\Lexer\Token\NullsToken::class,
+            TokenKind::Nulls,
         ];
-        yield 'OF' => ['of', \Bleksak\SqliteParser\Lexer\Token\OfToken::class];
+        yield 'OF' => ['of', TokenKind::Of];
         yield 'OFFSET' => [
             'offset',
-            \Bleksak\SqliteParser\Lexer\Token\OffsetToken::class,
+            TokenKind::Offset,
         ];
-        yield 'ON' => ['on', \Bleksak\SqliteParser\Lexer\Token\OnToken::class];
-        yield 'OR' => ['or', \Bleksak\SqliteParser\Lexer\Token\OrToken::class];
+        yield 'ON' => ['on', TokenKind::On];
+        yield 'OR' => ['or', TokenKind::Or];
         yield 'ORDER' => [
             'order',
-            \Bleksak\SqliteParser\Lexer\Token\OrderToken::class,
+            TokenKind::Order,
         ];
         yield 'OTHERS' => [
             'others',
-            \Bleksak\SqliteParser\Lexer\Token\OthersToken::class,
+            TokenKind::Others,
         ];
         yield 'OUTER' => [
             'outer',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
+            TokenKind::Outer,
         ];
         yield 'PARTITION' => [
             'partition',
-            \Bleksak\SqliteParser\Lexer\Token\PartitionToken::class,
+            TokenKind::Partition,
         ];
         yield 'PLAN' => [
             'plan',
-            \Bleksak\SqliteParser\Lexer\Token\PlanToken::class,
+            TokenKind::Plan,
         ];
         yield 'PRAGMA' => [
             'pragma',
-            \Bleksak\SqliteParser\Lexer\Token\PragmaToken::class,
+            TokenKind::Pragma,
         ];
         yield 'PRECEDING' => [
             'preceding',
-            \Bleksak\SqliteParser\Lexer\Token\PrecedingToken::class,
+            TokenKind::Preceding,
         ];
         yield 'PRIMARY' => [
             'primary',
-            \Bleksak\SqliteParser\Lexer\Token\PrimaryToken::class,
+            TokenKind::Primary,
         ];
         yield 'QUERY' => [
             'query',
-            \Bleksak\SqliteParser\Lexer\Token\QueryToken::class,
+            TokenKind::Query,
         ];
         yield 'RAISE' => [
             'raise',
-            \Bleksak\SqliteParser\Lexer\Token\RaiseToken::class,
+            TokenKind::Raise,
         ];
         yield 'RANGE' => [
             'range',
-            \Bleksak\SqliteParser\Lexer\Token\RangeToken::class,
+            TokenKind::Range,
         ];
         yield 'RECURSIVE' => [
             'recursive',
-            \Bleksak\SqliteParser\Lexer\Token\RecursiveToken::class,
+            TokenKind::Recursive,
         ];
         yield 'REFERENCES' => [
             'references',
-            \Bleksak\SqliteParser\Lexer\Token\ReferencesToken::class,
+            TokenKind::References,
         ];
         yield 'REGEXP' => [
             'regexp',
-            \Bleksak\SqliteParser\Lexer\Token\LikeKeywordToken::class,
+            TokenKind::Regexp,
         ];
         yield 'REINDEX' => [
             'reindex',
-            \Bleksak\SqliteParser\Lexer\Token\ReindexToken::class,
+            TokenKind::Reindex,
         ];
         yield 'RELEASE' => [
             'release',
-            \Bleksak\SqliteParser\Lexer\Token\ReleaseToken::class,
+            TokenKind::Release,
         ];
         yield 'RENAME' => [
             'rename',
-            \Bleksak\SqliteParser\Lexer\Token\RenameToken::class,
+            TokenKind::Rename,
         ];
         yield 'REPLACE' => [
             'replace',
-            \Bleksak\SqliteParser\Lexer\Token\ReplaceToken::class,
+            TokenKind::Replace,
         ];
         yield 'RESTRICT' => [
             'restrict',
-            \Bleksak\SqliteParser\Lexer\Token\RestrictToken::class,
+            TokenKind::Restrict,
         ];
         yield 'RETURNING' => [
             'returning',
-            \Bleksak\SqliteParser\Lexer\Token\ReturningToken::class,
+            TokenKind::Returning,
         ];
         yield 'RIGHT' => [
             'right',
-            \Bleksak\SqliteParser\Lexer\Token\JoinKeywordToken::class,
+            TokenKind::Right,
         ];
         yield 'ROLLBACK' => [
             'rollback',
-            \Bleksak\SqliteParser\Lexer\Token\RollbackToken::class,
+            TokenKind::Rollback,
         ];
         yield 'ROW' => [
             'row',
-            \Bleksak\SqliteParser\Lexer\Token\RowToken::class,
+            TokenKind::Row,
         ];
         yield 'ROWS' => [
             'rows',
-            \Bleksak\SqliteParser\Lexer\Token\RowsToken::class,
+            TokenKind::Rows,
         ];
         yield 'SAVEPOINT' => [
             'savepoint',
-            \Bleksak\SqliteParser\Lexer\Token\SavepointToken::class,
+            TokenKind::Savepoint,
         ];
         yield 'SELECT' => [
             'select',
-            \Bleksak\SqliteParser\Lexer\Token\SelectToken::class,
+            TokenKind::Select,
         ];
         yield 'SET' => [
             'set',
-            \Bleksak\SqliteParser\Lexer\Token\SetToken::class,
+            TokenKind::Set,
         ];
         yield 'TABLE' => [
             'table',
-            \Bleksak\SqliteParser\Lexer\Token\TableToken::class,
+            TokenKind::Table,
         ];
         yield 'TEMP' => [
             'temp',
-            \Bleksak\SqliteParser\Lexer\Token\TempToken::class,
+            TokenKind::Temp,
         ];
         yield 'TEMPORARY' => [
             'temporary',
-            \Bleksak\SqliteParser\Lexer\Token\TempToken::class,
+            TokenKind::Temp,
         ];
         yield 'THEN' => [
             'then',
-            \Bleksak\SqliteParser\Lexer\Token\ThenToken::class,
+            TokenKind::Then,
         ];
         yield 'TIES' => [
             'ties',
-            \Bleksak\SqliteParser\Lexer\Token\TiesToken::class,
+            TokenKind::Ties,
         ];
-        yield 'TO' => ['to', \Bleksak\SqliteParser\Lexer\Token\ToToken::class];
+        yield 'TO' => ['to', TokenKind::To];
         yield 'TRANSACTION' => [
             'transaction',
-            \Bleksak\SqliteParser\Lexer\Token\TransactionToken::class,
+            TokenKind::Transaction,
         ];
         yield 'TRIGGER' => [
             'trigger',
-            \Bleksak\SqliteParser\Lexer\Token\TriggerToken::class,
+            TokenKind::Trigger,
         ];
         yield 'UNBOUNDED' => [
             'unbounded',
-            \Bleksak\SqliteParser\Lexer\Token\UnboundedToken::class,
+            TokenKind::Unbounded,
         ];
         yield 'UNION' => [
             'union',
-            \Bleksak\SqliteParser\Lexer\Token\UnionToken::class,
+            TokenKind::Union,
         ];
         yield 'UNIQUE' => [
             'unique',
-            \Bleksak\SqliteParser\Lexer\Token\UniqueToken::class,
+            TokenKind::Unique,
         ];
         yield 'UPDATE' => [
             'update',
-            \Bleksak\SqliteParser\Lexer\Token\UpdateToken::class,
+            TokenKind::Update,
         ];
         yield 'USING' => [
             'using',
-            \Bleksak\SqliteParser\Lexer\Token\UsingToken::class,
+            TokenKind::Using,
         ];
         yield 'VACUUM' => [
             'vacuum',
-            \Bleksak\SqliteParser\Lexer\Token\VacuumToken::class,
+            TokenKind::Vacuum,
         ];
         yield 'VALUES' => [
             'values',
-            \Bleksak\SqliteParser\Lexer\Token\ValuesToken::class,
+            TokenKind::Values,
         ];
         yield 'VIEW' => [
             'view',
-            \Bleksak\SqliteParser\Lexer\Token\ViewToken::class,
+            TokenKind::View,
         ];
         yield 'VIRTUAL' => [
             'virtual',
-            \Bleksak\SqliteParser\Lexer\Token\VirtualToken::class,
+            TokenKind::Virtual,
         ];
         yield 'WHEN' => [
             'when',
-            \Bleksak\SqliteParser\Lexer\Token\WhenToken::class,
+            TokenKind::When,
         ];
         yield 'WHERE' => [
             'where',
-            \Bleksak\SqliteParser\Lexer\Token\WhereToken::class,
+            TokenKind::Where,
         ];
         yield 'WITH' => [
             'with',
-            \Bleksak\SqliteParser\Lexer\Token\WithToken::class,
+            TokenKind::With,
         ];
         yield 'WITHIN' => [
             'within',
-            \Bleksak\SqliteParser\Lexer\Token\WithinToken::class,
+            TokenKind::Within,
         ];
         yield 'WITHOUT' => [
             'without',
-            \Bleksak\SqliteParser\Lexer\Token\WithoutToken::class,
+            TokenKind::Without,
         ];
     }
 
     #[DataProvider('keywords')]
-    public function testKeyword(string $word, string $class): void
+    public function testKeyword(string $word, TokenKind $class): void
     {
-        $tokens = iterator_to_array(new Lexer($word)->tokens(), false);
+        $tokens = new Lexer($word)->tokens();
         self::assertCount(1, $tokens);
-        self::assertSame($class, $tokens[0]::class);
+        self::assertSame($class, $tokens[0]->kind);
         self::assertSame($word, $tokens[0]->text);
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: int, 2: class-string, 3: string}>
+     * @return iterable<string, array{0: string, 1: int, 2: TokenKind, 3: string}>
      */
     public static function contextSensitive(): iterable
     {
         yield 'over after rp and lp' => [
             'SELECT count(*) OVER (PARTITION BY x) FROM t',
             5,
-            \Bleksak\SqliteParser\Lexer\Token\OverToken::class,
+            TokenKind::Over,
             'OVER',
         ];
         yield 'over after rp and ident' => [
             'SELECT sum(x) over y FROM t',
             5,
-            \Bleksak\SqliteParser\Lexer\Token\OverToken::class,
+            TokenKind::Over,
             'over',
         ];
         yield 'over skips comment between' => [
             'SELECT count(*)/*c*/OVER (x) FROM t',
             5,
-            \Bleksak\SqliteParser\Lexer\Token\OverToken::class,
+            TokenKind::Over,
             'OVER',
         ];
         yield 'over without rp before is id' => [
             'SELECT over x FROM t',
             1,
-            IdentifierToken::class,
+            TokenKind::Identifier,
             'over',
         ];
         yield 'over then true keyword is id' => [
             'SELECT sum(x) over FROM t',
             5,
-            IdentifierToken::class,
+            TokenKind::Identifier,
             'over',
         ];
         yield 'filter after rp and lp' => [
             'SELECT sum(x) FILTER (WHERE c > 0) FROM t',
             5,
-            \Bleksak\SqliteParser\Lexer\Token\FilterToken::class,
+            TokenKind::Filter,
             'FILTER',
         ];
         yield 'filter then ident is id' => [
             'SELECT sum(x) filter y FROM t',
             5,
-            IdentifierToken::class,
+            TokenKind::Identifier,
             'filter',
         ];
         yield 'window ident as' => [
             'SELECT x FROM t WINDOW w AS (ORDER BY x)',
             4,
-            \Bleksak\SqliteParser\Lexer\Token\WindowToken::class,
+            TokenKind::Window,
             'WINDOW',
         ];
         yield 'window lowercase' => [
             'select x from t window w as (order by x)',
             4,
-            \Bleksak\SqliteParser\Lexer\Token\WindowToken::class,
+            TokenKind::Window,
             'window',
         ];
         yield 'window then true keyword is id' => [
             'SELECT window FROM t',
             1,
-            IdentifierToken::class,
+            TokenKind::Identifier,
             'window',
         ];
         yield 'window without as is id' => [
             'SELECT x FROM t WINDOW w ORDER BY x',
             4,
-            IdentifierToken::class,
+            TokenKind::Identifier,
             'WINDOW',
         ];
     }
@@ -1004,11 +963,11 @@ final class LexerTest extends TestCase
     public function testContextSensitive(
         string $sql,
         int $i,
-        string $class,
+        TokenKind $class,
         string $text,
     ): void {
-        $tokens = iterator_to_array(new Lexer($sql)->tokens(), false);
-        self::assertSame($class, $tokens[$i]::class);
+        $tokens = new Lexer($sql)->tokens();
+        self::assertSame($class, $tokens[$i]->kind);
         self::assertSame($text, $tokens[$i]?->text);
     }
 }
