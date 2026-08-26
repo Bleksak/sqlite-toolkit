@@ -3877,7 +3877,7 @@ final class Parser
             return new IsExpr(
                 left: $left,
                 right: null,
-                mode: $not ? IsMode::IsNot : IsMode::IsNull,
+                mode: $not ? IsMode::NotNull : IsMode::IsNull,
                 start: $left->start,
                 end: $null->end,
             );

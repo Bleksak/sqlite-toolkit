@@ -3201,7 +3201,7 @@ final class ParseQueryTest extends TestCase
             'a IS NOT NULL',
             static function (AbstractExpr $e): void {
                 self::assertInstanceOf(IsExpr::class, $e);
-                self::assertSame(IsMode::IsNot, $e->mode);
+                self::assertSame(IsMode::NotNull, $e->mode);
             },
         ];
         yield 'is and is not' => [
