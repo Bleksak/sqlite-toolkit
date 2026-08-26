@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class SelectItem extends AbstractAstNode
 {
     /**
@@ -22,18 +20,18 @@ final readonly class SelectItem extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         if ($this->expr !== null) {
-            $expr = $this->expr->render($f);
+            $expr = $this->expr->toQuery($indent);
         } elseif ($this->starTable !== null) {
-            $expr = $this->starTable->render($f) . '.*';
+            $expr = $this->starTable->toQuery($indent) . '.*';
         } else {
             $expr = '*';
         }
 
         return $this->alias === null
             ? $expr
-            : $expr . ' AS ' . $this->alias->render($f);
+            : $expr . ' AS ' . $this->alias->toQuery($indent);
     }
 }

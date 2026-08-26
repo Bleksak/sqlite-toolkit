@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class UnaryExpr extends AbstractExpr
 {
@@ -19,12 +18,18 @@ final readonly class UnaryExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         if ($this->op === UnaryOperator::Not) {
-            return $f->inline('NOT', $this->operand);
+            return \implode(' ', \array_filter(
+                [
+                    $this->part('NOT', $indent),
+                    $this->part($this->operand, $indent),
+                ],
+                static fn(string $p): bool => $p !== '',
+            ));
         }
 
-        return $this->op->value . $f->part($this->operand);
+        return $this->op->value . $this->part($this->operand, $indent);
     }
 }

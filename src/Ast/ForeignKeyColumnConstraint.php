@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class ForeignKeyColumnConstraint extends
     AbstractAstNode implements ColumnConstraintInterface
 {
@@ -28,24 +26,32 @@ final readonly class ForeignKeyColumnConstraint extends
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $parts = [
             'REFERENCES',
-            ($this->db === null ? '' : $this->db->render($f) . '.')
-                . $this->table->render($f),
+            ($this->db === null ? '' : $this->db->toQuery($indent) . '.')
+                . $this->table->toQuery($indent),
         ];
         if ($this->refColumns !== []) {
-            $parts[] = '(' . $f->inlineList($this->refColumns) . ')';
+            $parts[] =
+                '('
+                . \implode(', ', \array_map(
+                    static fn(AbstractAstNode $n): string => $n->toQuery(
+                        $indent,
+                    ),
+                    $this->refColumns,
+                ))
+                . ')';
         }
         if ($this->match !== null) {
-            $parts[] = 'MATCH ' . $this->match->render($f);
+            $parts[] = 'MATCH ' . $this->match->toQuery($indent);
         }
         if ($this->onDelete !== null) {
-            $parts[] = 'ON DELETE ' . $this->onDelete->render($f);
+            $parts[] = 'ON DELETE ' . $this->onDelete->toQuery($indent);
         }
         if ($this->onUpdate !== null) {
-            $parts[] = 'ON UPDATE ' . $this->onUpdate->render($f);
+            $parts[] = 'ON UPDATE ' . $this->onUpdate->toQuery($indent);
         }
         if ($this->deferrable) {
             $parts[] =
@@ -53,6 +59,9 @@ final readonly class ForeignKeyColumnConstraint extends
                 . ($this->initiallyDeferred ? ' INITIALLY DEFERRED' : '');
         }
 
-        return $f->inline(...$parts);
+        return \implode(' ', \array_filter(
+            $parts,
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

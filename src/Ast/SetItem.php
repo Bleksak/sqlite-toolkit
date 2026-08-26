@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class SetItem extends AbstractAstNode
 {
     /**
@@ -21,12 +19,24 @@ final readonly class SetItem extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $columns = \count($this->columns) > 1
-            ? '(' . $f->inlineList($this->columns) . ')'
-            : $this->columns[0]->render($f);
+            ? '('
+            . \implode(', ', \array_map(
+                static fn(AbstractAstNode $n): string => $n->toQuery($indent),
+                $this->columns,
+            ))
+            . ')'
+            : $this->columns[0]->toQuery($indent);
 
-        return $f->inline($columns, '=', $this->value);
+        return \implode(' ', \array_filter(
+            [
+                $this->part($columns, $indent),
+                $this->part('=', $indent),
+                $this->part($this->value, $indent),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

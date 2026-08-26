@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class Join extends AbstractAstNode
 {
@@ -35,13 +34,31 @@ final readonly class Join extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            $this->on === null ? '' : 'ON ' . $f->part($this->on),
-            $this->using === []
-                ? ''
-                : 'USING (' . $f->inlineList($this->using) . ')',
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part(
+                    $this->on === null
+                        ? ''
+                        : 'ON ' . $this->part($this->on, $indent),
+                    $indent,
+                ),
+                $this->part(
+                    $this->using === []
+                        ? ''
+                        : 'USING ('
+                        . \implode(', ', \array_map(
+                            static fn(AbstractAstNode $n): string => $n->toQuery(
+                                $indent,
+                            ),
+                            $this->using,
+                        ))
+                        . ')',
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

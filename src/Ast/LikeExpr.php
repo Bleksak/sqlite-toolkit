@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class LikeExpr extends AbstractExpr
 {
@@ -22,7 +21,7 @@ final readonly class LikeExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $parts = $this->not ? ['NOT'] : [];
         $parts[] = $this->left;
@@ -33,6 +32,9 @@ final readonly class LikeExpr extends AbstractExpr
             $parts[] = $this->escape;
         }
 
-        return $f->inline(...$parts);
+        return \implode(' ', \array_filter(
+            \array_map(fn($p): string => $this->part($p, $indent), $parts),
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

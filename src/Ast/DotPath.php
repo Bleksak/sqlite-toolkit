@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class DotPath extends AbstractExpr
 {
     /**
@@ -20,10 +18,10 @@ final readonly class DotPath extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return \implode('.', \array_map(
-            static fn(Name $part): string => $part->render($f),
+            static fn(Name $part): string => $part->toQuery($indent),
             $this->parts,
         ));
     }

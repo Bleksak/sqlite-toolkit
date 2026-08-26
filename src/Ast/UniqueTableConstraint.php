@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class UniqueTableConstraint extends AbstractAstNode implements
     TableConstraintInterface
 {
@@ -22,16 +20,33 @@ final readonly class UniqueTableConstraint extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            'UNIQUE',
-            $this->columns === []
-                ? ''
-                : '(' . $f->inlineList($this->columns) . ')',
-            $this->onConflict === null
-                ? ''
-                : 'ON CONFLICT ' . \strtoupper($this->onConflict->kind->value),
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part('UNIQUE', $indent),
+                $this->part(
+                    $this->columns === []
+                        ? ''
+                        : '('
+                        . \implode(', ', \array_map(
+                            static fn(AbstractAstNode $n): string => $n->toQuery(
+                                $indent,
+                            ),
+                            $this->columns,
+                        ))
+                        . ')',
+                    $indent,
+                ),
+                $this->part(
+                    $this->onConflict === null
+                        ? ''
+                        : 'ON CONFLICT '
+                        . \strtoupper($this->onConflict->kind->value),
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

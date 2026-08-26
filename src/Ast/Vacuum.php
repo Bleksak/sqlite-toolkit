@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Vacuum extends AbstractAstNode implements
     StatementInterface
 {
@@ -19,12 +17,23 @@ final readonly class Vacuum extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            'VACUUM',
-            $this->db === null ? '' : $this->db->render($f),
-            $this->into === null ? '' : 'INTO ' . $f->part($this->into),
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part('VACUUM', $indent),
+                $this->part(
+                    $this->db === null ? '' : $this->db->toQuery($indent),
+                    $indent,
+                ),
+                $this->part(
+                    $this->into === null
+                        ? ''
+                        : 'INTO ' . $this->part($this->into, $indent),
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

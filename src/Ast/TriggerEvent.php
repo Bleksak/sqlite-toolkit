@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class TriggerEvent extends AbstractAstNode
 {
@@ -20,14 +19,20 @@ final readonly class TriggerEvent extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return (
             \strtoupper($this->kind->value)
             . (
                 $this->columns === []
                     ? ''
-                    : ' OF ' . $f->inlineList($this->columns)
+                    : ' OF '
+                    . \implode(', ', \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->columns,
+                    ))
             )
         );
     }

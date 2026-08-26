@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class CreateTrigger extends AbstractAstNode implements
     StatementInterface
@@ -30,7 +29,7 @@ final readonly class CreateTrigger extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [
             \implode(' ', \array_filter([
@@ -39,9 +38,10 @@ final readonly class CreateTrigger extends AbstractAstNode implements
                 'TRIGGER',
                 $this->ifNotExists ? 'IF NOT EXISTS' : '',
             ])),
-            $f->block(
-                ($this->db === null ? '' : $this->db->render($f) . '.')
-                    . $this->name->render($f),
+            $this->indented(
+                ($this->db === null ? '' : $this->db->toQuery($indent) . '.')
+                    . $this->name->toQuery($indent),
+                $indent,
             ),
         ];
         $head =
@@ -49,34 +49,41 @@ final readonly class CreateTrigger extends AbstractAstNode implements
                 $this->timing === null
                     ? ''
                     : \strtoupper($this->timing->value) . ' '
-            ) . $this->event->render($f);
+            ) . $this->event->toQuery($indent);
         $lines[] =
             $head
             . ' ON'
             . "\n"
-            . $f->block(
+            . $this->indented(
                 (
                     $this->onTableDb === null
                         ? ''
-                        : $this->onTableDb->render($f) . '.'
+                        : $this->onTableDb->toQuery($indent) . '.'
                 )
-                    . $this->onTable->render($f),
+                    . $this->onTable->toQuery($indent),
+                $indent,
             );
         if ($this->forEachRow) {
             $lines[] = 'FOR EACH ROW';
         }
         if ($this->when !== null) {
-            $lines[] = $f->clause('WHEN', $this->when);
+            $lines[] =
+                'WHEN'
+                . "\n"
+                . $this->indented($this->when->toQuery($indent), $indent);
         }
         $lines[] =
             'BEGIN'
             . "\n"
-            . $f->block(\implode("\n", \array_map(
-                static fn(StatementInterface $stmt): string => (
-                    \rtrim($stmt->render($f)) . ';'
-                ),
-                $this->body,
-            )))
+            . $this->indented(
+                \implode("\n", \array_map(
+                    static fn(StatementInterface $stmt): string => (
+                        \rtrim($stmt->toQuery($indent)) . ';'
+                    ),
+                    $this->body,
+                )),
+                $indent,
+            )
             . "\nEND";
 
         return \implode("\n", $lines);

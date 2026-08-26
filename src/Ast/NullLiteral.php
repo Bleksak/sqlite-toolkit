@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class NullLiteral extends AbstractExpr
 {
     public function __construct(int $start, int $end)
@@ -14,7 +12,7 @@ final readonly class NullLiteral extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return 'NULL';
     }

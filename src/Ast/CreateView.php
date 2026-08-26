@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class CreateView extends AbstractAstNode implements
     StatementInterface
 {
@@ -24,7 +22,7 @@ final readonly class CreateView extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [
             \implode(' ', \array_filter([
@@ -33,15 +31,24 @@ final readonly class CreateView extends AbstractAstNode implements
                 'VIEW',
                 $this->ifNotExists ? 'IF NOT EXISTS' : '',
             ])),
-            $f->block(
-                ($this->db === null ? '' : $this->db->render($f) . '.')
-                    . $this->name->render($f),
+            $this->indented(
+                ($this->db === null ? '' : $this->db->toQuery($indent) . '.')
+                    . $this->name->toQuery($indent),
+                $indent,
             ),
         ];
         if ($this->columns !== []) {
-            $lines[] = '(' . $f->inlineList($this->columns) . ')';
+            $lines[] =
+                '('
+                . \implode(', ', \array_map(
+                    static fn(AbstractAstNode $n): string => $n->toQuery(
+                        $indent,
+                    ),
+                    $this->columns,
+                ))
+                . ')';
         }
-        $lines[] = 'AS' . "\n" . $this->select->render($f);
+        $lines[] = 'AS' . "\n" . $this->select->toQuery($indent);
 
         return \implode("\n", $lines);
     }

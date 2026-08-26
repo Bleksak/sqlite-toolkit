@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class IndexHint extends AbstractAstNode
 {
     public function __construct(
@@ -18,10 +16,10 @@ final readonly class IndexHint extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return $this->notIndexed || $this->name === null
             ? 'NOT INDEXED'
-            : 'INDEXED BY ' . $this->name->render($f);
+            : 'INDEXED BY ' . $this->name->toQuery($indent);
     }
 }

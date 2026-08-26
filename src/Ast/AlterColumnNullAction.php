@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class AlterColumnNullAction extends AbstractAstNode implements
     AlterActionInterface
 {
@@ -21,9 +19,13 @@ final readonly class AlterColumnNullAction extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        $lines = ['ALTER COLUMN' . "\n" . $f->block($this->column->render($f))];
+        $lines = [
+            'ALTER COLUMN'
+                . "\n"
+                . $this->indented($this->column->toQuery($indent), $indent),
+        ];
         if ($this->notNull) {
             $lines[] =
                 'SET NOT NULL'

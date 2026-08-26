@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class Call extends AbstractExpr
 {
@@ -29,7 +28,7 @@ final readonly class Call extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $parts = [];
         if ($this->distinct !== null) {
@@ -38,18 +37,44 @@ final readonly class Call extends AbstractExpr
         if ($this->star) {
             $parts[] = '*';
         } elseif ($this->args !== []) {
-            $parts[] = $f->list($this->args);
+            $parts[] = \implode(",\n", \array_map(
+                static fn(AbstractAstNode $n): string => $n->toQuery($indent),
+                $this->args,
+            ));
         }
         if ($this->orderBy !== []) {
-            $parts[] = 'ORDER BY ' . $f->inlineList($this->orderBy);
+            $parts[] =
+                'ORDER BY '
+                . \implode(', ', \array_map(
+                    static fn(AbstractAstNode $n): string => $n->toQuery(
+                        $indent,
+                    ),
+                    $this->orderBy,
+                ));
         }
 
-        $out = $this->name->render($f) . $f->parens($f->inline(...$parts));
+        $out =
+            $this->name->toQuery($indent)
+            . $this->parens(
+                \implode(' ', \array_filter(
+                    $parts,
+                    static fn(string $p): bool => $p !== '',
+                )),
+                $indent,
+            );
         if ($this->filter !== null) {
-            $out .= 'FILTER ' . $f->parens('WHERE ' . $f->part($this->filter));
+            $out .=
+                'FILTER '
+                . $this->parens(
+                    $this->part(
+                        'WHERE ' . $this->part($this->filter, $indent),
+                        $indent,
+                    ),
+                    $indent,
+                );
         }
         if ($this->window !== null) {
-            $out .= ' OVER ' . $this->window->render($f);
+            $out .= ' OVER ' . $this->window->toQuery($indent);
         }
 
         return $out;

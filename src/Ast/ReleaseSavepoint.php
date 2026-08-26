@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class ReleaseSavepoint extends AbstractAstNode implements
     StatementInterface
 {
@@ -18,8 +16,8 @@ final readonly class ReleaseSavepoint extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return 'RELEASE ' . $this->name->render($f);
+        return 'RELEASE ' . $this->name->toQuery($indent);
     }
 }

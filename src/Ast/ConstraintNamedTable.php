@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 /**
  * Named table constraint: `CONSTRAINT nm …`. `constraint` is null for a
  * name-only entry (`CONSTRAINT nm` with no constraint body).
@@ -23,13 +21,13 @@ final readonly class ConstraintNamedTable extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return $this->constraint === null
-            ? 'CONSTRAINT ' . $this->name->render($f)
+            ? 'CONSTRAINT ' . $this->name->toQuery($indent)
             : 'CONSTRAINT '
-            . $this->name->render($f)
+            . $this->name->toQuery($indent)
             . ' '
-            . $this->constraint->render($f);
+            . $this->constraint->toQuery($indent);
     }
 }

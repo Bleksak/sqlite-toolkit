@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 /**
  * DEFAULT constraint. A bare word became a StringLiteral (true/false
  * became IntegerLiteral 1/0).
@@ -22,9 +20,10 @@ final readonly class DefaultConstraint extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         // Parenthesized: DEFAULT 1 + 1 would re-parse as (DEFAULT 1) + 1.
-        return 'DEFAULT ' . $f->parens($this->value);
+        return 'DEFAULT '
+        . $this->parens($this->part($this->value, $indent), $indent);
     }
 }

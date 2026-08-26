@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 /**
  * Case expression (the SQLite grammar names this "Case", a reserved
  * word PHP cannot use as a class name).
@@ -26,19 +24,24 @@ final readonly class CaseExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [];
         if ($this->operand !== null) {
-            $lines[] = $f->part($this->operand);
+            $lines[] = $this->part($this->operand, $indent);
         }
         foreach ($this->whens as $when) {
-            $lines[] = $when->render($f);
+            $lines[] = $when->toQuery($indent);
         }
         if ($this->elseExpr !== null) {
-            $lines[] = 'ELSE ' . $f->part($this->elseExpr);
+            $lines[] = 'ELSE ' . $this->part($this->elseExpr, $indent);
         }
 
-        return 'CASE' . "\n" . $f->block(\implode("\n", $lines)) . "\nEND";
+        return (
+            'CASE'
+            . "\n"
+            . $this->indented(\implode("\n", $lines), $indent)
+            . "\nEND"
+        );
     }
 }

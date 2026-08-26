@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 /**
  * Named column constraint: `CONSTRAINT nm …`.
  */
@@ -22,13 +20,13 @@ final readonly class ConstraintNamed extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return (
             'CONSTRAINT '
-            . $this->name->render($f)
+            . $this->name->toQuery($indent)
             . ' '
-            . $this->constraint->render($f)
+            . $this->constraint->toQuery($indent)
         );
     }
 }

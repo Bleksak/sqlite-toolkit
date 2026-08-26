@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class DoNothing extends AbstractAstNode implements
     UpsertActionInterface
 {
@@ -15,7 +13,7 @@ final readonly class DoNothing extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return 'DO NOTHING';
     }

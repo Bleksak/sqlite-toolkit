@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class InList extends AbstractAstNode implements InRhsInterface
 {
     /**
@@ -20,8 +18,19 @@ final readonly class InList extends AbstractAstNode implements InRhsInterface
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->parens($f->list($this->items));
+        return $this->parens(
+            $this->part(
+                \implode(",\n", \array_map(
+                    static fn(AbstractAstNode $n): string => $n->toQuery(
+                        $indent,
+                    ),
+                    $this->items,
+                )),
+                $indent,
+            ),
+            $indent,
+        );
     }
 }

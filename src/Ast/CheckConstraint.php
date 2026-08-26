@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class CheckConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
@@ -18,8 +16,9 @@ final readonly class CheckConstraint extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return 'CHECK ' . $f->parens($this->expr);
+        return 'CHECK '
+        . $this->parens($this->part($this->expr, $indent), $indent);
     }
 }

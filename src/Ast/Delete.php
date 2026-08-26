@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Delete extends AbstractAstNode implements
     StatementInterface
 {
@@ -28,27 +26,69 @@ final readonly class Delete extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [];
         if ($this->ctes !== []) {
-            $lines[] = 'WITH' . "\n" . $f->block($f->list($this->ctes));
+            $lines[] =
+                'WITH'
+                . "\n"
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->ctes,
+                    )),
+                    $indent,
+                );
         }
         $lines[] =
             'DELETE FROM'
             . "\n"
-            . $f->block($f->inline(
-                ($this->db === null ? '' : $this->db->render($f) . '.')
-                    . $this->table->render($f),
-                $this->alias === null ? '' : 'AS ' . $this->alias->render($f),
-                $this->indexHint,
-            ));
+            . $this->indented(
+                \implode(' ', \array_filter(
+                    [
+                        $this->part(
+                            (
+                                $this->db === null
+                                    ? ''
+                                    : $this->db->toQuery($indent) . '.'
+                            )
+                                . $this->table->toQuery($indent),
+                            $indent,
+                        ),
+                        $this->part(
+                            $this->alias === null
+                                ? ''
+                                : 'AS ' . $this->alias->toQuery($indent),
+                            $indent,
+                        ),
+                        $this->part($this->indexHint, $indent),
+                    ],
+                    static fn(string $p): bool => $p !== '',
+                )),
+                $indent,
+            );
         if ($this->where !== null) {
-            $lines[] = $f->clause('WHERE', $this->where);
+            $lines[] =
+                'WHERE'
+                . "\n"
+                . $this->indented($this->where->toQuery($indent), $indent);
         }
         if ($this->returning !== []) {
             $lines[] =
-                'RETURNING' . "\n" . $f->block($f->list($this->returning));
+                'RETURNING'
+                . "\n"
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->returning,
+                    )),
+                    $indent,
+                );
         }
 
         return \implode("\n", $lines);

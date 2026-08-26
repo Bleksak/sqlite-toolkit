@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class InExpr extends AbstractExpr
 {
     public function __construct(
@@ -20,13 +18,16 @@ final readonly class InExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            $this->expr,
-            $this->not ? 'NOT' : '',
-            'IN',
-            $this->rhs->render($f),
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part($this->expr, $indent),
+                $this->part($this->not ? 'NOT' : '', $indent),
+                $this->part('IN', $indent),
+                $this->part($this->rhs->toQuery($indent), $indent),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

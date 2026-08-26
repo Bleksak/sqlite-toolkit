@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Analyze extends AbstractAstNode implements
     StatementInterface
 {
@@ -19,12 +17,12 @@ final readonly class Analyze extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return $this->name === null
             ? 'ANALYZE'
             : 'ANALYZE '
-            . ($this->db === null ? '' : $this->db->render($f) . '.')
-            . $this->name->render($f);
+            . ($this->db === null ? '' : $this->db->toQuery($indent) . '.')
+            . $this->name->toQuery($indent);
     }
 }

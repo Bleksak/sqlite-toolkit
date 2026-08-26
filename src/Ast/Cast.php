@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Cast extends AbstractExpr
 {
     public function __construct(
@@ -18,8 +16,22 @@ final readonly class Cast extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->parens($f->inline($this->expr, 'AS', $this->type), 'CAST');
+        return 'CAST'
+        . $this->parens(
+            $this->part(
+                \implode(' ', \array_filter(
+                    [
+                        $this->part($this->expr, $indent),
+                        $this->part('AS', $indent),
+                        $this->part($this->type, $indent),
+                    ],
+                    static fn(string $p): bool => $p !== '',
+                )),
+                $indent,
+            ),
+            $indent,
+        );
     }
 }

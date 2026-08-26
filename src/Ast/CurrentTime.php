@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\CurrentTimeKind;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class CurrentTime extends AbstractExpr
 {
@@ -18,7 +17,7 @@ final readonly class CurrentTime extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return 'CURRENT_' . \strtoupper($this->kind->value);
     }

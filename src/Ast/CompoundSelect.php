@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class CompoundSelect extends AbstractAstNode implements
     SelectOpInterface
 {
@@ -22,14 +20,14 @@ final readonly class CompoundSelect extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        $lines = [$this->first->render($f)];
+        $lines = [$this->first->toQuery($indent)];
         foreach ($this->terms as $term) {
             $lines[] =
                 \strtoupper($term->op->value)
                 . "\n"
-                . $term->select->render($f);
+                . $term->select->toQuery($indent);
         }
 
         return \implode("\n", $lines);

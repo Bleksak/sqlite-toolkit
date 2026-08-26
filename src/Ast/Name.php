@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Name extends AbstractExpr
 {
     public function __construct(
@@ -19,7 +17,7 @@ final readonly class Name extends AbstractExpr
 
     /** Render the identifier, re-quoting with double quotes when needed. */
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return $this->quoted
             ? '"' . \str_replace('"', '""', $this->text) . '"'

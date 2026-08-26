@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class BinaryExpr extends AbstractExpr
 {
@@ -20,12 +19,15 @@ final readonly class BinaryExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            $this->left,
-            \strtoupper($this->op->value),
-            $this->right,
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part($this->left, $indent),
+                $this->part(\strtoupper($this->op->value), $indent),
+                $this->part($this->right, $indent),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

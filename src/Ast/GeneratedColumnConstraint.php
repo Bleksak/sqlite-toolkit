@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class GeneratedColumnConstraint extends
     AbstractAstNode implements ColumnConstraintInterface
 {
@@ -20,9 +18,11 @@ final readonly class GeneratedColumnConstraint extends
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        $out = 'GENERATED ALWAYS AS ' . $f->parens($this->expr);
+        $out =
+            'GENERATED ALWAYS AS '
+            . $this->parens($this->part($this->expr, $indent), $indent);
 
         return $this->stored ? $out . ' STORED' : $out;
     }

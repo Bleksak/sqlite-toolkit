@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class Cte extends AbstractAstNode
 {
@@ -24,11 +23,19 @@ final readonly class Cte extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        $head = $this->name->render($f);
+        $head = $this->name->toQuery($indent);
         if ($this->columns !== []) {
-            $head .= ' (' . $f->inlineList($this->columns) . ')';
+            $head .=
+                ' ('
+                . \implode(', ', \array_map(
+                    static fn(AbstractAstNode $n): string => $n->toQuery(
+                        $indent,
+                    ),
+                    $this->columns,
+                ))
+                . ')';
         }
         $as = 'AS';
         if ($this->materialized === CteMaterialized::Yes) {
@@ -37,6 +44,10 @@ final readonly class Cte extends AbstractAstNode
             $as .= ' NOT MATERIALIZED';
         }
 
-        return $head . ' ' . $as . ' ' . $f->parens($this->select);
+        return $head
+        . ' '
+        . $as
+        . ' '
+        . $this->parens($this->part($this->select, $indent), $indent);
     }
 }

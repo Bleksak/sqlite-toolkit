@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Limit extends AbstractAstNode
 {
     /** Offset from OFFSET or the second of "LIMIT a, b". */
@@ -19,11 +17,19 @@ final readonly class Limit extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            $this->count,
-            $this->offset === null ? '' : 'OFFSET ' . $f->part($this->offset),
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part($this->count, $indent),
+                $this->part(
+                    $this->offset === null
+                        ? ''
+                        : 'OFFSET ' . $this->part($this->offset, $indent),
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

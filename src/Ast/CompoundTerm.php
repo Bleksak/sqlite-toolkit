@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class CompoundTerm extends AbstractAstNode
 {
@@ -19,8 +18,8 @@ final readonly class CompoundTerm extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $this->select->render($f);
+        return $this->select->toQuery($indent);
     }
 }

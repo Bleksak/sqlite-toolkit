@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class BlobLiteral extends AbstractExpr
 {
     /** Raw hex, no 0x/quotes. */
@@ -18,7 +16,7 @@ final readonly class BlobLiteral extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return "X'" . $this->hex . "'";
     }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class AsSelectBody extends AbstractAstNode implements
     TableBodyInterface
 {
@@ -18,8 +16,8 @@ final readonly class AsSelectBody extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return 'AS' . "\n" . $this->select->render($f);
+        return 'AS' . "\n" . $this->select->toQuery($indent);
     }
 }

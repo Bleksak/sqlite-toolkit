@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class DropColumnAction extends AbstractAstNode implements
     AlterActionInterface
 {
@@ -18,8 +16,10 @@ final readonly class DropColumnAction extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return 'DROP COLUMN' . "\n" . $f->block($this->column->render($f));
+        return 'DROP COLUMN'
+        . "\n"
+        . $this->indented($this->column->toQuery($indent), $indent);
     }
 }

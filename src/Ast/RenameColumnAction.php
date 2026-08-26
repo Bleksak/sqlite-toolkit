@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class RenameColumnAction extends AbstractAstNode implements
     AlterActionInterface
 {
@@ -19,14 +17,14 @@ final readonly class RenameColumnAction extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return (
             'RENAME COLUMN'
             . "\n"
-            . $f->block($this->oldName->render($f))
+            . $this->indented($this->oldName->toQuery($indent), $indent)
             . "\nTO\n"
-            . $f->block($this->newName->render($f))
+            . $this->indented($this->newName->toQuery($indent), $indent)
         );
     }
 }

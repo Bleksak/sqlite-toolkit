@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class Drop extends AbstractAstNode implements StatementInterface
 {
@@ -21,7 +20,7 @@ final readonly class Drop extends AbstractAstNode implements StatementInterface
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $head =
             'DROP'
@@ -31,9 +30,10 @@ final readonly class Drop extends AbstractAstNode implements StatementInterface
 
         return $head
         . "\n"
-        . $f->block(
-            ($this->db === null ? '' : $this->db->render($f) . '.')
-                . $this->name->render($f),
+        . $this->indented(
+            ($this->db === null ? '' : $this->db->toQuery($indent) . '.')
+                . $this->name->toQuery($indent),
+            $indent,
         );
     }
 }

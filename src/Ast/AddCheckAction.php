@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class AddCheckAction extends AbstractAstNode implements
     AlterActionInterface
 {
@@ -20,14 +18,15 @@ final readonly class AddCheckAction extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $out = $this->name === null
-            ? 'ADD CHECK ' . $f->parens($this->expr)
+            ? 'ADD CHECK '
+            . $this->parens($this->part($this->expr, $indent), $indent)
             : 'ADD CONSTRAINT '
-            . $this->name->render($f)
+            . $this->name->toQuery($indent)
             . ' CHECK '
-            . $f->parens($this->expr);
+            . $this->parens($this->part($this->expr, $indent), $indent);
         if ($this->onConflict !== null) {
             $out .=
                 ' ON CONFLICT ' . \strtoupper($this->onConflict->kind->value);

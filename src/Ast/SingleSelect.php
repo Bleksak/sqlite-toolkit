@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class SingleSelect extends AbstractAstNode implements
     SelectOpInterface
@@ -34,7 +33,7 @@ final readonly class SingleSelect extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $select = 'SELECT';
         if ($this->distinct === Distinct::Distinct) {
@@ -43,29 +42,92 @@ final readonly class SingleSelect extends AbstractAstNode implements
             $select .= ' ALL';
         }
 
-        $lines = [$select . "\n" . $f->block($f->list($this->items))];
+        $lines = [
+            $select
+                . "\n"
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->items,
+                    )),
+                    $indent,
+                ),
+        ];
         if ($this->from !== []) {
-            $lines[] = 'FROM' . "\n" . $f->from($this->from);
+            $lines[] = 'FROM' . "\n" . FromSource::terms($this->from, $indent);
         }
         if ($this->where !== null) {
-            $lines[] = $f->clause('WHERE', $this->where);
+            $lines[] =
+                'WHERE'
+                . "\n"
+                . $this->indented($this->where->toQuery($indent), $indent);
         }
         if ($this->groupBy !== []) {
-            $lines[] = 'GROUP BY' . "\n" . $f->block($f->list($this->groupBy));
+            $lines[] =
+                'GROUP BY'
+                . "\n"
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->groupBy,
+                    )),
+                    $indent,
+                );
         }
         if ($this->having !== null) {
-            $lines[] = $f->clause('HAVING', $this->having);
+            $lines[] =
+                'HAVING'
+                . "\n"
+                . $this->indented($this->having->toQuery($indent), $indent);
         }
         if ($this->window !== []) {
-            $lines[] = 'WINDOW' . "\n" . $f->block($f->list($this->window));
+            $lines[] =
+                'WINDOW'
+                . "\n"
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->window,
+                    )),
+                    $indent,
+                );
         }
         if ($this->orderBy !== []) {
-            $lines[] = 'ORDER BY' . "\n" . $f->block($f->list($this->orderBy));
+            $lines[] =
+                'ORDER BY'
+                . "\n"
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->orderBy,
+                    )),
+                    $indent,
+                );
         }
         if ($this->limit !== null) {
-            $lines[] = $f->clause('LIMIT', $this->limit->count);
+            $lines[] =
+                'LIMIT'
+                . "\n"
+                . $this->indented(
+                    $this->limit->count->toQuery($indent),
+                    $indent,
+                );
             if ($this->limit->offset !== null) {
-                $lines[] = $f->clause('OFFSET', $this->limit->offset);
+                $lines[] =
+                    'OFFSET'
+                    . "\n"
+                    . $this->indented(
+                        $this->limit->offset->toQuery($indent),
+                        $indent,
+                    );
             }
         }
 

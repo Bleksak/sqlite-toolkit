@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class ColumnListBody extends AbstractAstNode implements
     TableBodyInterface
 {
@@ -25,17 +23,20 @@ final readonly class ColumnListBody extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [];
         $defs = \array_map(
-            static fn(ColumnDef|TableConstraintInterface $def): string => $def->render(
-                $f,
+            static fn(ColumnDef|TableConstraintInterface $def): string => $def->toQuery(
+                $indent,
             ),
             [...$this->columns, ...$this->constraints],
         );
         if ($defs !== []) {
-            $lines[] = $f->parens(\implode(",\n", $defs));
+            $lines[] = $this->parens(
+                $this->part(\implode(",\n", $defs), $indent),
+                $indent,
+            );
         }
         if ($this->options !== []) {
             $lines[] = \implode(', ', \array_map('strtoupper', $this->options));

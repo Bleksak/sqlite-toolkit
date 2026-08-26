@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class Begin extends AbstractAstNode implements StatementInterface
 {
@@ -19,7 +18,7 @@ final readonly class Begin extends AbstractAstNode implements StatementInterface
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         // A transaction name may only follow the TRANSACTION keyword.
         return (
@@ -32,7 +31,7 @@ final readonly class Begin extends AbstractAstNode implements StatementInterface
             . (
                 $this->name === null
                     ? ''
-                    : ' TRANSACTION ' . $this->name->render($f)
+                    : ' TRANSACTION ' . $this->name->toQuery($indent)
             )
         );
     }

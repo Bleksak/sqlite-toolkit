@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class IsExpr extends AbstractExpr
 {
@@ -21,13 +20,39 @@ final readonly class IsExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return match ($this->mode) {
-            IsMode::Is => $f->inline($this->left, 'IS', $this->right),
-            IsMode::IsNot => $f->inline($this->left, 'IS NOT', $this->right),
-            IsMode::IsNull => $f->inline($this->left, 'IS NULL'),
-            IsMode::NotNull => $f->inline($this->left, 'IS NOT NULL'),
+            IsMode::Is => \implode(' ', \array_filter(
+                [
+                    $this->part($this->left, $indent),
+                    $this->part('IS', $indent),
+                    $this->part($this->right, $indent),
+                ],
+                static fn(string $p): bool => $p !== '',
+            )),
+            IsMode::IsNot => \implode(' ', \array_filter(
+                [
+                    $this->part($this->left, $indent),
+                    $this->part('IS NOT', $indent),
+                    $this->part($this->right, $indent),
+                ],
+                static fn(string $p): bool => $p !== '',
+            )),
+            IsMode::IsNull => \implode(' ', \array_filter(
+                [
+                    $this->part($this->left, $indent),
+                    $this->part('IS NULL', $indent),
+                ],
+                static fn(string $p): bool => $p !== '',
+            )),
+            IsMode::NotNull => \implode(' ', \array_filter(
+                [
+                    $this->part($this->left, $indent),
+                    $this->part('IS NOT NULL', $indent),
+                ],
+                static fn(string $p): bool => $p !== '',
+            )),
         };
     }
 }

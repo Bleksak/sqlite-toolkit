@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Upsert extends AbstractAstNode
 {
     /**
@@ -22,21 +20,28 @@ final readonly class Upsert extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $head =
             'ON CONFLICT'
             . (
                 $this->target === []
                     ? ''
-                    : ' (' . $f->inlineList($this->target) . ')'
+                    : ' ('
+                    . \implode(', ', \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->target,
+                    ))
+                    . ')'
             )
             . (
                 $this->targetWhere === null
                     ? ''
-                    : ' WHERE ' . $f->part($this->targetWhere)
+                    : ' WHERE ' . $this->part($this->targetWhere, $indent)
             );
 
-        return $head . "\n" . $this->action->render($f);
+        return $head . "\n" . $this->action->toQuery($indent);
     }
 }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Subquery extends AbstractExpr
 {
     public function __construct(
@@ -17,8 +15,8 @@ final readonly class Subquery extends AbstractExpr
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->parens($this->select);
+        return $this->parens($this->part($this->select, $indent), $indent);
     }
 }

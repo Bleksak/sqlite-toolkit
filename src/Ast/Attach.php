@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Attach extends AbstractAstNode implements
     StatementInterface
 {
@@ -20,13 +18,21 @@ final readonly class Attach extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            'ATTACH DATABASE',
-            $this->filename,
-            'AS ' . $this->alias->render($f),
-            $this->key === null ? '' : 'KEY ' . $f->part($this->key),
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part('ATTACH DATABASE', $indent),
+                $this->part($this->filename, $indent),
+                $this->part('AS ' . $this->alias->toQuery($indent), $indent),
+                $this->part(
+                    $this->key === null
+                        ? ''
+                        : 'KEY ' . $this->part($this->key, $indent),
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

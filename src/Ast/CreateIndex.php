@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class CreateIndex extends AbstractAstNode implements
     StatementInterface
 {
@@ -25,7 +23,7 @@ final readonly class CreateIndex extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [
             \implode(' ', \array_filter([
@@ -34,15 +32,32 @@ final readonly class CreateIndex extends AbstractAstNode implements
                 'INDEX',
                 $this->ifNotExists ? 'IF NOT EXISTS' : '',
             ])),
-            $f->block(
-                ($this->db === null ? '' : $this->db->render($f) . '.')
-                    . $this->name->render($f),
+            $this->indented(
+                ($this->db === null ? '' : $this->db->toQuery($indent) . '.')
+                    . $this->name->toQuery($indent),
+                $indent,
             ),
-            'ON' . "\n" . $f->block($this->table->render($f)),
-            $f->parens($f->list($this->columns)),
+            'ON'
+                . "\n"
+                . $this->indented($this->table->toQuery($indent), $indent),
+            $this->parens(
+                $this->part(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->columns,
+                    )),
+                    $indent,
+                ),
+                $indent,
+            ),
         ];
         if ($this->where !== null) {
-            $lines[] = $f->clause('WHERE', $this->where);
+            $lines[] =
+                'WHERE'
+                . "\n"
+                . $this->indented($this->where->toQuery($indent), $indent);
         }
 
         return \implode("\n", $lines);

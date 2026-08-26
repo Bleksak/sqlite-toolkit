@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Commit extends AbstractAstNode implements
     StatementInterface
 {
@@ -18,11 +16,17 @@ final readonly class Commit extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            'COMMIT',
-            $this->name === null ? '' : $this->name->render($f),
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part('COMMIT', $indent),
+                $this->part(
+                    $this->name === null ? '' : $this->name->toQuery($indent),
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

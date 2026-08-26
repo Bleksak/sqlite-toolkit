@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class CreateVirtualTable extends AbstractAstNode implements
     StatementInterface
@@ -26,7 +25,7 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         // The args are opaque tokens, commas included.
         $args = '';
@@ -36,7 +35,8 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
                 : ($args === '' ? '' : ' ') . $token->text;
         }
         $module =
-            $this->module->render($f) . ($args === '' ? '' : '(' . $args . ')');
+            $this->module->toQuery($indent)
+            . ($args === '' ? '' : '(' . $args . ')');
 
         return \implode("\n", [
             \implode(' ', \array_filter([
@@ -45,11 +45,12 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
                 'VIRTUAL TABLE',
                 $this->ifNotExists ? 'IF NOT EXISTS' : '',
             ])),
-            $f->block(
-                ($this->db === null ? '' : $this->db->render($f) . '.')
-                    . $this->name->render($f),
+            $this->indented(
+                ($this->db === null ? '' : $this->db->toQuery($indent) . '.')
+                    . $this->name->toQuery($indent),
+                $indent,
             ),
-            'USING' . "\n" . $f->block($module),
+            'USING' . "\n" . $this->indented($module, $indent),
         ]);
     }
 }

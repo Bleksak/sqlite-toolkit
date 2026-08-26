@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 /**
  * @api Base node: every AST node records its source span.
  */
@@ -17,14 +15,35 @@ abstract readonly class AbstractAstNode
     ) {}
 
     /**
-     * Render this node as SQL relative to the current nesting level: the
-     * node's own line first, each child clause/list item on its own line.
+     * Format this node as multi-line SQL. The node's own lines start at
+     * column 0; use the returned text as a block to nest it under a parent
+     * clause.
      */
-    abstract public function render(SqlFormatter $f): string;
+    abstract public function toQuery(string $indent = '    '): string;
 
-    /** Format this node as a multi-line SQL query (default indent: 4 spaces). */
-    public function toQuery(string $indent = '    '): string
+    /** Indent every line of $text by one level. */
+    final protected function indented(string $text, string $indent): string
     {
-        return $this->render(new SqlFormatter($indent));
+        $text = \trim($text);
+
+        return $text === ''
+            ? ''
+            : $indent . \str_replace("\n", "\n" . $indent, $text);
+    }
+
+    /** Render $node (or pass a string through); null renders as empty. */
+    final protected function part(
+        string|self|null $node,
+        string $indent,
+    ): string {
+        return $node instanceof self ? $node->toQuery($indent) : (string) $node;
+    }
+
+    /** ( inner ) — broken across lines when the inner text is. */
+    final protected function parens(string $inner, string $indent): string
+    {
+        return \str_contains($inner, "\n")
+            ? "(\n" . $this->indented($inner, $indent) . "\n)"
+            : '(' . $inner . ')';
     }
 }

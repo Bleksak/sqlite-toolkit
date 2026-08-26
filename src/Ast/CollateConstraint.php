@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class CollateConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
@@ -18,8 +16,8 @@ final readonly class CollateConstraint extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return 'COLLATE ' . $this->collation->render($f);
+        return 'COLLATE ' . $this->collation->toQuery($indent);
     }
 }

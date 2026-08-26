@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class SortItem extends AbstractAstNode
 {
@@ -21,14 +20,25 @@ final readonly class SortItem extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            $this->expr,
-            $this->order === null ? '' : \strtoupper($this->order->value),
-            $this->nulls === null
-                ? ''
-                : 'NULLS ' . \strtoupper($this->nulls->value),
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part($this->expr, $indent),
+                $this->part(
+                    $this->order === null
+                        ? ''
+                        : \strtoupper($this->order->value),
+                    $indent,
+                ),
+                $this->part(
+                    $this->nulls === null
+                        ? ''
+                        : 'NULLS ' . \strtoupper($this->nulls->value),
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

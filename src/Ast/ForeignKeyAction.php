@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
-use Bleksak\SqliteParser\SqlFormatter;
 
 final readonly class ForeignKeyAction extends AbstractAstNode
 {
@@ -18,7 +17,7 @@ final readonly class ForeignKeyAction extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         return \strtoupper($this->kind->value);
     }

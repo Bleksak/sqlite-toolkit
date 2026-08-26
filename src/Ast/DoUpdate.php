@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class DoUpdate extends AbstractAstNode implements
     UpsertActionInterface
 {
@@ -22,11 +20,26 @@ final readonly class DoUpdate extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        $lines = ['DO UPDATE' . "\nSET\n" . $f->block($f->list($this->sets))];
+        $lines = [
+            'DO UPDATE'
+                . "\nSET\n"
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->sets,
+                    )),
+                    $indent,
+                ),
+        ];
         if ($this->where !== null) {
-            $lines[] = $f->clause('WHERE', $this->where);
+            $lines[] =
+                'WHERE'
+                . "\n"
+                . $this->indented($this->where->toQuery($indent), $indent);
         }
 
         return \implode("\n", $lines);

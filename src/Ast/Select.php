@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Select extends AbstractAstNode implements
     StatementInterface
 {
@@ -23,16 +21,24 @@ final readonly class Select extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [];
         if ($this->ctes !== []) {
             $lines[] =
                 ($this->recursive ? 'WITH RECURSIVE' : 'WITH')
                 . "\n"
-                . $f->block($f->list($this->ctes));
+                . $this->indented(
+                    \implode(",\n", \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $this->ctes,
+                    )),
+                    $indent,
+                );
         }
-        $lines[] = $this->body->render($f);
+        $lines[] = $this->body->toQuery($indent);
 
         return \implode("\n", $lines);
     }

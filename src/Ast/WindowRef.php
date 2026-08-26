@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class WindowRef extends AbstractAstNode
 {
     public function __construct(
@@ -18,12 +16,12 @@ final readonly class WindowRef extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         if ($this->name !== null) {
-            return $this->name->render($f);
+            return $this->name->toQuery($indent);
         }
 
-        return $f->parens($this->spec);
+        return $this->parens($this->part($this->spec, $indent), $indent);
     }
 }

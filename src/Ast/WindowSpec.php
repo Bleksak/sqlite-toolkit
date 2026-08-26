@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class WindowSpec extends AbstractAstNode
 {
     /**
@@ -24,17 +22,31 @@ final readonly class WindowSpec extends AbstractAstNode
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $parts = [];
         if ($this->base !== null) {
-            $parts[] = $this->base->render($f);
+            $parts[] = $this->base->toQuery($indent);
         }
         if ($this->partitionBy !== []) {
-            $parts[] = 'PARTITION BY ' . $f->inlineList($this->partitionBy);
+            $parts[] =
+                'PARTITION BY '
+                . \implode(', ', \array_map(
+                    static fn(AbstractAstNode $n): string => $n->toQuery(
+                        $indent,
+                    ),
+                    $this->partitionBy,
+                ));
         }
         if ($this->orderBy !== []) {
-            $parts[] = 'ORDER BY ' . $f->inlineList($this->orderBy);
+            $parts[] =
+                'ORDER BY '
+                . \implode(', ', \array_map(
+                    static fn(AbstractAstNode $n): string => $n->toQuery(
+                        $indent,
+                    ),
+                    $this->orderBy,
+                ));
         }
         if ($this->frame !== null) {
             $frame = $this->frame;
@@ -42,11 +54,11 @@ final readonly class WindowSpec extends AbstractAstNode
                 ? 'RANGE'
                 : \strtoupper($frame->kind->value);
             $bounds =
-                $frame->start->render($f)
+                $frame->start->toQuery($indent)
                 . (
                     $frame->end === null
                         ? ''
-                        : ' AND ' . $frame->end->render($f)
+                        : ' AND ' . $frame->end->toQuery($indent)
                 );
             $parts[] = $frame->end === null
                 ? $kind . ' ' . $bounds
@@ -56,6 +68,9 @@ final readonly class WindowSpec extends AbstractAstNode
             }
         }
 
-        return $f->inline(...$parts);
+        return \implode(' ', \array_filter(
+            $parts,
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }

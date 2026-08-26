@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class Values extends AbstractAstNode implements SelectOpInterface
 {
     /**
@@ -20,13 +18,26 @@ final readonly class Values extends AbstractAstNode implements SelectOpInterface
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
         $lines = [];
         foreach ($this->rows as $row) {
-            $lines[] = $f->parens($f->inlineList($row));
+            $lines[] = $this->parens(
+                $this->part(
+                    \implode(', ', \array_map(
+                        static fn(AbstractAstNode $n): string => $n->toQuery(
+                            $indent,
+                        ),
+                        $row,
+                    )),
+                    $indent,
+                ),
+                $indent,
+            );
         }
 
-        return 'VALUES' . "\n" . $f->block(\implode(",\n", $lines));
+        return 'VALUES'
+        . "\n"
+        . $this->indented(\implode(",\n", $lines), $indent);
     }
 }

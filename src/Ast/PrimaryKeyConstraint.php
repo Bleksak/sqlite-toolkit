@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\SqlFormatter;
-
 final readonly class PrimaryKeyConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
@@ -21,15 +19,25 @@ final readonly class PrimaryKeyConstraint extends AbstractAstNode implements
     }
 
     #[\Override]
-    public function render(SqlFormatter $f): string
+    public function toQuery(string $indent = '    '): string
     {
-        return $f->inline(
-            'PRIMARY KEY',
-            $this->desc ? 'DESC' : '',
-            $this->onConflict === null
-                ? ''
-                : 'ON CONFLICT ' . \strtoupper($this->onConflict->kind->value),
-            $this->autoincrement ? 'AUTOINCREMENT' : '',
-        );
+        return \implode(' ', \array_filter(
+            [
+                $this->part('PRIMARY KEY', $indent),
+                $this->part($this->desc ? 'DESC' : '', $indent),
+                $this->part(
+                    $this->onConflict === null
+                        ? ''
+                        : 'ON CONFLICT '
+                        . \strtoupper($this->onConflict->kind->value),
+                    $indent,
+                ),
+                $this->part(
+                    $this->autoincrement ? 'AUTOINCREMENT' : '',
+                    $indent,
+                ),
+            ],
+            static fn(string $p): bool => $p !== '',
+        ));
     }
 }
