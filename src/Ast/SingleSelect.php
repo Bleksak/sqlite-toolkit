@@ -45,7 +45,7 @@ final readonly class SingleSelect extends AbstractAstNode implements
 
         $lines = [$select . "\n" . $f->block($f->list($this->items))];
         if ($this->from !== []) {
-            $lines[] = 'FROM' . "\n" . $f->block($f->from($this->from));
+            $lines[] = 'FROM' . "\n" . $f->from($this->from);
         }
         if ($this->where !== null) {
             $lines[] = $f->clause('WHERE', $this->where);

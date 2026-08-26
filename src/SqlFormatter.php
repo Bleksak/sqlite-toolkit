@@ -105,11 +105,14 @@ final class SqlFormatter
      */
     public function from(array $terms): string
     {
-        $term = fn(FromTerm $t): string => $this->inline(
+        // Join steps are siblings of the FROM term, not nested under it:
+        // the JOIN/ON keywords stay at the current level, only the joined
+        // term and the ON condition are indented.
+        $term = fn(FromTerm $t): string => $this->block($this->inline(
             $t->source,
             $t->alias === null ? '' : 'AS ' . $t->alias->render($this),
             $t->indexHint,
-        );
+        ));
         $lines = [$term($terms[0])];
         for ($i = 1; $i < \count($terms); $i++) {
             $join = $terms[$i]->join;
@@ -118,20 +121,15 @@ final class SqlFormatter
                 $lines[] = $term($terms[$i]);
                 continue;
             }
-            $lines[] =
-                $join->keyword()
-                . "\n"
-                . $this->block($term($terms[$i]))
-                . (
-                    $join->on === null
-                        ? ''
-                        : "\nON\n" . $this->block($join->on->render($this))
-                )
-                . (
-                    $join->using === []
-                        ? ''
-                        : "\nUSING (" . $this->inlineList($join->using) . ')'
-                );
+            $lines[] = $join->keyword();
+            $lines[] = $term($terms[$i]);
+            if ($join->on !== null) {
+                $lines[] = 'ON';
+                $lines[] = $this->block($join->on->render($this));
+            }
+            if ($join->using !== []) {
+                $lines[] = 'USING (' . $this->inlineList($join->using) . ')';
+            }
         }
 
         return \implode("\n", $lines);

@@ -57,7 +57,7 @@ final readonly class Update extends AbstractAstNode implements
             ));
         $lines[] = 'SET' . "\n" . $f->block($f->list($this->sets));
         if ($this->from !== []) {
-            $lines[] = 'FROM' . "\n" . $f->block($f->from($this->from));
+            $lines[] = 'FROM' . "\n" . $f->from($this->from);
         }
         if ($this->where !== null) {
             $lines[] = $f->clause('WHERE', $this->where);

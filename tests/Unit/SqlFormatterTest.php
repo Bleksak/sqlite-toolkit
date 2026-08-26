@@ -12,8 +12,6 @@ final class SqlFormatterTest extends TestCase
     /**
      * Every valid corpus query must survive a format/re-parse round trip
      * with an identical AST, and formatting must be idempotent.
-     *
-     * @test
      */
     public function testRoundTripsTheWholeCorpus(): void
     {
@@ -81,13 +79,13 @@ final class SqlFormatterTest extends TestCase
                 *
             FROM
                 a
-                INNER JOIN
-                    b
-                ON
-                    a.x = b.x
-                LEFT JOIN
-                    c
-                USING (y)
+            INNER JOIN
+                b
+            ON
+                a.x = b.x
+            LEFT JOIN
+                c
+            USING (y)
             SQL, $ast->toQuery());
     }
 
