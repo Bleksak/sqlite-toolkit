@@ -145,11 +145,13 @@ final class Coerce
         return $value === null ? null : self::indexHint($value);
     }
 
-    public static function fromSource(string|FromSource $value): FromSource
+    public static function fromSource(string|FromSource|Select $value): FromSource
     {
-        return $value instanceof FromSource
-            ? $value
-            : FromSource::create(name: self::name($value));
+        return match (true) {
+            $value instanceof FromSource => $value,
+            $value instanceof Select => FromSource::create(select: $value),
+            default => FromSource::create(name: self::name($value)),
+        };
     }
 
     /**

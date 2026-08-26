@@ -18,7 +18,7 @@ final readonly class FromTerm extends AbstractAstNode
     }
 
     public static function create(
-        string|FromSource $source,
+        string|FromSource|Select $source,
         string|Name|null $alias = null,
         string|IndexHint|null $indexHint = null,
         ?Join $join = null,

@@ -127,13 +127,11 @@ final class FactoryTest extends TestCase
 
     public function testStringFragmentsBecomeNodes(): void
     {
-        $ast = Select::create(
-            body: SingleSelect::create(
-                distinct: false,
-                items: ["concat(a, 'x')"],
-                from: ['t'],
-            ),
-        );
+        $ast = Select::create(body: SingleSelect::create(
+            distinct: false,
+            items: ["concat(a, 'x')"],
+            from: ['t'],
+        ));
 
         $rendered = $ast->toQuery();
 

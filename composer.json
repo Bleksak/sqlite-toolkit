@@ -4,7 +4,10 @@
     "autoload": {
         "psr-4": {
             "Bleksak\\SqliteParser\\": "src/"
-        }
+        },
+        "files": [
+            "src/functions.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
