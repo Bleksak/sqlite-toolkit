@@ -19,6 +19,23 @@ final readonly class ColumnDef extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<ColumnConstraintInterface> $constraints
+     */
+    public static function create(
+        string|Name $name,
+        string|TypeName $type,
+        array $constraints = [],
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            type: Coerce::typeName($type),
+            constraints: $constraints,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

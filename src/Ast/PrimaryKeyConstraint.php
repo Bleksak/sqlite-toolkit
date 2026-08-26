@@ -18,6 +18,20 @@ final readonly class PrimaryKeyConstraint extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        bool $desc = false,
+        string|ConflictPolicy|null $onConflict = null,
+        bool $autoincrement = false,
+    ): self {
+        return new self(
+            desc: $desc,
+            onConflict: Coerce::conflictPolicyOrNull($onConflict),
+            autoincrement: $autoincrement,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

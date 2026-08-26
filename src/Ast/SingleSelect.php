@@ -32,6 +32,39 @@ final readonly class SingleSelect extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr|SelectItem> $items
+     * @param list<string|FromTerm> $from
+     * @param list<string|int|float|AbstractExpr> $groupBy
+     * @param list<WindowDefn> $window
+     * @param list<string|int|float|AbstractExpr|SortItem> $orderBy
+     */
+    public static function create(
+        bool|Distinct $distinct,
+        array $items = [],
+        array $from = [],
+        string|int|float|AbstractExpr|null $where = null,
+        array $groupBy = [],
+        string|int|float|AbstractExpr|null $having = null,
+        array $window = [],
+        array $orderBy = [],
+        ?Limit $limit = null,
+    ): self {
+        return new self(
+            distinct: Coerce::distinct($distinct),
+            items: Coerce::selectItems($items),
+            from: Coerce::fromTerms($from),
+            where: Coerce::exprOrNull($where),
+            groupBy: Coerce::exprs($groupBy),
+            having: Coerce::exprOrNull($having),
+            window: $window,
+            orderBy: Coerce::sortItems($orderBy),
+            limit: $limit,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

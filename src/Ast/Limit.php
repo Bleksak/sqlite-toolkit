@@ -16,6 +16,18 @@ final readonly class Limit extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $count,
+        string|int|float|AbstractExpr|null $offset = null,
+    ): self {
+        return new self(
+            count: Coerce::expr($count),
+            offset: Coerce::exprOrNull($offset),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

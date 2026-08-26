@@ -17,6 +17,18 @@ final readonly class CompoundTerm extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|CompoundOp $op,
+        SelectOpInterface $select,
+    ): self {
+        return new self(
+            op: Coerce::enum($op, CompoundOp::class),
+            select: $select,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -17,6 +17,20 @@ final readonly class Attach extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $filename,
+        string|Name $alias,
+        string|int|float|AbstractExpr|null $key = null,
+    ): self {
+        return new self(
+            filename: Coerce::expr($filename),
+            alias: Coerce::name($alias),
+            key: Coerce::exprOrNull($key),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

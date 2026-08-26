@@ -16,6 +16,18 @@ final readonly class RenameColumnAction extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|Name $oldName,
+        string|Name $newName,
+    ): self {
+        return new self(
+            oldName: Coerce::name($oldName),
+            newName: Coerce::name($newName),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

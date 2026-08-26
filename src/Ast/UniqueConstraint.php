@@ -15,6 +15,15 @@ final readonly class UniqueConstraint extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(string|ConflictPolicy|null $onConflict = null): self
+    {
+        return new self(
+            onConflict: Coerce::conflictPolicyOrNull($onConflict),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

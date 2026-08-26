@@ -15,6 +15,13 @@ final readonly class WindowRef extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        ?string $name = null,
+        ?WindowSpec $spec = null,
+    ): self {
+        return new self($spec, Coerce::nameOrNull($name), 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

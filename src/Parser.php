@@ -180,6 +180,22 @@ final class Parser
     }
 
     /**
+     * Parses a single expression without a surrounding statement.
+     *
+     * @throws ParseError
+     */
+    public function parseExpression(string $sql): AbstractExpr
+    {
+        $this->reset($sql);
+
+        $expr = $this->parseExpr();
+
+        $this->expectEof();
+
+        return $expr;
+    }
+
+    /**
      * Parses a script of semicolon-separated statements.
      *
      * @return list<StatementInterface>

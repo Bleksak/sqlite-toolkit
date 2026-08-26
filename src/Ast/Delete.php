@@ -25,6 +25,32 @@ final readonly class Delete extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<Cte> $ctes
+     * @param list<string|int|float|AbstractExpr|SelectItem> $returning
+     */
+    public static function create(
+        string|Name $table,
+        array $ctes = [],
+        string|Name|null $db = null,
+        string|Name|null $alias = null,
+        string|IndexHint|null $indexHint = null,
+        string|int|float|AbstractExpr|null $where = null,
+        array $returning = [],
+    ): self {
+        return new self(
+            table: Coerce::name($table),
+            ctes: $ctes,
+            db: Coerce::nameOrNull($db),
+            alias: Coerce::nameOrNull($alias),
+            indexHint: Coerce::indexHintOrNull($indexHint),
+            where: Coerce::exprOrNull($where),
+            returning: Coerce::selectItems($returning),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

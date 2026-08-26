@@ -15,6 +15,11 @@ final readonly class AddColumnAction extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(ColumnDef $column): self
+    {
+        return new self(column: $column, start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

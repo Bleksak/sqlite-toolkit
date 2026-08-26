@@ -17,6 +17,18 @@ final readonly class Begin extends AbstractAstNode implements StatementInterface
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|BeginMode $mode,
+        string|Name|null $name = null,
+    ): self {
+        return new self(
+            mode: Coerce::enum($mode, BeginMode::class),
+            name: Coerce::nameOrNull($name),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

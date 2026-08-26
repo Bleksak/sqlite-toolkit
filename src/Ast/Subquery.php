@@ -14,6 +14,11 @@ final readonly class Subquery extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(Select $select): self
+    {
+        return new self($select, 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

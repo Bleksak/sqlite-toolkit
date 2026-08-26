@@ -19,6 +19,24 @@ final readonly class CreateTable extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|Name $name,
+        TableBodyInterface $body,
+        string|Name|null $db = null,
+        bool $temp = false,
+        bool $ifNotExists = false,
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            body: $body,
+            db: Coerce::nameOrNull($db),
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

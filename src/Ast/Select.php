@@ -20,6 +20,23 @@ final readonly class Select extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<Cte> $ctes
+     */
+    public static function create(
+        SelectOpInterface $body,
+        array $ctes = [],
+        bool $recursive = false,
+    ): self {
+        return new self(
+            body: $body,
+            ctes: $ctes,
+            recursive: $recursive,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

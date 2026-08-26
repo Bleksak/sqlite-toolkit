@@ -17,6 +17,18 @@ final readonly class GeneratedColumnConstraint extends
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $expr,
+        bool $stored = false,
+    ): self {
+        return new self(
+            expr: Coerce::expr($expr),
+            stored: $stored,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

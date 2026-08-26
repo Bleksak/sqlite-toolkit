@@ -22,6 +22,25 @@ final readonly class ColumnListBody extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<ColumnDef> $columns
+     * @param list<TableConstraintInterface> $constraints
+     * @param list<string> $options
+     */
+    public static function create(
+        array $columns = [],
+        array $constraints = [],
+        array $options = [],
+    ): self {
+        return new self(
+            columns: $columns,
+            constraints: $constraints,
+            options: $options,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

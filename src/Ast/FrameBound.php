@@ -17,6 +17,18 @@ final readonly class FrameBound extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|FrameBoundKind $kind,
+        string|int|float|AbstractExpr|null $expr = null,
+    ): self {
+        return new self(
+            kind: Coerce::enum($kind, FrameBoundKind::class),
+            expr: Coerce::exprOrNull($expr),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

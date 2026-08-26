@@ -19,6 +19,20 @@ final readonly class SortItem extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $expr,
+        string|SortOrder|null $order = null,
+        string|SortNulls|null $nulls = null,
+    ): self {
+        return new self(
+            expr: Coerce::expr($expr),
+            order: Coerce::enumOrNull($order, SortOrder::class),
+            nulls: Coerce::enumOrNull($nulls, SortNulls::class),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

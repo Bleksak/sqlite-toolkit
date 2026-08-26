@@ -19,6 +19,21 @@ final readonly class UniqueTableConstraint extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr|SortItem> $columns
+     */
+    public static function create(
+        array $columns = [],
+        string|ConflictPolicy|null $onConflict = null,
+    ): self {
+        return new self(
+            columns: Coerce::sortItems($columns),
+            onConflict: Coerce::conflictPolicyOrNull($onConflict),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

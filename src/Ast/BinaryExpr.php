@@ -18,6 +18,20 @@ final readonly class BinaryExpr extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|BinaryOperator $op,
+        string|int|float|AbstractExpr $left,
+        string|int|float|AbstractExpr $right,
+    ): self {
+        return new self(
+            op: Coerce::enum($op, BinaryOperator::class),
+            left: Coerce::expr($left),
+            right: Coerce::expr($right),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

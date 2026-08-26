@@ -17,6 +17,13 @@ final readonly class Vector extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    /** @param list<string|int|float|AbstractExpr> $items */
+
+    public static function create(array $items): self
+    {
+        return new self(Coerce::exprs($items), 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

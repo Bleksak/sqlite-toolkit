@@ -19,6 +19,22 @@ final readonly class Drop extends AbstractAstNode implements StatementInterface
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|DropKind $kind,
+        string|Name $name,
+        string|Name|null $db = null,
+        bool $ifExists = false,
+    ): self {
+        return new self(
+            kind: Coerce::enum($kind, DropKind::class),
+            name: Coerce::name($name),
+            db: Coerce::nameOrNull($db),
+            ifExists: $ifExists,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

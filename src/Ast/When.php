@@ -15,6 +15,18 @@ final readonly class When extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $cond,
+        string|int|float|AbstractExpr $result,
+    ): self {
+        return new self(
+            cond: Coerce::expr($cond),
+            result: Coerce::expr($result),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

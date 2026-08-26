@@ -24,6 +24,29 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<Token> $args
+     */
+    public static function create(
+        string|Name $name,
+        string|Name $module,
+        string|Name|null $db = null,
+        bool $temp = false,
+        bool $ifNotExists = false,
+        array $args = [],
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            module: Coerce::name($module),
+            db: Coerce::nameOrNull($db),
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            args: $args,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

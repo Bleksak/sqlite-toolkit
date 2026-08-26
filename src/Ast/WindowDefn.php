@@ -15,6 +15,16 @@ final readonly class WindowDefn extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(string|Name $name, WindowSpec $spec): self
+    {
+        return new self(
+            name: Coerce::name($name),
+            spec: $spec,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

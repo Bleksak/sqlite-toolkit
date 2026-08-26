@@ -16,6 +16,18 @@ final readonly class Analyze extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|Name|null $name = null,
+        string|Name|null $db = null,
+    ): self {
+        return new self(
+            name: Coerce::nameOrNull($name),
+            db: Coerce::nameOrNull($db),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

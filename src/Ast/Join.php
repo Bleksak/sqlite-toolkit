@@ -33,6 +33,23 @@ final readonly class Join extends AbstractAstNode
         };
     }
 
+    /**
+     * @param list<string|Name> $using
+     */
+    public static function create(
+        string|JoinType $type,
+        string|int|float|AbstractExpr|null $on = null,
+        array $using = [],
+    ): self {
+        return new self(
+            type: Coerce::enum($type, JoinType::class),
+            on: Coerce::exprOrNull($on),
+            using: Coerce::names($using),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -15,6 +15,18 @@ final readonly class CollateExpr extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $expr,
+        string|Name $collation,
+    ): self {
+        return new self(
+            expr: Coerce::expr($expr),
+            collation: Coerce::name($collation),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

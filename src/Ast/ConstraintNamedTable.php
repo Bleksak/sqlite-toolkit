@@ -20,6 +20,18 @@ final readonly class ConstraintNamedTable extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|Name $name,
+        ?TableConstraintInterface $constraint = null,
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            constraint: $constraint,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

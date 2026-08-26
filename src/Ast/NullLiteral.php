@@ -11,6 +11,11 @@ final readonly class NullLiteral extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(): self
+    {
+        return new self(0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

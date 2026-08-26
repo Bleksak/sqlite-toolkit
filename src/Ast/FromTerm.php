@@ -17,6 +17,22 @@ final readonly class FromTerm extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|FromSource $source,
+        string|Name|null $alias = null,
+        string|IndexHint|null $indexHint = null,
+        ?Join $join = null,
+    ): self {
+        return new self(
+            source: Coerce::fromSource($source),
+            alias: Coerce::nameOrNull($alias),
+            indexHint: Coerce::indexHintOrNull($indexHint),
+            join: $join,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

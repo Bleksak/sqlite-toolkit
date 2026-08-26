@@ -16,6 +16,15 @@ final readonly class ForeignKeyAction extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(string|ForeignKeyActionKind $kind): self
+    {
+        return new self(
+            kind: Coerce::enum($kind, ForeignKeyActionKind::class),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

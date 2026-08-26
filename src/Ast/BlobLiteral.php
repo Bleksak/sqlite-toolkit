@@ -15,6 +15,11 @@ final readonly class BlobLiteral extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(string $hex): self
+    {
+        return new self($hex, 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

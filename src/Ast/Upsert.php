@@ -19,6 +19,23 @@ final readonly class Upsert extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr|SortItem> $target
+     */
+    public static function create(
+        UpsertActionInterface $action,
+        array $target = [],
+        string|int|float|AbstractExpr|null $targetWhere = null,
+    ): self {
+        return new self(
+            action: $action,
+            target: Coerce::sortItems($target),
+            targetWhere: Coerce::exprOrNull($targetWhere),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

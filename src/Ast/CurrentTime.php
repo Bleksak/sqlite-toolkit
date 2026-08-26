@@ -16,6 +16,11 @@ final readonly class CurrentTime extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(string|CurrentTimeKind $kind): self
+    {
+        return new self(Coerce::enum($kind, CurrentTimeKind::class), 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

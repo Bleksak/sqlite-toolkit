@@ -16,6 +16,12 @@ final readonly class Name extends AbstractExpr
     }
 
     /** Render the identifier, re-quoting with double quotes when needed. */
+
+    public static function create(string $text, bool $quoted = false): self
+    {
+        return new self($text, $quoted, 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

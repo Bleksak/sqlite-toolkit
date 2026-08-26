@@ -25,6 +25,33 @@ final readonly class ForeignKeyColumnConstraint extends
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|Name> $refColumns
+     */
+    public static function create(
+        string|Name $table,
+        string|Name|null $db = null,
+        array $refColumns = [],
+        string|Name|null $match = null,
+        ?ForeignKeyAction $onDelete = null,
+        ?ForeignKeyAction $onUpdate = null,
+        bool $deferrable = false,
+        bool $initiallyDeferred = false,
+    ): self {
+        return new self(
+            table: Coerce::name($table),
+            db: Coerce::nameOrNull($db),
+            refColumns: Coerce::names($refColumns),
+            match: Coerce::nameOrNull($match),
+            onDelete: $onDelete,
+            onUpdate: $onUpdate,
+            deferrable: $deferrable,
+            initiallyDeferred: $initiallyDeferred,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

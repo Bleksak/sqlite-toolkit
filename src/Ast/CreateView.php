@@ -21,6 +21,29 @@ final readonly class CreateView extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|Name> $columns
+     */
+    public static function create(
+        string|Name $name,
+        Select $select,
+        string|Name|null $db = null,
+        bool $temp = false,
+        bool $ifNotExists = false,
+        array $columns = [],
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            select: $select,
+            db: Coerce::nameOrNull($db),
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            columns: Coerce::names($columns),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

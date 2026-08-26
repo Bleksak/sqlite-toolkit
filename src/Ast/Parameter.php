@@ -21,6 +21,14 @@ final readonly class Parameter extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string $name = '',
+        string $prefix = ':',
+        ?int $index = null,
+    ): self {
+        return new self($prefix, $name, $index, 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

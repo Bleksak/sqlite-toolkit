@@ -15,6 +15,18 @@ final readonly class Cast extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $expr,
+        string|TypeName $type,
+    ): self {
+        return new self(
+            expr: Coerce::expr($expr),
+            type: Coerce::typeName($type),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

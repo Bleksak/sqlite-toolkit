@@ -18,6 +18,21 @@ final readonly class TriggerEvent extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|Name> $columns
+     */
+    public static function create(
+        string|TriggerEventKind $kind,
+        array $columns = [],
+    ): self {
+        return new self(
+            kind: Coerce::enum($kind, TriggerEventKind::class),
+            columns: Coerce::names($columns),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

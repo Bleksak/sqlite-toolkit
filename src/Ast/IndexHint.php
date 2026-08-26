@@ -15,6 +15,18 @@ final readonly class IndexHint extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        bool $notIndexed = false,
+        string|Name|null $name = null,
+    ): self {
+        return new self(
+            notIndexed: $notIndexed,
+            name: Coerce::nameOrNull($name),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

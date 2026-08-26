@@ -19,6 +19,21 @@ final readonly class DoUpdate extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<SetItem> $sets
+     */
+    public static function create(
+        array $sets = [],
+        string|int|float|AbstractExpr|null $where = null,
+    ): self {
+        return new self(
+            sets: $sets,
+            where: Coerce::exprOrNull($where),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

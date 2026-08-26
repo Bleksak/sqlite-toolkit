@@ -26,6 +26,28 @@ final readonly class FromSource extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr> $funcArgs
+     * @param list<string|FromTerm> $parenTerms
+     */
+    public static function create(
+        string|Name|null $name = null,
+        string|Name|null $db = null,
+        array $funcArgs = [],
+        ?Select $select = null,
+        array $parenTerms = [],
+    ): self {
+        return new self(
+            name: Coerce::nameOrNull($name),
+            db: Coerce::nameOrNull($db),
+            funcArgs: Coerce::exprs($funcArgs),
+            select: $select,
+            parenTerms: Coerce::fromTerms($parenTerms),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

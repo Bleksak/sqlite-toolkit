@@ -18,6 +18,14 @@ final readonly class ValuesSource extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<list<string|int|float|AbstractExpr>> $rows
+     */
+    public static function create(array $rows = []): self
+    {
+        return new self(rows: Coerce::rows($rows), start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

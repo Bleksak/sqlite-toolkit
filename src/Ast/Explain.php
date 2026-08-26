@@ -16,6 +16,18 @@ final readonly class Explain extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|StatementInterface $statement,
+        bool $queryPlan = false,
+    ): self {
+        return new self(
+            statement: Coerce::statement($statement),
+            queryPlan: $queryPlan,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -15,6 +15,11 @@ final readonly class Detach extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(string|int|float|AbstractExpr $name): self
+    {
+        return new self(name: Coerce::expr($name), start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

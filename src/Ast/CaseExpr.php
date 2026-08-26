@@ -23,6 +23,23 @@ final readonly class CaseExpr extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<When> $whens
+     */
+    public static function create(
+        string|int|float|AbstractExpr|null $operand = null,
+        array $whens = [],
+        string|int|float|AbstractExpr|null $elseExpr = null,
+    ): self {
+        return new self(
+            operand: Coerce::exprOrNull($operand),
+            whens: $whens,
+            elseExpr: Coerce::exprOrNull($elseExpr),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

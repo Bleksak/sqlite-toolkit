@@ -19,6 +19,16 @@ final readonly class CompoundSelect extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<CompoundTerm> $terms
+     */
+    public static function create(
+        SelectOpInterface $first,
+        array $terms = [],
+    ): self {
+        return new self(first: $first, terms: $terms, start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

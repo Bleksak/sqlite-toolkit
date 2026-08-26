@@ -18,6 +18,20 @@ final readonly class AlterColumnNullAction extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|Name $column,
+        bool $notNull = false,
+        string|ConflictPolicy|null $onConflict = null,
+    ): self {
+        return new self(
+            column: Coerce::name($column),
+            notNull: $notNull,
+            onConflict: Coerce::conflictPolicyOrNull($onConflict),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

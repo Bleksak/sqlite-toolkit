@@ -15,6 +15,11 @@ final readonly class FloatLiteral extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(float $value): self
+    {
+        return new self((string) $value, 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

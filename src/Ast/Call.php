@@ -27,6 +27,32 @@ final readonly class Call extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr> $args
+     * @param list<string|int|float|AbstractExpr|SortItem> $orderBy
+     */
+    public static function create(
+        string|Name $name,
+        array $args = [],
+        bool $star = false,
+        bool|Distinct|null $distinct = null,
+        array $orderBy = [],
+        string|int|float|AbstractExpr|null $filter = null,
+        string|WindowSpec|WindowRef|null $window = null,
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            args: Coerce::exprs($args),
+            star: $star,
+            distinct: Coerce::distinctOrNull($distinct),
+            orderBy: Coerce::sortItems($orderBy),
+            filter: Coerce::exprOrNull($filter),
+            window: Coerce::windowOrNull($window),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -17,6 +17,14 @@ final readonly class InList extends AbstractAstNode implements InRhsInterface
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr> $items
+     */
+    public static function create(array $items = []): self
+    {
+        return new self(items: Coerce::exprs($items), start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

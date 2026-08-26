@@ -21,6 +21,20 @@ final readonly class TypeName extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string $raw,
+        ?int $precision = null,
+        ?int $scale = null,
+    ): self {
+        return new self(
+            raw: $raw,
+            precision: $precision,
+            scale: $scale,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

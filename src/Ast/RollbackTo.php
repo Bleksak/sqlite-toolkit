@@ -15,6 +15,11 @@ final readonly class RollbackTo extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(string|Name $name): self
+    {
+        return new self(name: Coerce::name($name), start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

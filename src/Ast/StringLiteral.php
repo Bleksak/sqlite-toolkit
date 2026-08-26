@@ -17,6 +17,11 @@ final readonly class StringLiteral extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(string $value): self
+    {
+        return new self($value, 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

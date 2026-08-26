@@ -22,6 +22,31 @@ final readonly class CreateIndex extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr|SortItem> $columns
+     */
+    public static function create(
+        string|Name $name,
+        string|Name $table,
+        string|Name|null $db = null,
+        bool $unique = false,
+        bool $ifNotExists = false,
+        array $columns = [],
+        string|int|float|AbstractExpr|null $where = null,
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            table: Coerce::name($table),
+            db: Coerce::nameOrNull($db),
+            unique: $unique,
+            ifNotExists: $ifNotExists,
+            columns: Coerce::sortItems($columns),
+            where: Coerce::exprOrNull($where),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -19,6 +19,20 @@ final readonly class SelectItem extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr|null $expr = null,
+        string|Name|null $starTable = null,
+        string|Name|null $alias = null,
+    ): self {
+        return new self(
+            expr: Coerce::exprOrNull($expr),
+            starTable: Coerce::nameOrNull($starTable),
+            alias: Coerce::nameOrNull($alias),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -28,6 +28,39 @@ final readonly class CreateTrigger extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|StatementInterface> $body
+     */
+    public static function create(
+        string|Name $name,
+        TriggerEvent $event,
+        string|Name $onTable,
+        string|Name|null $db = null,
+        bool $temp = false,
+        bool $ifNotExists = false,
+        string|TriggerTiming|null $timing = null,
+        string|Name|null $onTableDb = null,
+        bool $forEachRow = false,
+        string|int|float|AbstractExpr|null $when = null,
+        array $body = [],
+    ): self {
+        return new self(
+            name: Coerce::name($name),
+            event: $event,
+            onTable: Coerce::name($onTable),
+            db: Coerce::nameOrNull($db),
+            temp: $temp,
+            ifNotExists: $ifNotExists,
+            timing: Coerce::enumOrNull($timing, TriggerTiming::class),
+            onTableDb: Coerce::nameOrNull($onTableDb),
+            forEachRow: $forEachRow,
+            when: Coerce::exprOrNull($when),
+            body: Coerce::statements($body),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

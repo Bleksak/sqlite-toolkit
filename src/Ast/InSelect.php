@@ -14,6 +14,11 @@ final readonly class InSelect extends AbstractAstNode implements InRhsInterface
         parent::__construct($start, $end);
     }
 
+    public static function create(Select $select): self
+    {
+        return new self(select: $select, start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

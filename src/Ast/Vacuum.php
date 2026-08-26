@@ -16,6 +16,18 @@ final readonly class Vacuum extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|Name|null $db = null,
+        string|int|float|AbstractExpr|null $into = null,
+    ): self {
+        return new self(
+            db: Coerce::nameOrNull($db),
+            into: Coerce::exprOrNull($into),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

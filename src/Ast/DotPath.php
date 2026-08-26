@@ -17,6 +17,17 @@ final readonly class DotPath extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    /** @param string|list<string|Name> $parts */
+
+    public static function create(string|array $parts): self
+    {
+        $names = \is_string($parts)
+            ? Coerce::names(\explode('.', $parts))
+            : Coerce::names($parts);
+
+        return new self($names, 0, 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -19,6 +19,11 @@ final readonly class DefaultConstraint extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(string|int|float|AbstractExpr $value): self
+    {
+        return new self(value: Coerce::expr($value), start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

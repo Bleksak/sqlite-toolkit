@@ -15,6 +15,11 @@ final readonly class DropColumnAction extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(string|Name $column): self
+    {
+        return new self(column: Coerce::name($column), start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

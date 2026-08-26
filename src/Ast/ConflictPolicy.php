@@ -16,6 +16,15 @@ final readonly class ConflictPolicy extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    public static function create(string|ConflictPolicyKind $kind): self
+    {
+        return new self(
+            kind: Coerce::enum($kind, ConflictPolicyKind::class),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -17,6 +17,20 @@ final readonly class InExpr extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $expr,
+        InRhsInterface $rhs,
+        bool $not = false,
+    ): self {
+        return new self(
+            expr: Coerce::expr($expr),
+            rhs: $rhs,
+            not: $not,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

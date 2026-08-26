@@ -21,6 +21,26 @@ final readonly class WindowSpec extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<string|int|float|AbstractExpr> $partitionBy
+     * @param list<string|int|float|AbstractExpr|SortItem> $orderBy
+     */
+    public static function create(
+        string|Name|null $base = null,
+        array $partitionBy = [],
+        array $orderBy = [],
+        ?Frame $frame = null,
+    ): self {
+        return new self(
+            base: Coerce::nameOrNull($base),
+            partitionBy: Coerce::exprs($partitionBy),
+            orderBy: Coerce::sortItems($orderBy),
+            frame: $frame,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

@@ -17,6 +17,18 @@ final readonly class UnaryExpr extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        UnaryOperator $op,
+        string|int|float|AbstractExpr $operand,
+    ): self {
+        return new self(
+            op: $op,
+            operand: Coerce::expr($operand),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

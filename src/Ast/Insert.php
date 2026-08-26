@@ -29,6 +29,38 @@ final readonly class Insert extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    /**
+     * @param list<Cte> $ctes
+     * @param list<string|Name> $columns
+     * @param list<Upsert> $upserts
+     * @param list<string|int|float|AbstractExpr|SelectItem> $returning
+     */
+    public static function create(
+        string|Name $table,
+        InsertSourceInterface $source,
+        array $ctes = [],
+        string|Name|null $db = null,
+        string|Name|null $alias = null,
+        string|ConflictPolicy|null $policy = null,
+        array $columns = [],
+        array $upserts = [],
+        array $returning = [],
+    ): self {
+        return new self(
+            table: Coerce::name($table),
+            source: $source,
+            ctes: $ctes,
+            db: Coerce::nameOrNull($db),
+            alias: Coerce::nameOrNull($alias),
+            policy: Coerce::conflictPolicyOrNull($policy),
+            columns: Coerce::names($columns),
+            upserts: $upserts,
+            returning: Coerce::selectItems($returning),
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

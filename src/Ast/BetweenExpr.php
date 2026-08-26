@@ -17,6 +17,22 @@ final readonly class BetweenExpr extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    public static function create(
+        string|int|float|AbstractExpr $expr,
+        string|int|float|AbstractExpr $low,
+        string|int|float|AbstractExpr $high,
+        bool $not = false,
+    ): self {
+        return new self(
+            expr: Coerce::expr($expr),
+            low: Coerce::expr($low),
+            high: Coerce::expr($high),
+            not: $not,
+            start: 0,
+            end: 0,
+        );
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

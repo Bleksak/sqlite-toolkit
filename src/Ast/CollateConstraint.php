@@ -15,6 +15,11 @@ final readonly class CollateConstraint extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
+    public static function create(string|Name $collation): self
+    {
+        return new self(collation: Coerce::name($collation), start: 0, end: 0);
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
