@@ -37,12 +37,12 @@ final readonly class Join extends AbstractAstNode
      * @param list<string|Name> $using
      */
     public static function create(
-        string|JoinType $type,
+        JoinType $type,
         string|int|float|AbstractExpr|null $on = null,
         array $using = [],
     ): self {
         return new self(
-            type: Coerce::enum($type, JoinType::class),
+            type: $type,
             on: Coerce::exprOrNull($on),
             using: Coerce::names($using),
             start: 0,

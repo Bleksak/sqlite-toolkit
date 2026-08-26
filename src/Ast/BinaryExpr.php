@@ -19,12 +19,12 @@ final readonly class BinaryExpr extends AbstractExpr
     }
 
     public static function create(
-        string|BinaryOperator $op,
+        BinaryOperator $op,
         string|int|float|AbstractExpr $left,
         string|int|float|AbstractExpr $right,
     ): self {
         return new self(
-            op: Coerce::enum($op, BinaryOperator::class),
+            op: $op,
             left: Coerce::expr($left),
             right: Coerce::expr($right),
             start: 0,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
+
 final readonly class CheckTableConstraint extends AbstractAstNode implements
     TableConstraintInterface
 {
@@ -18,7 +20,7 @@ final readonly class CheckTableConstraint extends AbstractAstNode implements
 
     public static function create(
         string|int|float|AbstractExpr $expr,
-        string|ConflictPolicy|null $onConflict = null,
+        ConflictPolicy|ConflictPolicyKind|null $onConflict = null,
     ): self {
         return new self(
             expr: Coerce::expr($expr),

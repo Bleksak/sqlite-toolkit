@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
+
 final readonly class AlterColumnNullAction extends AbstractAstNode implements
     AlterActionInterface
 {
@@ -21,7 +23,7 @@ final readonly class AlterColumnNullAction extends AbstractAstNode implements
     public static function create(
         string|Name $column,
         bool $notNull = false,
-        string|ConflictPolicy|null $onConflict = null,
+        ConflictPolicy|ConflictPolicyKind|null $onConflict = null,
     ): self {
         return new self(
             column: Coerce::name($column),

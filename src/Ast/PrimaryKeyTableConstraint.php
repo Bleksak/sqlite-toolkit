@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
+
 final readonly class PrimaryKeyTableConstraint extends
     AbstractAstNode implements TableConstraintInterface
 {
@@ -26,7 +28,7 @@ final readonly class PrimaryKeyTableConstraint extends
     public static function create(
         array $columns = [],
         bool $autoincrement = false,
-        string|ConflictPolicy|null $onConflict = null,
+        ConflictPolicy|ConflictPolicyKind|null $onConflict = null,
     ): self {
         return new self(
             columns: Coerce::sortItems($columns),

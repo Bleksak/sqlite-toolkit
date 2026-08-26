@@ -18,11 +18,11 @@ final readonly class Begin extends AbstractAstNode implements StatementInterface
     }
 
     public static function create(
-        string|BeginMode $mode,
+        BeginMode $mode,
         string|Name|null $name = null,
     ): self {
         return new self(
-            mode: Coerce::enum($mode, BeginMode::class),
+            mode: $mode,
             name: Coerce::nameOrNull($name),
             start: 0,
             end: 0,

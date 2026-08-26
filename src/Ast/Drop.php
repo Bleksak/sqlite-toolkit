@@ -20,13 +20,13 @@ final readonly class Drop extends AbstractAstNode implements StatementInterface
     }
 
     public static function create(
-        string|DropKind $kind,
+        DropKind $kind,
         string|Name $name,
         string|Name|null $db = null,
         bool $ifExists = false,
     ): self {
         return new self(
-            kind: Coerce::enum($kind, DropKind::class),
+            kind: $kind,
             name: Coerce::name($name),
             db: Coerce::nameOrNull($db),
             ifExists: $ifExists,

@@ -22,20 +22,11 @@ final readonly class Frame
     ) {}
 
     public static function create(
-        string|FrameBound $start,
-        string|FrameKind|null $kind = null,
+        FrameBound $start,
+        ?FrameKind $kind = null,
         ?FrameBound $end = null,
-        string|FrameExclude|null $exclude = null,
+        ?FrameExclude $exclude = null,
     ): self {
-        return new self(
-            Coerce::enumOrNull($kind, FrameKind::class),
-            $start instanceof FrameBound
-                ? $start
-                : throw new \TypeError('start must be a FrameBound'),
-            $end,
-            Coerce::enumOrNull($exclude, FrameExclude::class),
-            0,
-            0,
-        );
+        return new self($kind, $start, $end, $exclude, 0, 0);
     }
 }

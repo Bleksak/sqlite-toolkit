@@ -18,11 +18,11 @@ final readonly class FrameBound extends AbstractAstNode
     }
 
     public static function create(
-        string|FrameBoundKind $kind,
+        FrameBoundKind $kind,
         string|int|float|AbstractExpr|null $expr = null,
     ): self {
         return new self(
-            kind: Coerce::enum($kind, FrameBoundKind::class),
+            kind: $kind,
             expr: Coerce::exprOrNull($expr),
             start: 0,
             end: 0,

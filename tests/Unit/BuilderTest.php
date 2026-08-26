@@ -7,6 +7,8 @@ namespace Bleksak\SqliteParser\Tests;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
+use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
+use Bleksak\SqliteParser\Ast\Enum\FrameKind;
 use Bleksak\SqliteParser\Ast\Frame;
 use Bleksak\SqliteParser\Ast\FrameBound;
 use Bleksak\SqliteParser\Ast\SortItem;
@@ -109,9 +111,9 @@ final class BuilderTest extends TestCase
             partitionBy: ['a'],
             orderBy: [SortItem::create('b')],
             frame: Frame::create(
-                kind: 'rows',
-                start: FrameBound::create('expr preceding', 1),
-                end: FrameBound::create('current row'),
+                kind: FrameKind::Rows,
+                start: FrameBound::create(FrameBoundKind::ExprPreceding, 1),
+                end: FrameBound::create(FrameBoundKind::CurrentRow),
             ),
         );
 

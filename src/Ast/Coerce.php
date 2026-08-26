@@ -17,57 +17,6 @@ final class Coerce
 {
     private function __construct() {}
 
-    /**
-     * Accepts an enum case, its string value, or its (case-insensitive)
-     * case name.
-     *
-     * @template T of \UnitEnum
-     * @param class-string<T> $enum
-     *
-     * @return T
-     */
-    public static function enum(
-        string|\UnitEnum $value,
-        string $enum,
-    ): \UnitEnum {
-        if ($value instanceof \UnitEnum) {
-            /** @var T $value */
-            return $value;
-        }
-
-        // $enum is class-string<T> with T of UnitEnum: cases() is safe.
-        // @mago-expect analysis:possibly-static-access-on-interface
-        foreach ($enum::cases() as $case) {
-            if (
-                $case instanceof \BackedEnum
-                && \is_string($case->value)
-                && $case->value === $value
-            ) {
-                /** @var T $case */
-                return $case;
-            }
-            if (\strcasecmp($case->name, $value) === 0) {
-                /** @var T $case */
-                return $case;
-            }
-        }
-
-        throw new \ValueError("no case in {$enum} for '{$value}'");
-    }
-
-    /**
-     * @template T of \UnitEnum
-     * @param class-string<T> $enum
-     *
-     * @return T|null
-     */
-    public static function enumOrNull(
-        string|\UnitEnum|null $value,
-        string $enum,
-    ): ?\UnitEnum {
-        return $value === null ? null : self::enum($value, $enum);
-    }
-
     public static function name(string|Name $value): Name
     {
         return $value instanceof Name ? $value : Name::create($value);
@@ -118,7 +67,7 @@ final class Coerce
         return $value === null ? null : self::distinct($value);
     }
 
-    public static function conflictPolicy(string|ConflictPolicy|ConflictPolicyKind $value): ConflictPolicy
+    public static function conflictPolicy(ConflictPolicy|ConflictPolicyKind $value): ConflictPolicy
     {
         if ($value instanceof ConflictPolicy) {
             return $value;
@@ -128,7 +77,7 @@ final class Coerce
     }
 
     /** @return ConflictPolicy|null */
-    public static function conflictPolicyOrNull(string|ConflictPolicy|ConflictPolicyKind|null $value): ?ConflictPolicy
+    public static function conflictPolicyOrNull(ConflictPolicy|ConflictPolicyKind|null $value): ?ConflictPolicy
     {
         return $value === null ? null : self::conflictPolicy($value);
     }

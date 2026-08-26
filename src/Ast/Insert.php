@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
+
 final readonly class Insert extends AbstractAstNode implements
     StatementInterface
 {
@@ -41,7 +43,7 @@ final readonly class Insert extends AbstractAstNode implements
         array $ctes = [],
         string|Name|null $db = null,
         string|Name|null $alias = null,
-        string|ConflictPolicy|null $policy = null,
+        ConflictPolicy|ConflictPolicyKind|null $policy = null,
         array $columns = [],
         array $upserts = [],
         array $returning = [],

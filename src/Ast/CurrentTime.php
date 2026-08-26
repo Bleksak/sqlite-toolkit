@@ -16,9 +16,9 @@ final readonly class CurrentTime extends AbstractExpr
         parent::__construct($start, $end);
     }
 
-    public static function create(string|CurrentTimeKind $kind): self
+    public static function create(CurrentTimeKind $kind): self
     {
-        return new self(Coerce::enum($kind, CurrentTimeKind::class), 0, 0);
+        return new self($kind, 0, 0);
     }
 
     #[\Override]

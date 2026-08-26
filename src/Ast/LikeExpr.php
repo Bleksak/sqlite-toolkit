@@ -23,14 +23,14 @@ final readonly class LikeExpr extends AbstractExpr
     public static function create(
         string|int|float|AbstractExpr $left,
         string|int|float|AbstractExpr $right,
-        string|LikeOp $op,
+        LikeOp $op,
         bool $not = false,
         string|int|float|AbstractExpr|null $escape = null,
     ): self {
         return new self(
             left: Coerce::expr($left),
             right: Coerce::expr($right),
-            op: Coerce::enum($op, LikeOp::class),
+            op: $op,
             not: $not,
             escape: Coerce::exprOrNull($escape),
             start: 0,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
+
 final readonly class NotNullConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
@@ -15,7 +17,7 @@ final readonly class NotNullConstraint extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    public static function create(string|ConflictPolicy|null $onConflict = null): self
+    public static function create(ConflictPolicy|ConflictPolicyKind|null $onConflict = null): self
     {
         return new self(
             onConflict: Coerce::conflictPolicyOrNull($onConflict),

@@ -21,13 +21,13 @@ final readonly class SortItem extends AbstractAstNode
 
     public static function create(
         string|int|float|AbstractExpr $expr,
-        string|SortOrder|null $order = null,
-        string|SortNulls|null $nulls = null,
+        ?SortOrder $order = null,
+        ?SortNulls $nulls = null,
     ): self {
         return new self(
             expr: Coerce::expr($expr),
-            order: Coerce::enumOrNull($order, SortOrder::class),
-            nulls: Coerce::enumOrNull($nulls, SortNulls::class),
+            order: $order,
+            nulls: $nulls,
             start: 0,
             end: 0,
         );

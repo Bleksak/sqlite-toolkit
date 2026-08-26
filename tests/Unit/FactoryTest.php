@@ -8,6 +8,9 @@ use Bleksak\SqliteParser\Ast\BinaryExpr;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\CompoundTerm;
 use Bleksak\SqliteParser\Ast\Cte;
+use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
+use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
+use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
@@ -74,14 +77,14 @@ final class FactoryTest extends TestCase
                 ctes: [
                     Cte::create(
                         name: 't',
-                        materialized: 'any',
+                        materialized: CteMaterialized::Any,
                         columns: ['n'],
                         select: Select::create(body: CompoundSelect::create(
                             first: SingleSelect::create(distinct: false, items: [
                                 1,
                             ]),
                             terms: [
-                                CompoundTerm::create('union all', SingleSelect::create(
+                                CompoundTerm::create(CompoundOp::UnionAll, SingleSelect::create(
                                     distinct: false,
                                     items: ['n + 1'],
                                     from: ['t'],
@@ -154,26 +157,17 @@ final class FactoryTest extends TestCase
         SingleSelect::create(distinct: false, items: ['a >'], from: ['t']);
     }
 
-    public function testEnumsAcceptValuesAndNames(): void
+    public function testEnumsAcceptVariants(): void
     {
-        self::assertSame(SortOrder::Desc, SortItem::create('a', 'desc')->order);
-        self::assertSame(SortOrder::Desc, SortItem::create('a', 'DESC')->order);
         self::assertSame(
             SortOrder::Desc,
             SortItem::create('a', SortOrder::Desc)->order,
         );
     }
 
-    public function testUnknownEnumCasesThrow(): void
-    {
-        $this->expectException(\ValueError::class);
-
-        SortItem::create('a', 'sideways');
-    }
-
     public function testNodeValuesPassThroughUnchanged(): void
     {
-        $expr = BinaryExpr::create('>', 'a', 1);
+        $expr = BinaryExpr::create(BinaryOperator::Greater, 'a', 1);
         $term = FromTerm::create(source: FromSource::create(name: 't'));
         $ast = SingleSelect::create(
             distinct: false,

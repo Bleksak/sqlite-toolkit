@@ -27,13 +27,13 @@ final readonly class Cte extends AbstractAstNode
      */
     public static function create(
         string|Name $name,
-        string|CteMaterialized $materialized,
+        CteMaterialized $materialized,
         Select $select,
         array $columns = [],
     ): self {
         return new self(
             name: Coerce::name($name),
-            materialized: Coerce::enum($materialized, CteMaterialized::class),
+            materialized: $materialized,
             select: $select,
             columns: Coerce::names($columns),
             start: 0,

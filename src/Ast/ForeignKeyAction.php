@@ -16,13 +16,9 @@ final readonly class ForeignKeyAction extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
-    public static function create(string|ForeignKeyActionKind $kind): self
+    public static function create(ForeignKeyActionKind $kind): self
     {
-        return new self(
-            kind: Coerce::enum($kind, ForeignKeyActionKind::class),
-            start: 0,
-            end: 0,
-        );
+        return new self(kind: $kind, start: 0, end: 0);
     }
 
     #[\Override]

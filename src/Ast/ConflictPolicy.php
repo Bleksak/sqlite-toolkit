@@ -16,13 +16,9 @@ final readonly class ConflictPolicy extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
-    public static function create(string|ConflictPolicyKind $kind): self
+    public static function create(ConflictPolicyKind $kind): self
     {
-        return new self(
-            kind: Coerce::enum($kind, ConflictPolicyKind::class),
-            start: 0,
-            end: 0,
-        );
+        return new self(kind: $kind, start: 0, end: 0);
     }
 
     #[\Override]

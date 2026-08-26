@@ -9,6 +9,7 @@ use Bleksak\SqliteParser\Ast\Coerce;
 use Bleksak\SqliteParser\Ast\CompoundSelect;
 use Bleksak\SqliteParser\Ast\CompoundTerm;
 use Bleksak\SqliteParser\Ast\Cte;
+use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
@@ -253,22 +254,25 @@ final class SelectBuilder
 
     public function union(Select|self $select, bool $all = false): self
     {
-        return $this->compound($all ? 'union all' : 'union', $select);
+        return $this->compound(
+            $all ? CompoundOp::UnionAll : CompoundOp::Union,
+            $select,
+        );
     }
 
     public function unionAll(Select|self $select): self
     {
-        return $this->compound('union all', $select);
+        return $this->compound(CompoundOp::UnionAll, $select);
     }
 
-    public function except(Select|self $select, bool $all = false): self
+    public function except(Select|self $select): self
     {
-        return $this->compound($all ? 'except all' : 'except', $select);
+        return $this->compound(CompoundOp::Except, $select);
     }
 
     public function intersect(Select|self $select): self
     {
-        return $this->compound('intersect', $select);
+        return $this->compound(CompoundOp::Intersect, $select);
     }
 
     public function toSelect(): Select
@@ -302,7 +306,7 @@ final class SelectBuilder
         return $ast;
     }
 
-    private function compound(string $op, Select|self $select): self
+    private function compound(CompoundOp $op, Select|self $select): self
     {
         $other = $select instanceof self
             ? $select->toSelect()->body
