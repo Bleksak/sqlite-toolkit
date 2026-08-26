@@ -3029,6 +3029,20 @@ final class ParseQueryTest extends TestCase
                 );
             },
         ];
+        yield 'precedence: 2 > 1 AND 3 + 7 < 10' => [
+            '2 > 1 AND 3 + 7 < 10',
+            static function (AbstractExpr $e): void {
+                $outer = self::bin($e);
+                self::assertSame(BinaryOperator::And, $outer->op);
+                self::assertSame(
+                    BinaryOperator::Greater,
+                    self::bin($outer->left)->op,
+                );
+                $right = self::bin($outer->right);
+                self::assertSame(BinaryOperator::Less, $right->op);
+                self::assertSame(BinaryOperator::Plus, self::bin($right->left)->op);
+            },
+        ];
         yield 'precedence: equality looser than comparison' => [
             'a < b AND c = d',
             static function (AbstractExpr $e): void {
