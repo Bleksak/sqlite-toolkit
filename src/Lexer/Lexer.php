@@ -336,24 +336,23 @@ final readonly class Lexer implements LexerInterface
         private string $sql,
     ) {}
 
-    /** @return iterable<AbstractToken> */
+    /** @return list<AbstractToken> */
     #[\Override]
-    public function tokens(): iterable
+    public function tokens(): array
     {
         $sql = $this->sql;
         $len = \strlen($sql);
         $pos = 0;
+        $out = [];
         /** @var AbstractToken|null $prev */
         $prev = null;
 
+        if (\strncmp($sql, "\xEF\xBB\xBF", 3) === 0) {
+            $pos = 3;
+        }
+
         while ($pos < $len) {
             $c = $sql[$pos];
-
-            if ($pos === 0 && \strncmp($sql, "\xEF\xBB\xBF", 3) === 0) {
-                $pos = 3;
-
-                continue;
-            }
 
             if (
                 $c === ' '
@@ -388,7 +387,7 @@ final readonly class Lexer implements LexerInterface
                 $token = $this->scanBlob($sql, $len, $pos);
                 $pos = $token->end;
 
-                yield $token;
+                $out[] = $token;
 
                 $prev = $token;
 
@@ -426,7 +425,7 @@ final readonly class Lexer implements LexerInterface
 
                 $pos = $end;
 
-                yield $token;
+                $out[] = $token;
 
                 $prev = $token;
 
@@ -442,7 +441,7 @@ final readonly class Lexer implements LexerInterface
                 $token = $this->scanNumber($sql, $len, $pos);
                 $pos = $token->end;
 
-                yield $token;
+                $out[] = $token;
 
                 $prev = $token;
 
@@ -459,7 +458,7 @@ final readonly class Lexer implements LexerInterface
                 $token = $this->scanVariable($sql, $len, $pos);
                 $pos = $token->end;
 
-                yield $token;
+                $out[] = $token;
 
                 $prev = $token;
 
@@ -470,7 +469,7 @@ final readonly class Lexer implements LexerInterface
                 $token = $this->scanQuoted($sql, $len, $pos);
                 $pos = $token->end;
 
-                yield $token;
+                $out[] = $token;
 
                 $prev = $token;
 
@@ -481,7 +480,7 @@ final readonly class Lexer implements LexerInterface
                 $token = $this->scanBracket($sql, $len, $pos);
                 $pos = $token->end;
 
-                yield $token;
+                $out[] = $token;
 
                 $prev = $token;
 
@@ -492,7 +491,7 @@ final readonly class Lexer implements LexerInterface
             if ($token !== null) {
                 $pos = $token->end;
 
-                yield $token;
+                $out[] = $token;
 
                 $prev = $token;
 
@@ -505,6 +504,8 @@ final readonly class Lexer implements LexerInterface
                 $c,
             );
         }
+
+        return $out;
     }
 
     private function isContextKeyword(

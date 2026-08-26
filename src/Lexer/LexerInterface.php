@@ -11,6 +11,6 @@ use Bleksak\SqliteParser\Lexer\Token\TokenInterface;
  */
 interface LexerInterface
 {
-    /** @return iterable<TokenInterface> */
-    public function tokens(): iterable;
+    /** @return list<TokenInterface> */
+    public function tokens(): array;
 }
