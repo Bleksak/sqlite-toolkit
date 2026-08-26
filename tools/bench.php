@@ -20,6 +20,11 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bleksak\SqliteParser\Parser;
 use Bleksak\SqliteParser\Tests\ParseQueryTest;
 
+if (extension_loaded('xdebug') && ini_get('xdebug.mode') !== '') {
+    echo "WARNING: xdebug is active (mode: " . ini_get('xdebug.mode') . "). "
+        . "Benchmarks are ~6x slower; use: php -d xdebug.mode=off tools/bench.php\n";
+}
+
 $rounds = max(1, (int) ($argv[1] ?? 25));
 $parser = new Parser();
 
