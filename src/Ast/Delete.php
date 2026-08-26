@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\SqlFormatter;
+
 final readonly class Delete extends AbstractAstNode implements
     StatementInterface
 {
@@ -23,5 +25,32 @@ final readonly class Delete extends AbstractAstNode implements
         int $end,
     ) {
         parent::__construct($start, $end);
+    }
+
+    #[\Override]
+    public function render(SqlFormatter $f): string
+    {
+        $lines = [];
+        if ($this->ctes !== []) {
+            $lines[] = 'WITH' . "\n" . $f->block($f->list($this->ctes));
+        }
+        $lines[] =
+            'DELETE FROM'
+            . "\n"
+            . $f->block($f->inline(
+                ($this->db === null ? '' : $this->db->render($f) . '.')
+                    . $this->table->render($f),
+                $this->alias === null ? '' : 'AS ' . $this->alias->render($f),
+                $this->indexHint,
+            ));
+        if ($this->where !== null) {
+            $lines[] = $f->clause('WHERE', $this->where);
+        }
+        if ($this->returning !== []) {
+            $lines[] =
+                'RETURNING' . "\n" . $f->block($f->list($this->returning));
+        }
+
+        return \implode("\n", $lines);
     }
 }

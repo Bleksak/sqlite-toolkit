@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
+use Bleksak\SqliteParser\SqlFormatter;
+
 final readonly class Exists extends AbstractExpr
 {
     public function __construct(
@@ -12,5 +14,11 @@ final readonly class Exists extends AbstractExpr
         int $end,
     ) {
         parent::__construct($start, $end);
+    }
+
+    #[\Override]
+    public function render(SqlFormatter $f): string
+    {
+        return 'EXISTS ' . $f->parens($this->select);
     }
 }
