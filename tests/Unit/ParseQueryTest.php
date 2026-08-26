@@ -3040,7 +3040,23 @@ final class ParseQueryTest extends TestCase
                 );
                 $right = self::bin($outer->right);
                 self::assertSame(BinaryOperator::Less, $right->op);
-                self::assertSame(BinaryOperator::Plus, self::bin($right->left)->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($right->left)->op,
+                );
+            },
+        ];
+        yield 'collate left of concat' => [
+            'a COLLATE x || b',
+            static function (AbstractExpr $e): void {
+                self::assertSame(BinaryOperator::Concat, self::bin($e)->op);
+                self::assertInstanceOf(CollateExpr::class, self::bin($e)->left);
+            },
+        ];
+        yield 'collate right of concat' => [
+            'a || b COLLATE x',
+            static function (AbstractExpr $e): void {
+                self::assertInstanceOf(CollateExpr::class, $e);
             },
         ];
         yield 'precedence: equality looser than comparison' => [

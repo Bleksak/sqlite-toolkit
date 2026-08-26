@@ -3582,42 +3582,133 @@ final class Parser
 
     private function parseExpr(): AbstractExpr
     {
-        return $this->parseOr();
+        return $this->parseInfix(1);
     }
 
-    private function parseOr(): AbstractExpr
-    {
-        $left = $this->parseAnd();
+    /** Comparison level: =, <, >, IS, IN, BETWEEN, LIKE and friends. */
+    private const int PREC_CMP = 3;
 
-        while ($this->peek()?->kind === TokenKind::Or) {
-            $this->advance();
-            $left = $this->binary($left, BinaryOperator::Or, $this->parseAnd());
+    /** COLLATE level: operand level of the comparison forms. */
+    private const int PREC_COLLATE = 4;
+
+    /**
+     * Expression state machine: one precedence-climbing loop over the
+     * uniform binary tiers. State is ($minPrec, $left); an operator of
+     * precedence P parses its right-hand side at P + 1, which makes every
+     * operator left-associative.
+     *
+     * Precedence, loosest first:
+     * OR(1) AND(2) comparisons(3) COLLATE(4) ->>(5) ||(6) ->(7) |(8) &(9)
+     * <<>>(10) +-(11) star/slash/percent(12). NOT is a prefix between AND
+     * and the comparisons. Context-sensitive forms (IS, IN, BETWEEN, LIKE
+     * with ESCAPE) dispatch to dedicated methods at the comparison level.
+     *
+     * @throws ParseError
+     */
+    private function parseInfix(int $minPrec): AbstractExpr
+    {
+        $left = $this->parseOperand($minPrec);
+
+        while (true) {
+            $token = $this->peek();
+            $kind = $token?->kind;
+
+            if ($kind === null) {
+                return $left;
+            }
+
+            // NOT negates the context-sensitive comparison forms
+            // (NOT IN, NOT BETWEEN, NOT LIKE, NOT GLOB, NOT REGEXP, NOT MATCH);
+            // NOT NULL is shorthand for IS NOT NULL.
+            $not = false;
+
+            if ($kind === TokenKind::Not) {
+                $next = $this->peekAt(1)?->kind;
+
+                if ($next === TokenKind::Null) {
+                    $this->advance();
+                    $null = $this->advance();
+                    $left = $this->isNullExpr(
+                        $left,
+                        IsMode::NotNull,
+                        $null->end,
+                    );
+                    continue;
+                }
+
+                if (
+                    $next instanceof TokenKind
+                    && (
+                        $next === TokenKind::In
+                        || $next === TokenKind::Between
+                        || $next === TokenKind::Match
+                        || $next->isLikeOperator()
+                    )
+                ) {
+                    $this->advance();
+                    $not = true;
+                    $kind = $next;
+                }
+            }
+
+            $prec = $this->infixPrec($kind, $token->text);
+
+            if ($prec === null || $prec < $minPrec) {
+                return $left;
+            }
+
+            if ($kind === TokenKind::Is) {
+                $left = $this->parseIs($left);
+            } elseif (
+                $kind === TokenKind::Isnull
+                || $kind === TokenKind::Notnull
+            ) {
+                $this->advance();
+                $left = $this->isNullExpr(
+                    $left,
+                    $kind === TokenKind::Isnull
+                        ? IsMode::IsNull
+                        : IsMode::NotNull,
+                    $token->end,
+                );
+            } elseif ($kind === TokenKind::In) {
+                $this->advance();
+                $left = $this->parseInExpr($left, $not);
+            } elseif ($kind === TokenKind::Between) {
+                $this->advance();
+                $left = $this->parseBetweenExpr($left, $not);
+            } elseif ($kind === TokenKind::Match || $kind->isLikeOperator()) {
+                $this->advance();
+                $left = $this->parseLikeExpr($left, $this->likeOp($kind), $not);
+            } elseif ($kind === TokenKind::Collate) {
+                $this->advance();
+                $left = $this->parseCollateExpr($left);
+            } else {
+                $this->advance();
+                $left = $this->binary(
+                    $left,
+                    $this->infixOperator($kind, $token->text),
+                    $this->parseInfix($prec + 1),
+                );
+            }
         }
-
-        return $left;
     }
 
-    private function parseAnd(): AbstractExpr
+    /**
+     * The left operand of the infix loop. NOT may start an operand at the
+     * OR/AND/comparison levels, and its operand is the comparison level
+     * (NOT 1 = 2 parses as NOT(1 = 2)).
+     *
+     * @throws ParseError
+     */
+    private function parseOperand(int $minPrec): AbstractExpr
     {
-        $left = $this->parseNot();
-
-        while ($this->peek()?->kind === TokenKind::And) {
-            $this->advance();
-            $left = $this->binary(
-                $left,
-                BinaryOperator::And,
-                $this->parseNot(),
-            );
-        }
-
-        return $left;
-    }
-
-    private function parseNot(): AbstractExpr
-    {
-        if ($this->peek()?->kind === TokenKind::Not) {
+        if (
+            $minPrec <= self::PREC_CMP
+            && $this->peek()?->kind === TokenKind::Not
+        ) {
             $not = $this->advance();
-            $operand = $this->parseNot();
+            $operand = $this->parseInfix(self::PREC_CMP);
 
             return new UnaryExpr(
                 op: UnaryOperator::Not,
@@ -3627,222 +3718,199 @@ final class Parser
             );
         }
 
-        return $this->parseCmp();
+        return $this->parseUnary();
+    }
+
+    /**
+     * Precedence of an infix token, or null when it is not an infix
+     * operator. Pointer resolves by text: '->>' binds looser than '->'.
+     */
+    private function infixPrec(TokenKind $kind, string $text): ?int
+    {
+        if ($kind === TokenKind::Pointer) {
+            return match ($text) {
+                '->>' => 5,
+                '->' => 7,
+                default => null,
+            };
+        }
+
+        return match ($kind) {
+            TokenKind::Or => 1,
+            TokenKind::And => 2,
+            TokenKind::Equal,
+            TokenKind::NotEqual,
+            TokenKind::LessThan,
+            TokenKind::LessEqual,
+            TokenKind::GreaterThan,
+            TokenKind::GreaterEqual,
+            TokenKind::Is,
+            TokenKind::Isnull,
+            TokenKind::Notnull,
+            TokenKind::In,
+            TokenKind::Between,
+            TokenKind::Match,
+            TokenKind::Like,
+            TokenKind::Glob,
+            TokenKind::Regexp,
+                => self::PREC_CMP,
+            TokenKind::Collate => self::PREC_COLLATE,
+            TokenKind::Concat => 6,
+            TokenKind::BitOr => 8,
+            TokenKind::BitAnd => 9,
+            TokenKind::LeftShift, TokenKind::RightShift => 10,
+            TokenKind::Plus, TokenKind::Minus => 11,
+            TokenKind::Star, TokenKind::Slash, TokenKind::Percent => 12,
+            default => null,
+        };
     }
 
     /**
      * @throws ParseError
      */
-    private function parseCmp(): AbstractExpr
-    {
-        $left = $this->parseCollate();
-
-        while (true) {
-            $token = $this->peek();
-            $next = $this->peekAt(1);
-            $not = false;
-
-            if (
-                $token?->kind === TokenKind::Not
-                && (
-                    $next?->kind->isLikeOperator()
-                    || $next?->kind === TokenKind::Match
-                    || $next?->kind === TokenKind::In
-                    || $next?->kind === TokenKind::Between
-                )
-            ) {
-                $this->advance();
-                $not = true;
-                $token = $next;
-            }
-
-            if ($token?->kind === TokenKind::Equal) {
-                $this->advance();
-                $left = $this->binary(
-                    $left,
-                    BinaryOperator::Equal,
-                    $this->parseCollate(),
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::NotEqual) {
-                $this->advance();
-                $left = $this->binary(
-                    $left,
-                    BinaryOperator::NotEqual,
-                    $this->parseCollate(),
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::LessThan) {
-                $this->advance();
-                $left = $this->binary(
-                    $left,
-                    BinaryOperator::Less,
-                    $this->parseCollate(),
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::LessEqual) {
-                $this->advance();
-                $left = $this->binary(
-                    $left,
-                    BinaryOperator::LessEqual,
-                    $this->parseCollate(),
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::GreaterThan) {
-                $this->advance();
-                $left = $this->binary(
-                    $left,
-                    BinaryOperator::Greater,
-                    $this->parseCollate(),
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::GreaterEqual) {
-                $this->advance();
-                $left = $this->binary(
-                    $left,
-                    BinaryOperator::GreaterEqual,
-                    $this->parseCollate(),
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::Is) {
-                $left = $this->parseIs($left);
-                continue;
-            }
-
-            if ($token !== null && $token->kind === TokenKind::Isnull) {
-                $this->advance();
-                $left = new IsExpr(
-                    left: $left,
-                    right: null,
-                    mode: IsMode::IsNull,
-                    start: $left->start,
-                    end: $token->end,
-                );
-                continue;
-            }
-
-            if ($token !== null && $token->kind === TokenKind::Notnull) {
-                $this->advance();
-                $left = new IsExpr(
-                    left: $left,
-                    right: null,
-                    mode: IsMode::NotNull,
-                    start: $left->start,
-                    end: $token->end,
-                );
-                continue;
-            }
-
-            if (
-                $token?->kind === TokenKind::Not
-                && $next?->kind === TokenKind::Null
-            ) {
-                $this->advance();
-                $null = $this->advance();
-                $left = new IsExpr(
-                    left: $left,
-                    right: null,
-                    mode: IsMode::NotNull,
-                    start: $left->start,
-                    end: $null->end,
-                );
-                continue;
-            }
-
-            if ($token !== null && $token->kind->isLikeOperator()) {
-                $this->advance();
-                $right = $this->parseCollate();
-                $escape = null;
-
-                if ($this->peek()?->kind === TokenKind::Escape) {
-                    $this->advance();
-                    $escape = $this->parseCollate();
-                }
-
-                $op = match (\strtolower($token->text)) {
-                    'like' => LikeOp::Like,
-                    'glob' => LikeOp::Glob,
-                    'regexp' => LikeOp::Regexp,
-                    default => throw $this->error(
-                        'unknown like operator',
-                        $token,
-                    ),
-                };
-
-                $left = new LikeExpr(
-                    left: $left,
-                    right: $right,
-                    op: $op,
-                    not: $not,
-                    escape: $escape,
-                    start: $left->start,
-                    end: ($escape ?? $right)->end,
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::Match) {
-                $this->advance();
-                $right = $this->parseCollate();
-                $left = new LikeExpr(
-                    left: $left,
-                    right: $right,
-                    op: LikeOp::Match,
-                    not: $not,
-                    escape: null,
-                    start: $left->start,
-                    end: $right->end,
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::In) {
-                $this->advance();
-                $rhs = $this->parseInRhs();
-                $left = new InExpr(
-                    expr: $left,
-                    rhs: $rhs,
-                    not: $not,
-                    start: $left->start,
-                    end: $rhs instanceof AbstractAstNode
-                        ? $rhs->end
-                        : $left->end,
-                );
-                continue;
-            }
-
-            if ($token?->kind === TokenKind::Between) {
-                $this->advance();
-                $low = $this->parseCollate();
-                $this->expect(TokenKind::And);
-                $high = $this->parseCollate();
-                $left = new BetweenExpr(
-                    expr: $left,
-                    low: $low,
-                    high: $high,
-                    not: $not,
-                    start: $left->start,
-                    end: $high->end,
-                );
-                continue;
-            }
-
-            break;
+    private function infixOperator(
+        TokenKind $kind,
+        string $text,
+    ): BinaryOperator {
+        if ($kind === TokenKind::Pointer) {
+            return $text === '->>'
+                ? BinaryOperator::ArrowArrow
+                : BinaryOperator::Arrow;
         }
 
-        return $left;
+        return match ($kind) {
+            TokenKind::Or => BinaryOperator::Or,
+            TokenKind::And => BinaryOperator::And,
+            TokenKind::Equal => BinaryOperator::Equal,
+            TokenKind::NotEqual => BinaryOperator::NotEqual,
+            TokenKind::LessThan => BinaryOperator::Less,
+            TokenKind::LessEqual => BinaryOperator::LessEqual,
+            TokenKind::GreaterThan => BinaryOperator::Greater,
+            TokenKind::GreaterEqual => BinaryOperator::GreaterEqual,
+            TokenKind::Concat => BinaryOperator::Concat,
+            TokenKind::BitOr => BinaryOperator::BitOr,
+            TokenKind::BitAnd => BinaryOperator::BitAnd,
+            TokenKind::LeftShift => BinaryOperator::ShiftLeft,
+            TokenKind::RightShift => BinaryOperator::ShiftRight,
+            TokenKind::Plus => BinaryOperator::Plus,
+            TokenKind::Minus => BinaryOperator::Minus,
+            TokenKind::Star => BinaryOperator::Multiply,
+            TokenKind::Slash => BinaryOperator::Divide,
+            TokenKind::Percent => BinaryOperator::Modulo,
+            default => throw $this->error("unexpected operator {$text}"),
+        };
+    }
+
+    /** COLLATE is postfix: the right side is a collation name, not an expression. */
+    private function parseCollateExpr(AbstractExpr $left): CollateExpr
+    {
+        $name = $this->parseName();
+
+        return new CollateExpr(
+            expr: $left,
+            collation: $name,
+            start: $left->start,
+            end: $name->end,
+        );
+    }
+
+    private function isNullExpr(
+        AbstractExpr $left,
+        IsMode $mode,
+        int $end,
+    ): IsExpr {
+        return new IsExpr(
+            left: $left,
+            right: null,
+            mode: $mode,
+            start: $left->start,
+            end: $end,
+        );
+    }
+
+    /**
+     * IN (list | SELECT ...) | IN table.
+     *
+     * @throws ParseError
+     */
+    private function parseInExpr(AbstractExpr $left, bool $not): InExpr
+    {
+        $rhs = $this->parseInRhs();
+
+        return new InExpr(
+            expr: $left,
+            rhs: $rhs,
+            not: $not,
+            start: $left->start,
+            end: $rhs instanceof AbstractAstNode ? $rhs->end : $left->end,
+        );
+    }
+
+    /**
+     * BETWEEN low AND high; the inner AND belongs to BETWEEN, not the
+     * boolean tier.
+     *
+     * @throws ParseError
+     */
+    private function parseBetweenExpr(
+        AbstractExpr $left,
+        bool $not,
+    ): BetweenExpr {
+        $low = $this->parseInfix(self::PREC_COLLATE);
+        $this->expect(TokenKind::And);
+        $high = $this->parseInfix(self::PREC_COLLATE);
+
+        return new BetweenExpr(
+            expr: $left,
+            low: $low,
+            high: $high,
+            not: $not,
+            start: $left->start,
+            end: $high->end,
+        );
+    }
+
+    /**
+     * LIKE / GLOB / REGEXP / MATCH right [ESCAPE right].
+     *
+     * @throws ParseError
+     */
+    private function parseLikeExpr(
+        AbstractExpr $left,
+        LikeOp $op,
+        bool $not,
+    ): LikeExpr {
+        $right = $this->parseInfix(self::PREC_COLLATE);
+        $escape = null;
+
+        if ($this->peek()?->kind === TokenKind::Escape) {
+            $this->advance();
+            $escape = $this->parseInfix(self::PREC_COLLATE);
+        }
+
+        return new LikeExpr(
+            left: $left,
+            right: $right,
+            op: $op,
+            not: $not,
+            escape: $escape,
+            start: $left->start,
+            end: ($escape ?? $right)->end,
+        );
+    }
+
+    private function likeOp(TokenKind $kind): LikeOp
+    {
+        return match ($kind) {
+            TokenKind::Match => LikeOp::Match,
+            TokenKind::Like => LikeOp::Like,
+            TokenKind::Glob => LikeOp::Glob,
+            TokenKind::Regexp => LikeOp::Regexp,
+            default => throw new \LogicException(\sprintf(
+                'not a like operator: %s',
+                $kind->value,
+            )),
+        };
     }
 
     /**
@@ -3860,7 +3928,7 @@ final class Parser
         if ($this->peek()?->kind === TokenKind::Distinct) {
             $this->advance();
             $this->expect(TokenKind::From);
-            $right = $this->parseCollate();
+            $right = $this->parseInfix(self::PREC_COLLATE);
 
             return new IsExpr(
                 left: $left,
@@ -3883,7 +3951,7 @@ final class Parser
             );
         }
 
-        $right = $this->parseCollate();
+        $right = $this->parseInfix(self::PREC_COLLATE);
 
         return new IsExpr(
             left: $left,
@@ -3892,190 +3960,6 @@ final class Parser
             start: $left->start,
             end: $right->end,
         );
-    }
-
-    /**
-     * @throws ParseError
-     */
-    private function parseCollate(): AbstractExpr
-    {
-        $left = $this->parseArrowRight();
-
-        while ($this->peek()?->kind === TokenKind::Collate) {
-            $this->advance();
-            $name = $this->parseName();
-            $left = new CollateExpr(
-                expr: $left,
-                collation: $name,
-                start: $left->start,
-                end: $name->end,
-            );
-        }
-
-        return $left;
-    }
-
-    /**
-     * ->> binds looser than ||.
-     */
-    private function parseArrowRight(): AbstractExpr
-    {
-        $left = $this->parseConcat();
-
-        while (true) {
-            $ptr = $this->peek();
-
-            if (
-                !($ptr?->kind === TokenKind::Pointer)
-                || $ptr?->text !== '->>'
-            ) {
-                break;
-            }
-
-            $this->advance();
-            $left = $this->binary(
-                $left,
-                BinaryOperator::ArrowArrow,
-                $this->parseConcat(),
-            );
-        }
-
-        return $left;
-    }
-
-    private function parseConcat(): AbstractExpr
-    {
-        $left = $this->parseArrow();
-
-        while ($this->peek()?->kind === TokenKind::Concat) {
-            $this->advance();
-            $left = $this->binary(
-                $left,
-                BinaryOperator::Concat,
-                $this->parseArrow(),
-            );
-        }
-
-        return $left;
-    }
-
-    /**
-     * -> binds tighter than ||.
-     */
-    private function parseArrow(): AbstractExpr
-    {
-        $left = $this->parseBitOr();
-
-        while (true) {
-            $ptr = $this->peek();
-
-            if (!($ptr?->kind === TokenKind::Pointer) || $ptr?->text !== '->') {
-                break;
-            }
-
-            $this->advance();
-            $left = $this->binary(
-                $left,
-                BinaryOperator::Arrow,
-                $this->parseBitOr(),
-            );
-        }
-
-        return $left;
-    }
-
-    private function parseBitOr(): AbstractExpr
-    {
-        $left = $this->parseBitAnd();
-
-        while ($this->peek()?->kind === TokenKind::BitOr) {
-            $this->advance();
-            $left = $this->binary(
-                $left,
-                BinaryOperator::BitOr,
-                $this->parseBitAnd(),
-            );
-        }
-
-        return $left;
-    }
-
-    private function parseBitAnd(): AbstractExpr
-    {
-        $left = $this->parseShift();
-
-        while ($this->peek()?->kind === TokenKind::BitAnd) {
-            $this->advance();
-            $left = $this->binary(
-                $left,
-                BinaryOperator::BitAnd,
-                $this->parseShift(),
-            );
-        }
-
-        return $left;
-    }
-
-    private function parseShift(): AbstractExpr
-    {
-        $left = $this->parseAdditive();
-
-        while (true) {
-            if ($this->peek()?->kind === TokenKind::LeftShift) {
-                $op = BinaryOperator::ShiftLeft;
-            } elseif ($this->peek()?->kind === TokenKind::RightShift) {
-                $op = BinaryOperator::ShiftRight;
-            } else {
-                break;
-            }
-
-            $this->advance();
-            $left = $this->binary($left, $op, $this->parseAdditive());
-        }
-
-        return $left;
-    }
-
-    private function parseAdditive(): AbstractExpr
-    {
-        $left = $this->parseMultiplicative();
-
-        while (true) {
-            if ($this->peek()?->kind === TokenKind::Plus) {
-                $op = BinaryOperator::Plus;
-            } elseif ($this->peek()?->kind === TokenKind::Minus) {
-                $op = BinaryOperator::Minus;
-            } else {
-                break;
-            }
-
-            $this->advance();
-            $left = $this->binary($left, $op, $this->parseMultiplicative());
-        }
-
-        return $left;
-    }
-
-    private function parseMultiplicative(): AbstractExpr
-    {
-        $left = $this->parseUnary();
-
-        while (true) {
-            if ($this->peek()?->kind === TokenKind::Star) {
-                $op = BinaryOperator::Multiply;
-            } elseif ($this->peek()?->kind === TokenKind::Slash) {
-                $op = BinaryOperator::Divide;
-            } elseif ($this->peek()?->kind === TokenKind::Percent) {
-                $op = BinaryOperator::Modulo;
-            } else {
-                break;
-            }
-
-            $this->advance();
-            $left = $this->binary($left, $op, $this->parseUnary());
-        }
-
-        return $left;
     }
 
     /**
