@@ -3611,11 +3611,12 @@ final class Parser
 
         while (true) {
             $token = $this->peek();
-            $kind = $token?->kind;
 
-            if ($kind === null) {
+            if ($token === null) {
                 return $left;
             }
+
+            $kind = $token->kind;
 
             // NOT negates the context-sensitive comparison forms
             // (NOT IN, NOT BETWEEN, NOT LIKE, NOT GLOB, NOT REGEXP, NOT MATCH);
