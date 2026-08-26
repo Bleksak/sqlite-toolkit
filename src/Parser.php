@@ -4917,6 +4917,9 @@ final class Parser
             $token?->kind === TokenKind::Comma
             || $this->isJoinStart($token)
         ) {
+            $on = null;
+            $using = [];
+
             if ($token !== null && $token->kind === TokenKind::Comma) {
                 $this->advance();
                 $type = JoinType::Comma;
