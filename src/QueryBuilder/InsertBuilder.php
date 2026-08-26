@@ -63,13 +63,7 @@ final class InsertBuilder
         return new self(
             $table,
             $db,
-            $policy === null
-                ? null
-                : (
-                    $policy instanceof ConflictPolicy
-                        ? $policy
-                        : ConflictPolicy::create($policy)
-                ),
+            Coerce::conflictPolicyOrNull($policy),
             Coerce::names($columns),
         );
     }

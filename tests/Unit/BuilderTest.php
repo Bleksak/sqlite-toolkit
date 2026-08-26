@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser\Tests;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
-use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\Frame;
 use Bleksak\SqliteParser\Ast\FrameBound;
 use Bleksak\SqliteParser\Ast\SortItem;
@@ -15,7 +14,6 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 use Bleksak\SqliteParser\Parser;
 use Bleksak\SqliteParser\Query;
-use Bleksak\SqliteParser\QueryBuilder\SelectBuilder;
 use PHPUnit\Framework\TestCase;
 
 use function Bleksak\SqliteParser\call;

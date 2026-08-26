@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\AlterActionInterface;
 use Bleksak\SqliteParser\Ast\AlterTable;
 use Bleksak\SqliteParser\Ast\Analyze;
@@ -124,8 +125,10 @@ final class Query
         ?string $db = null,
         bool $unique = false,
         bool $ifNotExists = false,
-        string|\Bleksak\SqliteParser\Ast\AbstractExpr|QueryBuilder\Expression|null $where = null,
+        string|AbstractExpr|QueryBuilder\Expression|null $where = null,
     ): CreateIndex {
+        $whereExpr = self::whereExpr($where);
+
         return CreateIndex::create(
             name: $name,
             table: $table,
@@ -133,14 +136,20 @@ final class Query
             unique: $unique,
             ifNotExists: $ifNotExists,
             columns: $columns,
-            where: $where === null
-                ? null
-                : (
-                    $where instanceof QueryBuilder\Expression
-                        ? $where->expr
-                        : $where
-                ),
+            where: $whereExpr,
         );
+    }
+
+    private static function whereExpr(string|AbstractExpr|QueryBuilder\Expression|null $where): ?AbstractExpr
+    {
+        if ($where === null) {
+            return null;
+        }
+        if ($where instanceof QueryBuilder\Expression) {
+            return $where->expr;
+        }
+
+        return \Bleksak\SqliteParser\Ast\Coerce::expr($where);
     }
 
     public static function createView(

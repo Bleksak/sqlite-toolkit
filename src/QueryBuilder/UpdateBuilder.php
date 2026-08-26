@@ -49,13 +49,7 @@ final class UpdateBuilder
             $table,
             $db,
             $alias,
-            $policy === null
-                ? null
-                : (
-                    $policy instanceof ConflictPolicy
-                        ? $policy
-                        : ConflictPolicy::create($policy)
-                ),
+            Coerce::conflictPolicyOrNull($policy),
         );
     }
 

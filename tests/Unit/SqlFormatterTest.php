@@ -171,19 +171,15 @@ final class SqlFormatterTest extends TestCase
     private function withoutSpans(mixed $value): mixed
     {
         if (\is_object($value)) {
-            $out = [];
-            foreach (\get_object_vars($value) as $key => $v) {
-                if (
-                    $key === 'start'
-                    || $key === 'end'
-                    || $key === 'startOffset'
-                    || $key === 'endOffset'
-                ) {
-                    continue;
-                }
-                $out[$key] = $this->withoutSpans($v);
-            }
-            return [$value::class, $out];
+            $vars = \get_object_vars($value);
+            unset(
+                $vars['start'],
+                $vars['end'],
+                $vars['startOffset'],
+                $vars['endOffset'],
+            );
+
+            return [$value::class, \array_map($this->withoutSpans(...), $vars)];
         }
 
         if (\is_array($value)) {

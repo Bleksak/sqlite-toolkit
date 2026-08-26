@@ -35,6 +35,8 @@ final class Coerce
             return $value;
         }
 
+        // $enum is class-string<T> with T of UnitEnum: cases() is safe.
+        // @mago-expect analysis:possibly-static-access-on-interface
         foreach ($enum::cases() as $case) {
             if (
                 $case instanceof \BackedEnum
@@ -103,11 +105,11 @@ final class Coerce
 
     public static function distinct(bool|Distinct $value): Distinct
     {
-        return (
-            $value instanceof Distinct
-                ? $value
-                : ($value ? Distinct::Distinct : Distinct::None)
-        );
+        if ($value instanceof Distinct) {
+            return $value;
+        }
+
+        return $value ? Distinct::Distinct : Distinct::None;
     }
 
     /** @return Distinct|null */
@@ -116,18 +118,17 @@ final class Coerce
         return $value === null ? null : self::distinct($value);
     }
 
-    public static function conflictPolicy(string|ConflictPolicy $value): ConflictPolicy
+    public static function conflictPolicy(string|ConflictPolicy|ConflictPolicyKind $value): ConflictPolicy
     {
-        return $value instanceof ConflictPolicy
-            ? $value
-            : ConflictPolicy::create(self::enum(
-                $value,
-                ConflictPolicyKind::class,
-            ));
+        if ($value instanceof ConflictPolicy) {
+            return $value;
+        }
+
+        return ConflictPolicy::create($value);
     }
 
     /** @return ConflictPolicy|null */
-    public static function conflictPolicyOrNull(string|ConflictPolicy|null $value): ?ConflictPolicy
+    public static function conflictPolicyOrNull(string|ConflictPolicy|ConflictPolicyKind|null $value): ?ConflictPolicy
     {
         return $value === null ? null : self::conflictPolicy($value);
     }
@@ -183,10 +184,7 @@ final class Coerce
      */
     public static function rows(array $rows): array
     {
-        return \array_values(\array_map(
-            static fn(array $row): array => self::exprs($row),
-            $rows,
-        ));
+        return \array_values(\array_map(self::exprs(...), $rows));
     }
 
     public static function fromTerm(string|FromTerm $value): FromTerm
@@ -225,10 +223,7 @@ final class Coerce
      */
     public static function names(array $values): array
     {
-        return \array_values(\array_map(
-            static fn(string|Name $v): Name => self::name($v),
-            $values,
-        ));
+        return \array_values(\array_map(self::name(...), $values));
     }
 
     /**
@@ -238,12 +233,7 @@ final class Coerce
      */
     public static function exprs(array $values): array
     {
-        return \array_values(\array_map(
-            static fn(string|int|float|AbstractExpr $v): AbstractExpr => self::expr(
-                $v,
-            ),
-            $values,
-        ));
+        return \array_values(\array_map(self::expr(...), $values));
     }
 
     /**
@@ -252,10 +242,7 @@ final class Coerce
      */
     public static function fromTerms(array $values): array
     {
-        return \array_values(\array_map(
-            static fn(string|FromTerm $v): FromTerm => self::fromTerm($v),
-            $values,
-        ));
+        return \array_values(\array_map(self::fromTerm(...), $values));
     }
 
     /**
@@ -265,12 +252,7 @@ final class Coerce
      */
     public static function selectItems(array $values): array
     {
-        return \array_values(\array_map(
-            static fn(string|int|float|AbstractExpr|SelectItem $v): SelectItem => self::selectItem(
-                $v,
-            ),
-            $values,
-        ));
+        return \array_values(\array_map(self::selectItem(...), $values));
     }
 
     /**
@@ -280,12 +262,7 @@ final class Coerce
      */
     public static function sortItems(array $values): array
     {
-        return \array_values(\array_map(
-            static fn(string|int|float|AbstractExpr|SortItem $v): SortItem => self::sortItem(
-                $v,
-            ),
-            $values,
-        ));
+        return \array_values(\array_map(self::sortItem(...), $values));
     }
 
     /**
@@ -295,11 +272,6 @@ final class Coerce
      */
     public static function statements(array $values): array
     {
-        return \array_values(\array_map(
-            static fn(string|StatementInterface $v): StatementInterface => self::statement(
-                $v,
-            ),
-            $values,
-        ));
+        return \array_values(\array_map(self::statement(...), $values));
     }
 }

@@ -44,7 +44,10 @@ final readonly class BetweenExpr extends AbstractExpr
         $parts[] = $this->high;
 
         return \implode(' ', \array_filter(
-            \array_map(fn($p): string => $this->part($p, $indent), $parts),
+            \array_map(fn(AbstractExpr|string $p): string => $this->part(
+                $p,
+                $indent,
+            ), $parts),
             static fn(string $p): bool => $p !== '',
         ));
     }

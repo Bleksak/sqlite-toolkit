@@ -29,7 +29,7 @@ final class EngineCrossCheckTest extends TestCase
      *
      * @var array<string, string>
      */
-    private const KNOWN_ENGINE_REJECTIONS = [
+    private const array KNOWN_ENGINE_REJECTIONS = [
         'window clause base window' => '3.53.4 forbids PARTITION BY in a derived window spec; the 3.54 reference grammar allows it',
         'vector in select' => 'the engine rejects a row value as a result item at compile time ("row value misused"); the reference grammar accepts it at parse time',
         'table valued function' => 'generate_series is not built into this libsqlite build',
@@ -38,7 +38,8 @@ final class EngineCrossCheckTest extends TestCase
         'create virtual table temp if not exists' => 'the engine\'s fts5 module rejects the temp schema; the grammar accepts it',
     ];
 
-    private const STUB_FUNCTIONS = [
+    /** @var list<string> */
+    private const array STUB_FUNCTIONS = [
         'f',
         'g',
         'regexp',
@@ -47,8 +48,9 @@ final class EngineCrossCheckTest extends TestCase
         'row',
     ];
 
-    private const FIXTURE = __DIR__ . '/../fixtures/fixture.sql';
+    private const string FIXTURE = __DIR__ . '/../fixtures/fixture.sql';
 
+    /** @return iterable<string, array{0: string}> */
     public static function validProvider(): iterable
     {
         foreach (ParseQueryTest::validQueries() as $name => [$sql]) {
@@ -59,6 +61,7 @@ final class EngineCrossCheckTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{0: string}> */
     public static function invalidProvider(): iterable
     {
         foreach (ParseQueryTest::invalidQueries() as $name => [$sql]) {
@@ -103,12 +106,14 @@ final class EngineCrossCheckTest extends TestCase
         $db = self::dbFor($sql);
 
         try {
-            $stmt = self::quietly(static fn(): mixed => $db->prepare($sql));
+            return (
+                self::quietly(
+                    static fn(): SQLite3Stmt|false => $db->prepare($sql),
+                ) instanceof SQLite3Stmt
+            );
         } finally {
             $db->close();
         }
-
-        return $stmt instanceof SQLite3Stmt;
     }
 
     private static function dbFor(string $sql): SQLite3
@@ -130,26 +135,27 @@ final class EngineCrossCheckTest extends TestCase
             ) {
                 $shape = 'CREATE TABLE t (b)';
             }
-            self::quietly(static fn() => $db->exec(
+            self::quietly(static fn(): bool => $db->exec(
                 "DROP TABLE IF EXISTS t; {$shape}",
             ));
         }
 
         // CREATE statements must not collide with fixture objects: drop the
         // object the statement creates (under every possible object kind).
+        $matches = [];
         if (
             \preg_match(
                 '/^\s*CREATE\s+(?:TEMP(?:ORARY)?\s+)?(?:VIRTUAL\s+)?(?:UNIQUE\s+)?(?:TABLE|VIEW|INDEX|TRIGGER)\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)?)/i',
                 $sql,
-                $m,
+                $matches,
             ) === 1
         ) {
             foreach (['TABLE', 'VIEW', 'INDEX', 'TRIGGER'] as $kind) {
                 // A kind mismatch (e.g. DROP VIEW on a table) warns instead
                 // of erroring; the IF EXISTS drop is a no-op for the wrong
                 // kind, so the warning is expected noise.
-                self::quietly(static fn() => $db->exec(
-                    "DROP {$kind} IF EXISTS {$m[1]};",
+                self::quietly(static fn(): bool => $db->exec(
+                    "DROP {$kind} IF EXISTS {$matches[1]};",
                 ));
             }
         }

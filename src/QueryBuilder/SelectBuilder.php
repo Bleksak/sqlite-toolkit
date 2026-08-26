@@ -43,6 +43,9 @@ final class SelectBuilder
 
     private bool $recursive = false;
 
+    /**
+     * @param list<string|int|float|AbstractExpr|SelectItem|Expression> $items
+     */
     private function __construct(array $items)
     {
         $this->body = SingleSelect::create(
@@ -76,7 +79,10 @@ final class SelectBuilder
      */
     public static function create(mixed ...$items): self
     {
-        return new self($items);
+        /** @var list<string|int|float|AbstractExpr|SelectItem|Expression> $list */
+        $list = $items;
+
+        return new self($list);
     }
 
     public function distinct(): self
