@@ -28,17 +28,17 @@ final class UpdateParser
         array $ctes,
         Token $startTok,
     ): Update {
-        $this->parser->next($token); // UPDATE
+        $token = $this->parser->next();
         $policy = $this->parser->insert->parseOrConflict($token);
         [$table, $db, $alias] = $this->parser->create->parseXFullname($token);
         $indexHint = $this->parser->createTable->parseIndexHint($token);
-        $this->parser->eat($token, TokenKind::Set);
+        $token = $this->parser->eat(TokenKind::Set);
         $sets = $this->parseSetItems($token);
         $from = $this->parser->select->parseFrom($token);
         $where = null;
 
         if ($token?->kind === TokenKind::Where) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $where = $this->parser->expression->parseExpr($token);
         }
 
@@ -84,7 +84,7 @@ final class UpdateParser
         $sets = [$this->parseSetItem($token)];
 
         while ($token?->kind === TokenKind::Comma) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $sets[] = $this->parseSetItem($token);
         }
 
@@ -103,20 +103,20 @@ final class UpdateParser
         $start = $token->start;
 
         if ($token->kind === TokenKind::LeftParen) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $columns = [$this->parser->parseName($token)];
 
             while ($token?->kind === TokenKind::Comma) {
-                $this->parser->next($token);
+                $token = $this->parser->next();
                 $columns[] = $this->parser->parseName($token);
             }
 
-            $this->parser->eat($token, TokenKind::RightParen);
+            $token = $this->parser->eat(TokenKind::RightParen);
         } else {
             $columns = [$this->parser->parseName($token)];
         }
 
-        $this->parser->eat($token, TokenKind::Equal);
+        $token = $this->parser->eat(TokenKind::Equal);
         $value = $this->parser->expression->parseExpr($token);
 
         return new SetItem(
@@ -136,7 +136,7 @@ final class UpdateParser
             return [];
         }
 
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         return $this->parser->select->parseSelectItems($token);
     }

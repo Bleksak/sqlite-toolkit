@@ -28,7 +28,9 @@ final class WindowParser
      */
     public function parseWindowRef(?Token &$token): WindowRef
     {
-        $over = $this->parser->next($token);
+        \assert($token instanceof Token);
+        $over = $token;
+        $token = $this->parser->next();
         $spec = null;
         $name = null;
 
@@ -51,7 +53,10 @@ final class WindowParser
      */
     public function parseWindowSpec(?Token &$token): WindowSpec
     {
-        $lp = $this->parser->eat($token, TokenKind::LeftParen);
+        \assert($token instanceof Token);
+
+        $lp = $token->start;
+        $token = $this->parser->eat(TokenKind::LeftParen);
         $base = null;
         $partitionBy = [];
         $orderBy = [];
@@ -78,18 +83,18 @@ final class WindowParser
 
         while (true) {
             if ($token?->kind === TokenKind::Partition) {
-                $consumed = $this->parser->next($token);
-                $this->parser->eat($token, TokenKind::By);
+                $token = $this->parser->next();
+                $token = $this->parser->eat(TokenKind::By);
                 $partitionBy[] = $this->parser->expression->parseExpr($token);
 
                 while ($token?->kind === TokenKind::Comma) {
-                    $consumed = $this->parser->next($token);
+                    $token = $this->parser->next();
                     $partitionBy[] =
                         $this->parser->expression->parseExpr($token);
                 }
             } elseif ($token?->kind === TokenKind::Order) {
-                $this->parser->next($token);
-                $this->parser->eat($token, TokenKind::By);
+                $token = $this->parser->next();
+                $token = $this->parser->eat(TokenKind::By);
                 $orderBy = $this->parser->select->parseSortItems($token);
             } elseif ($token?->kind === TokenKind::RightParen) {
                 break;
@@ -99,15 +104,18 @@ final class WindowParser
             }
         }
 
-        $rp = $this->parser->eat($token, TokenKind::RightParen);
+        \assert($token instanceof Token);
+
+        $rp = $token->end;
+        $token = $this->parser->eat(TokenKind::RightParen);
 
         return new WindowSpec(
             base: $base,
             partitionBy: $partitionBy,
             orderBy: $orderBy,
             frame: $frame,
-            start: $lp->start,
-            end: $rp->end,
+            start: $lp,
+            end: $rp,
         );
     }
 
@@ -125,20 +133,20 @@ final class WindowParser
         $kind = null;
 
         if ($startTok->kind === TokenKind::Range) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $kind = FrameKind::Range;
         } elseif ($startTok->kind === TokenKind::Rows) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $kind = FrameKind::Rows;
         } elseif ($startTok->kind === TokenKind::Groups) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $kind = FrameKind::Groups;
         }
 
         if ($token?->kind === TokenKind::Between) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $bound = $this->parseFrameBound($token);
-            $this->parser->eat($token, TokenKind::And);
+            $token = $this->parser->eat(TokenKind::And);
             $end = $this->parseFrameBound($token);
         } else {
             $bound = $this->parseFrameBound($token);
@@ -149,20 +157,23 @@ final class WindowParser
         $excludeEnd = null;
 
         if ($token?->kind === TokenKind::Exclude) {
-            $this->parser->next($token);
-            $consumed = $this->parser->next($token);
+            $token = $this->parser->next();
+            \assert($token instanceof Token);
+            $consumed = $token;
+            $token = $this->parser->next();
             $excludeEnd = $consumed->end;
 
             if ($consumed->kind === TokenKind::No) {
-                $excludeEnd = $this->parser->eat(
-                    $token,
-                    TokenKind::Others,
-                )->end;
+                \assert($token instanceof Token);
+                $excludeEnd = $token->end;
+                $token = $this->parser->eat(TokenKind::Others);
                 $exclude = FrameExclude::NoOthers;
             } elseif ($consumed->kind === TokenKind::All) {
                 $exclude = FrameExclude::NoOthers;
             } elseif ($consumed->kind === TokenKind::Current) {
-                $excludeEnd = $this->parser->eat($token, TokenKind::Row)->end;
+                \assert($token instanceof Token);
+                $excludeEnd = $token->end;
+                $token = $this->parser->eat(TokenKind::Row);
                 $exclude = FrameExclude::CurrentRow;
             } elseif ($consumed->kind === TokenKind::Group) {
                 $exclude = FrameExclude::Group;
@@ -201,8 +212,12 @@ final class WindowParser
         }
 
         if ($token->kind === TokenKind::Unbounded) {
-            $consumed = $this->parser->next($token);
-            $dir = $this->parser->next($token);
+            \assert($token instanceof Token);
+            $consumed = $token->start;
+            $token = $this->parser->next();
+            \assert($token instanceof Token);
+            $dir = $token;
+            $token = $this->parser->next();
             $last = $dir;
 
             $kind = match (true) {
@@ -219,25 +234,32 @@ final class WindowParser
             return new FrameBound(
                 kind: $kind,
                 expr: null,
-                start: $consumed->start,
+                start: $consumed,
                 end: $last->end,
             );
         }
 
         if ($token->kind === TokenKind::Current) {
-            $consumed = $this->parser->next($token);
-            $last = $this->parser->eat($token, TokenKind::Row);
+            \assert($token instanceof Token);
+            $consumed = $token->start;
+            $token = $this->parser->next();
+            \assert($token instanceof Token);
+
+            $last = $token->end;
+            $token = $this->parser->eat(TokenKind::Row);
 
             return new FrameBound(
                 kind: FrameBoundKind::CurrentRow,
                 expr: null,
-                start: $consumed->start,
-                end: $last->end,
+                start: $consumed,
+                end: $last,
             );
         }
 
         $expr = $this->parser->expression->parseExpr($token);
-        $dir = $this->parser->next($token);
+        \assert($token instanceof Token);
+        $dir = $token;
+        $token = $this->parser->next();
 
         $kind = match (true) {
             $dir->kind === TokenKind::Following

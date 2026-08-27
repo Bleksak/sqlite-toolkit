@@ -34,7 +34,9 @@ final class InsertParser
         array $ctes,
         Token $startTok,
     ): Insert {
-        $keyword = $this->parser->next($token);
+        \assert($token instanceof Token);
+        $keyword = $token;
+        $token = $this->parser->next();
 
         if ($keyword->kind === TokenKind::Replace) {
             $policy = new ConflictPolicy(
@@ -46,22 +48,22 @@ final class InsertParser
             $policy = $this->parseOrConflict($token);
         }
 
-        $this->parser->eat($token, TokenKind::Into);
+        $token = $this->parser->eat(TokenKind::Into);
 
         [$table, $db, $alias] = $this->parser->create->parseXFullname($token);
 
         $columns = [];
 
         if ($token?->kind === TokenKind::LeftParen) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $columns = [$this->parser->parseName($token)];
 
             while ($token?->kind === TokenKind::Comma) {
-                $this->parser->next($token);
+                $token = $this->parser->next();
                 $columns[] = $this->parser->parseName($token);
             }
 
-            $this->parser->eat($token, TokenKind::RightParen);
+            $token = $this->parser->eat(TokenKind::RightParen);
         }
 
         $sourceTok = $token;
@@ -71,11 +73,13 @@ final class InsertParser
             && $sourceTok->kind === TokenKind::Default
             && $this->parser->peekAt(1)?->kind === TokenKind::Values
         ) {
-            $this->parser->next($token);
-            $valuesTok = $this->parser->next($token);
+            $token = $this->parser->next();
+            \assert($token instanceof Token);
+            $valuesTok = $token->end;
+            $token = $this->parser->next();
             $source = new DefaultValues(
                 start: $sourceTok->start,
-                end: $valuesTok->end,
+                end: $valuesTok,
             );
         } elseif ($sourceTok?->kind === TokenKind::Values) {
             $values = $this->parser->select->parseValues($token);
@@ -130,36 +134,44 @@ final class InsertParser
      */
     public function parseUpsert(?Token &$token): Upsert
     {
-        $on = $this->parser->eat($token, TokenKind::On);
-        $this->parser->eat($token, TokenKind::Conflict);
+        \assert($token instanceof Token);
+
+        $on = $token->start;
+        $token = $this->parser->eat(TokenKind::On);
+        $token = $this->parser->eat(TokenKind::Conflict);
 
         $target = [];
         $targetWhere = null;
 
         if ($token?->kind === TokenKind::LeftParen) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $target = $this->parser->select->parseSortItems($token);
-            $this->parser->eat($token, TokenKind::RightParen);
+            $token = $this->parser->eat(TokenKind::RightParen);
         }
 
         if ($token?->kind === TokenKind::Where) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $targetWhere = $this->parser->expression->parseExpr($token);
         }
 
-        $do = $this->parser->eat($token, TokenKind::Do);
+        \assert($token instanceof Token);
+
+        $do = $token->start;
+        $token = $this->parser->eat(TokenKind::Do);
 
         if ($token?->kind === TokenKind::Nothing) {
-            $nothing = $this->parser->next($token);
-            $action = new DoNothing(start: $do->start, end: $nothing->end);
+            \assert($token instanceof Token);
+            $nothing = $token->end;
+            $token = $this->parser->next();
+            $action = new DoNothing(start: $do, end: $nothing);
         } else {
-            $this->parser->eat($token, TokenKind::Update);
-            $this->parser->eat($token, TokenKind::Set);
+            $token = $this->parser->eat(TokenKind::Update);
+            $token = $this->parser->eat(TokenKind::Set);
             $sets = $this->parser->update->parseSetItems($token);
             $where = null;
 
             if ($token?->kind === TokenKind::Where) {
-                $this->parser->next($token);
+                $token = $this->parser->next();
                 $where = $this->parser->expression->parseExpr($token);
             }
 
@@ -167,7 +179,7 @@ final class InsertParser
             $action = new DoUpdate(
                 sets: $sets,
                 where: $where,
-                start: $do->start,
+                start: $do,
                 end: $endTok->end,
             );
         }
@@ -176,7 +188,7 @@ final class InsertParser
             target: $target,
             targetWhere: $targetWhere,
             action: $action,
-            start: $on->start,
+            start: $on,
             end: $action->end,
         );
     }
@@ -192,9 +204,13 @@ final class InsertParser
             return null;
         }
 
-        $on = $this->parser->next($token);
-        $this->parser->eat($token, TokenKind::Conflict);
-        $tok = $this->parser->next($token);
+        \assert($token instanceof Token);
+        $on = $token->start;
+        $token = $this->parser->next();
+        $token = $this->parser->eat(TokenKind::Conflict);
+        \assert($token instanceof Token);
+        $tok = $token;
+        $token = $this->parser->next();
 
         $kind = match (true) {
             $tok->kind === TokenKind::Rollback => ConflictPolicyKind::Rollback,
@@ -208,11 +224,7 @@ final class InsertParser
             ),
         };
 
-        return new ConflictPolicy(
-            kind: $kind,
-            start: $on->start,
-            end: $tok->end,
-        );
+        return new ConflictPolicy(kind: $kind, start: $on, end: $tok->end);
     }
 
     /**
@@ -224,8 +236,10 @@ final class InsertParser
             return null;
         }
 
-        $this->parser->next($token);
-        $orTok = $this->parser->next($token);
+        $token = $this->parser->next();
+        \assert($token instanceof Token);
+        $orTok = $token;
+        $token = $this->parser->next();
 
         $kind = match (true) {
             $orTok->kind === TokenKind::Rollback

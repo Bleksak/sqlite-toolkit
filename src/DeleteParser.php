@@ -26,14 +26,14 @@ final class DeleteParser
         array $ctes,
         Token $startTok,
     ): Delete {
-        $this->parser->next($token); // DELETE
-        $this->parser->eat($token, TokenKind::From);
+        $token = $this->parser->next();
+        $token = $this->parser->eat(TokenKind::From);
         [$table, $db, $alias] = $this->parser->create->parseXFullname($token);
         $indexHint = $this->parser->createTable->parseIndexHint($token);
         $where = null;
 
         if ($token?->kind === TokenKind::Where) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $where = $this->parser->expression->parseExpr($token);
         }
 

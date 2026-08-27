@@ -39,7 +39,7 @@ final class AdminParser
      */
     public function parseBegin(?Token &$token, Token $startTok): Begin
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         $mode = BeginMode::Deferred;
         $end = $startTok->end;
@@ -52,7 +52,9 @@ final class AdminParser
                 || $token->kind === TokenKind::Exclusive
             )
         ) {
-            $consumed = $this->parser->next($token);
+            \assert($token instanceof Token);
+            $consumed = $token;
+            $token = $this->parser->next();
             $end = $consumed->end;
 
             $mode = match (true) {
@@ -73,7 +75,7 @@ final class AdminParser
         $txTok = $token;
 
         if ($txTok !== null && $txTok->kind === TokenKind::Transaction) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $end = $txTok->end;
         }
 
@@ -99,14 +101,14 @@ final class AdminParser
      */
     public function parseCommit(?Token &$token, Token $startTok): Commit
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         $end = $startTok->end;
 
         $txTok = $token;
 
         if ($txTok !== null && $txTok->kind === TokenKind::Transaction) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $end = $txTok->end;
         }
 
@@ -130,14 +132,14 @@ final class AdminParser
         ?Token &$token,
         Token $startTok,
     ): StatementInterface {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         $end = $startTok->end;
 
         $txTok = $token;
 
         if ($txTok !== null && $txTok->kind === TokenKind::Transaction) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $end = $txTok->end;
         }
 
@@ -162,10 +164,10 @@ final class AdminParser
      */
     public function parseRollbackTo(?Token &$token, Token $startTok): RollbackTo
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         if ($token?->kind === TokenKind::Savepoint) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
         }
 
         $name = $this->parser->parseName($token);
@@ -184,7 +186,7 @@ final class AdminParser
      */
     public function parseSavepoint(?Token &$token, Token $startTok): Savepoint
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
         $name = $this->parser->parseName($token);
 
         return new Savepoint(
@@ -203,10 +205,10 @@ final class AdminParser
         ?Token &$token,
         Token $startTok,
     ): ReleaseSavepoint {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         if ($token?->kind === TokenKind::Savepoint) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
         }
 
         $name = $this->parser->parseName($token);
@@ -225,19 +227,19 @@ final class AdminParser
      */
     public function parseAttach(?Token &$token, Token $startTok): Attach
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         if ($token?->kind === TokenKind::Database) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
         }
 
         $filename = $this->parser->expression->parseExpr($token);
-        $this->parser->eat($token, TokenKind::As);
+        $token = $this->parser->eat(TokenKind::As);
         $alias = $this->parser->parseName($token);
         $key = null;
 
         if ($token?->kind === TokenKind::Key) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $key = $this->parser->expression->parseExpr($token);
         }
 
@@ -257,10 +259,10 @@ final class AdminParser
      */
     public function parseDetach(?Token &$token, Token $startTok): Detach
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         if ($token?->kind === TokenKind::Database) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
         }
 
         if (
@@ -288,11 +290,11 @@ final class AdminParser
      */
     public function parsePragma(?Token &$token, Token $startTok): Pragma
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
         $name = $this->parser->parseName($token);
 
         if ($token?->kind === TokenKind::Dot) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $db = $name;
             $name = $this->parser->parseName($token);
         } else {
@@ -304,12 +306,14 @@ final class AdminParser
         $end = $name->end;
 
         if ($token?->kind === TokenKind::Equal) {
-            $consumed = $this->parser->next($token);
+            $token = $this->parser->next();
             [$value, $word, $end] = $this->parsePragmaValue($token);
         } elseif ($token?->kind === TokenKind::LeftParen) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             [$value, $word] = $this->parsePragmaValue($token);
-            $end = $this->parser->eat($token, TokenKind::RightParen)->end;
+            \assert($token instanceof Token);
+            $end = $token->end;
+            $token = $this->parser->eat(TokenKind::RightParen);
         } elseif (
             $token !== null
             && !($token?->kind === TokenKind::Semicolon)
@@ -357,7 +361,9 @@ final class AdminParser
                 || $token->kind === TokenKind::Delete
             )
         ) {
-            $consumed = $this->parser->next($token);
+            \assert($token instanceof Token);
+            $consumed = $token;
+            $token = $this->parser->next();
 
             return [null, $consumed->text, $consumed->end];
         }
@@ -372,7 +378,7 @@ final class AdminParser
      */
     public function parseVacuum(?Token &$token, Token $startTok): Vacuum
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         $db = null;
 
@@ -383,7 +389,7 @@ final class AdminParser
         $into = null;
 
         if ($token?->kind === TokenKind::Into) {
-            $this->parser->next($token);
+            $token = $this->parser->next();
             $into = $this->parser->expression->parseExpr($token);
         }
 
@@ -402,7 +408,7 @@ final class AdminParser
      */
     public function parseReindex(?Token &$token, Token $startTok): Reindex
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         $name = null;
         $db = null;
@@ -411,7 +417,7 @@ final class AdminParser
             $name = $this->parser->parseName($token);
 
             if ($token?->kind === TokenKind::Dot) {
-                $this->parser->next($token);
+                $token = $this->parser->next();
                 $db = $name;
                 $name = $this->parser->parseName($token);
             }
@@ -432,7 +438,7 @@ final class AdminParser
      */
     public function parseAnalyze(?Token &$token, Token $startTok): Analyze
     {
-        $this->parser->next($token);
+        $token = $this->parser->next();
 
         $name = null;
         $db = null;
@@ -441,7 +447,7 @@ final class AdminParser
             $name = $this->parser->parseName($token);
 
             if ($token?->kind === TokenKind::Dot) {
-                $this->parser->next($token);
+                $token = $this->parser->next();
                 $db = $name;
                 $name = $this->parser->parseName($token);
             }
@@ -460,15 +466,17 @@ final class AdminParser
      */
     public function parseExplain(?Token &$token): Explain
     {
-        $kw = $this->parser->next($token);
+        \assert($token instanceof Token);
+        $kw = $token->start;
+        $token = $this->parser->next();
         $queryPlan = false;
 
         if (
             $token?->kind === TokenKind::Query
             && $this->parser->peekAt(1)?->kind === TokenKind::Plan
         ) {
-            $this->parser->next($token);
-            $this->parser->next($token);
+            $token = $this->parser->next();
+            $token = $this->parser->next();
             $queryPlan = true;
         }
 
@@ -477,7 +485,7 @@ final class AdminParser
         return new Explain(
             queryPlan: $queryPlan,
             statement: $statement,
-            start: $kw->start,
+            start: $kw,
             end: $statement->end,
         );
     }
