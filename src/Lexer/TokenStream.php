@@ -16,12 +16,6 @@ final class TokenStream
     /** @var list<Token> */
     private array $buffer = [];
 
-    private bool $exhausted = false;
-
-    private bool $started = false;
-
-    private bool $atFirst = false;
-
     private ?Token $last = null;
 
     public function __construct(
@@ -134,25 +128,15 @@ final class TokenStream
      */
     private function pull(): ?Token
     {
-        if ($this->exhausted) {
-            return null;
-        }
-
-        if (!$this->started) {
-            $this->source->rewind();
-            $this->started = true;
-            $this->atFirst = true;
-        }
-
-        if (!$this->atFirst) {
+        // An unwound generator hands over its first token from valid() alone,
+        // but a started one needs next() to advance to the following yield.
+        // Having pulled a token (last !== null) is exactly the started state,
+        // so it stands in for a dedicated at-first flag.
+        if ($this->last !== null) {
             $this->source->next();
         }
 
-        $this->atFirst = false;
-
         if (!$this->source->valid()) {
-            $this->exhausted = true;
-
             return null;
         }
 

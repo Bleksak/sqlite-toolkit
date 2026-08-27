@@ -29,14 +29,9 @@ final class InsertParser
     /**
      * @param list<Cte> $ctes
      */
-    public function parseInsert(
-        ?Token &$token,
-        array $ctes,
-        Token $startTok,
-    ): Insert {
-        \assert($token instanceof Token);
-        $keyword = $token;
-        $token = $this->parser->next();
+    public function parseInsert(array $ctes, Token $startTok): Insert
+    {
+        $keyword = $this->parser->take();
 
         if ($keyword->kind === TokenKind::Replace) {
             $policy = new ConflictPolicy(
@@ -45,51 +40,49 @@ final class InsertParser
                 end: $keyword->end,
             );
         } else {
-            $policy = $this->parseOrConflict($token);
+            $policy = $this->parseOrConflict();
         }
 
-        $token = $this->parser->eat(TokenKind::Into);
+        $this->parser->eat(TokenKind::Into);
 
-        [$table, $db, $alias] = $this->parser->create->parseXFullname($token);
+        [$table, $db, $alias] = $this->parser->create->parseXFullname();
 
         $columns = [];
 
-        if ($token?->kind === TokenKind::LeftParen) {
-            $token = $this->parser->next();
-            $columns = [$this->parser->parseName($token)];
+        if ($this->parser->current()?->kind === TokenKind::LeftParen) {
+            $this->parser->next();
+            $columns = [$this->parser->parseName()];
 
-            while ($token?->kind === TokenKind::Comma) {
-                $token = $this->parser->next();
-                $columns[] = $this->parser->parseName($token);
+            while ($this->parser->current()?->kind === TokenKind::Comma) {
+                $this->parser->next();
+                $columns[] = $this->parser->parseName();
             }
 
-            $token = $this->parser->eat(TokenKind::RightParen);
+            $this->parser->eat(TokenKind::RightParen);
         }
 
-        $sourceTok = $token;
+        $sourceTok = $this->parser->current();
 
         if (
             $sourceTok !== null
             && $sourceTok->kind === TokenKind::Default
             && $this->parser->peekAt(1)?->kind === TokenKind::Values
         ) {
-            $token = $this->parser->next();
-            \assert($token instanceof Token);
-            $valuesTok = $token->end;
-            $token = $this->parser->next();
+            $this->parser->next();
+            $valuesTok = $this->parser->take()->end;
             $source = new DefaultValues(
                 start: $sourceTok->start,
                 end: $valuesTok,
             );
         } elseif ($sourceTok?->kind === TokenKind::Values) {
-            $values = $this->parser->select->parseValues($token);
+            $values = $this->parser->select->parseValues();
             $source = new ValuesSource(
                 rows: $values->rows,
                 start: $values->start,
                 end: $values->end,
             );
         } else {
-            $select = $this->parser->select->parseSelect($token);
+            $select = $this->parser->select->parseSelect();
             $source = new SelectSource(
                 select: $select,
                 start: $select->start,
@@ -99,11 +92,11 @@ final class InsertParser
 
         $upserts = [];
 
-        while ($token?->kind === TokenKind::On) {
-            $upserts[] = $this->parseUpsert($token);
+        while ($this->parser->current()?->kind === TokenKind::On) {
+            $upserts[] = $this->parseUpsert();
         }
 
-        $returning = $this->parser->update->parseReturning($token);
+        $returning = $this->parser->update->parseReturning();
         $end = $source->end;
 
         if ($upserts !== []) {
@@ -132,47 +125,39 @@ final class InsertParser
     /**
      * @throws ParseError
      */
-    public function parseUpsert(?Token &$token): Upsert
+    public function parseUpsert(): Upsert
     {
-        \assert($token instanceof Token);
-
-        $on = $token->start;
-        $token = $this->parser->eat(TokenKind::On);
-        $token = $this->parser->eat(TokenKind::Conflict);
+        $on = $this->parser->eat(TokenKind::On)->start;
+        $this->parser->eat(TokenKind::Conflict);
 
         $target = [];
         $targetWhere = null;
 
-        if ($token?->kind === TokenKind::LeftParen) {
-            $token = $this->parser->next();
-            $target = $this->parser->select->parseSortItems($token);
-            $token = $this->parser->eat(TokenKind::RightParen);
+        if ($this->parser->current()?->kind === TokenKind::LeftParen) {
+            $this->parser->next();
+            $target = $this->parser->select->parseSortItems();
+            $this->parser->eat(TokenKind::RightParen);
         }
 
-        if ($token?->kind === TokenKind::Where) {
-            $token = $this->parser->next();
-            $targetWhere = $this->parser->expression->parseExpr($token);
+        if ($this->parser->current()?->kind === TokenKind::Where) {
+            $this->parser->next();
+            $targetWhere = $this->parser->expression->parseExpr();
         }
 
-        \assert($token instanceof Token);
+        $do = $this->parser->eat(TokenKind::Do)->start;
 
-        $do = $token->start;
-        $token = $this->parser->eat(TokenKind::Do);
-
-        if ($token?->kind === TokenKind::Nothing) {
-            \assert($token instanceof Token);
-            $nothing = $token->end;
-            $token = $this->parser->next();
+        if ($this->parser->current()?->kind === TokenKind::Nothing) {
+            $nothing = $this->parser->take()->end;
             $action = new DoNothing(start: $do, end: $nothing);
         } else {
-            $token = $this->parser->eat(TokenKind::Update);
-            $token = $this->parser->eat(TokenKind::Set);
-            $sets = $this->parser->update->parseSetItems($token);
+            $this->parser->eat(TokenKind::Update);
+            $this->parser->eat(TokenKind::Set);
+            $sets = $this->parser->update->parseSetItems();
             $where = null;
 
-            if ($token?->kind === TokenKind::Where) {
-                $token = $this->parser->next();
-                $where = $this->parser->expression->parseExpr($token);
+            if ($this->parser->current()?->kind === TokenKind::Where) {
+                $this->parser->next();
+                $where = $this->parser->expression->parseExpr();
             }
 
             $endTok = $where ?? $sets[\count($sets) - 1];
@@ -198,66 +183,69 @@ final class InsertParser
      *
      * @throws ParseError
      */
-    public function parseOnConflict(?Token &$token): ?ConflictPolicy
+    public function parseOnConflict(): ?ConflictPolicy
     {
-        if (!($token?->kind === TokenKind::On)) {
+        if (!($this->parser->current()?->kind === TokenKind::On)) {
             return null;
         }
 
-        \assert($token instanceof Token);
-        $on = $token->start;
-        $token = $this->parser->next();
-        $token = $this->parser->eat(TokenKind::Conflict);
-        \assert($token instanceof Token);
-        $tok = $token;
-        $token = $this->parser->next();
+        $on = $this->parser->take()->start;
+        $this->parser->eat(TokenKind::Conflict);
+        $policyTok = $this->parser->take();
 
         $kind = match (true) {
-            $tok->kind === TokenKind::Rollback => ConflictPolicyKind::Rollback,
-            $tok->kind === TokenKind::Abort => ConflictPolicyKind::Abort,
-            $tok->kind === TokenKind::Fail => ConflictPolicyKind::Fail,
-            $tok->kind === TokenKind::Ignore => ConflictPolicyKind::Ignore,
-            $tok->kind === TokenKind::Replace => ConflictPolicyKind::Replace,
-            default => throw $this->parser->error(
-                'expected conflict policy',
-                $tok,
-            ),
-        };
-
-        return new ConflictPolicy(kind: $kind, start: $on, end: $tok->end);
-    }
-
-    /**
-     * Parses the optional `OR <conflict-type>` after the INSERT/UPDATE keyword.
-     */
-    public function parseOrConflict(?Token &$token): ?ConflictPolicy
-    {
-        if (!($token?->kind === TokenKind::Or)) {
-            return null;
-        }
-
-        $token = $this->parser->next();
-        \assert($token instanceof Token);
-        $orTok = $token;
-        $token = $this->parser->next();
-
-        $kind = match (true) {
-            $orTok->kind === TokenKind::Rollback
+            $policyTok->kind === TokenKind::Rollback
                 => ConflictPolicyKind::Rollback,
-            $orTok->kind === TokenKind::Abort => ConflictPolicyKind::Abort,
-            $orTok->kind === TokenKind::Fail => ConflictPolicyKind::Fail,
-            $orTok->kind === TokenKind::Ignore => ConflictPolicyKind::Ignore,
-            $orTok->kind === TokenKind::Replace => ConflictPolicyKind::Replace,
+            $policyTok->kind === TokenKind::Abort => ConflictPolicyKind::Abort,
+            $policyTok->kind === TokenKind::Fail => ConflictPolicyKind::Fail,
+            $policyTok->kind === TokenKind::Ignore
+                => ConflictPolicyKind::Ignore,
+            $policyTok->kind === TokenKind::Replace
+                => ConflictPolicyKind::Replace,
             default => throw $this->parser->error(
                 'expected conflict policy',
-                $orTok,
+                $policyTok,
             ),
         };
 
         return new ConflictPolicy(
             kind: $kind,
-            start: $orTok->start,
-            end: $orTok->end,
+            start: $on,
+            end: $policyTok->end,
+        );
+    }
+
+    /**
+     * Parses the optional `OR <conflict-type>` after the INSERT/UPDATE keyword.
+     */
+    public function parseOrConflict(): ?ConflictPolicy
+    {
+        if (!($this->parser->current()?->kind === TokenKind::Or)) {
+            return null;
+        }
+
+        $this->parser->next();
+        $policyTok = $this->parser->take();
+
+        $kind = match (true) {
+            $policyTok->kind === TokenKind::Rollback
+                => ConflictPolicyKind::Rollback,
+            $policyTok->kind === TokenKind::Abort => ConflictPolicyKind::Abort,
+            $policyTok->kind === TokenKind::Fail => ConflictPolicyKind::Fail,
+            $policyTok->kind === TokenKind::Ignore
+                => ConflictPolicyKind::Ignore,
+            $policyTok->kind === TokenKind::Replace
+                => ConflictPolicyKind::Replace,
+            default => throw $this->parser->error(
+                'expected conflict policy',
+                $policyTok,
+            ),
+        };
+
+        return new ConflictPolicy(
+            kind: $kind,
+            start: $policyTok->start,
+            end: $policyTok->end,
         );
     }
 }

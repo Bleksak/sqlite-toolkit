@@ -37,12 +37,14 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseBegin(?Token &$token, Token $startTok): Begin
+    public function parseBegin(Token $startTok): Begin
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
         $mode = BeginMode::Deferred;
         $end = $startTok->end;
+
+        $token = $this->parser->current();
 
         if (
             $token !== null
@@ -52,9 +54,7 @@ final class AdminParser
                 || $token->kind === TokenKind::Exclusive
             )
         ) {
-            \assert($token instanceof Token);
-            $consumed = $token;
-            $token = $this->parser->next();
+            $consumed = $this->parser->take();
             $end = $consumed->end;
 
             $mode = match (true) {
@@ -72,17 +72,19 @@ final class AdminParser
             throw $this->parser->error('expected transaction mode', $token);
         }
 
-        $txTok = $token;
+        $txTok = $this->parser->current();
 
         if ($txTok !== null && $txTok->kind === TokenKind::Transaction) {
-            $token = $this->parser->next();
+            $this->parser->next();
             $end = $txTok->end;
         }
 
         $name = null;
 
+        $token = $this->parser->current();
+
         if ($token !== null && $this->parser->isName($token)) {
-            $name = $this->parser->parseName($token);
+            $name = $this->parser->parseName();
             $end = $name->end;
         }
 
@@ -99,23 +101,25 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseCommit(?Token &$token, Token $startTok): Commit
+    public function parseCommit(Token $startTok): Commit
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
         $end = $startTok->end;
 
-        $txTok = $token;
+        $txTok = $this->parser->current();
 
         if ($txTok !== null && $txTok->kind === TokenKind::Transaction) {
-            $token = $this->parser->next();
+            $this->parser->next();
             $end = $txTok->end;
         }
 
         $name = null;
 
+        $token = $this->parser->current();
+
         if ($token !== null && $this->parser->isName($token)) {
-            $name = $this->parser->parseName($token);
+            $name = $this->parser->parseName();
             $end = $name->end;
         }
 
@@ -128,29 +132,29 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseRollback(
-        ?Token &$token,
-        Token $startTok,
-    ): StatementInterface {
-        $token = $this->parser->next();
+    public function parseRollback(Token $startTok): StatementInterface
+    {
+        $this->parser->next();
 
         $end = $startTok->end;
 
-        $txTok = $token;
+        $txTok = $this->parser->current();
 
         if ($txTok !== null && $txTok->kind === TokenKind::Transaction) {
-            $token = $this->parser->next();
+            $this->parser->next();
             $end = $txTok->end;
         }
 
+        $token = $this->parser->current();
+
         if ($token?->kind === TokenKind::To) {
-            return $this->parseRollbackTo($token, $startTok);
+            return $this->parseRollbackTo($startTok);
         }
 
         $name = null;
 
         if ($token !== null && $this->parser->isName($token)) {
-            $name = $this->parser->parseName($token);
+            $name = $this->parser->parseName();
             $end = $name->end;
         }
 
@@ -162,15 +166,15 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseRollbackTo(?Token &$token, Token $startTok): RollbackTo
+    public function parseRollbackTo(Token $startTok): RollbackTo
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
-        if ($token?->kind === TokenKind::Savepoint) {
-            $token = $this->parser->next();
+        if ($this->parser->current()?->kind === TokenKind::Savepoint) {
+            $this->parser->next();
         }
 
-        $name = $this->parser->parseName($token);
+        $name = $this->parser->parseName();
 
         return new RollbackTo(
             name: $name,
@@ -184,10 +188,10 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseSavepoint(?Token &$token, Token $startTok): Savepoint
+    public function parseSavepoint(Token $startTok): Savepoint
     {
-        $token = $this->parser->next();
-        $name = $this->parser->parseName($token);
+        $this->parser->next();
+        $name = $this->parser->parseName();
 
         return new Savepoint(
             name: $name,
@@ -201,17 +205,15 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseRelease(
-        ?Token &$token,
-        Token $startTok,
-    ): ReleaseSavepoint {
-        $token = $this->parser->next();
+    public function parseRelease(Token $startTok): ReleaseSavepoint
+    {
+        $this->parser->next();
 
-        if ($token?->kind === TokenKind::Savepoint) {
-            $token = $this->parser->next();
+        if ($this->parser->current()?->kind === TokenKind::Savepoint) {
+            $this->parser->next();
         }
 
-        $name = $this->parser->parseName($token);
+        $name = $this->parser->parseName();
 
         return new ReleaseSavepoint(
             name: $name,
@@ -225,22 +227,22 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseAttach(?Token &$token, Token $startTok): Attach
+    public function parseAttach(Token $startTok): Attach
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
-        if ($token?->kind === TokenKind::Database) {
-            $token = $this->parser->next();
+        if ($this->parser->current()?->kind === TokenKind::Database) {
+            $this->parser->next();
         }
 
-        $filename = $this->parser->expression->parseExpr($token);
-        $token = $this->parser->eat(TokenKind::As);
-        $alias = $this->parser->parseName($token);
+        $filename = $this->parser->expression->parseExpr();
+        $this->parser->eat(TokenKind::As);
+        $alias = $this->parser->parseName();
         $key = null;
 
-        if ($token?->kind === TokenKind::Key) {
-            $token = $this->parser->next();
-            $key = $this->parser->expression->parseExpr($token);
+        if ($this->parser->current()?->kind === TokenKind::Key) {
+            $this->parser->next();
+            $key = $this->parser->expression->parseExpr();
         }
 
         return new Attach(
@@ -257,13 +259,15 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseDetach(?Token &$token, Token $startTok): Detach
+    public function parseDetach(Token $startTok): Detach
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
-        if ($token?->kind === TokenKind::Database) {
-            $token = $this->parser->next();
+        if ($this->parser->current()?->kind === TokenKind::Database) {
+            $this->parser->next();
         }
+
+        $token = $this->parser->current();
 
         if (
             $token?->kind === TokenKind::Identifier
@@ -271,9 +275,9 @@ final class AdminParser
             || $token?->kind === TokenKind::Backquoted
             || $token?->kind === TokenKind::Bracket
         ) {
-            $name = $this->parser->parseName($token);
+            $name = $this->parser->parseName();
         } else {
-            $name = $this->parser->expression->parseExpr($token);
+            $name = $this->parser->expression->parseExpr();
         }
 
         return new Detach(
@@ -288,15 +292,15 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parsePragma(?Token &$token, Token $startTok): Pragma
+    public function parsePragma(Token $startTok): Pragma
     {
-        $token = $this->parser->next();
-        $name = $this->parser->parseName($token);
+        $this->parser->next();
+        $name = $this->parser->parseName();
 
-        if ($token?->kind === TokenKind::Dot) {
-            $token = $this->parser->next();
+        if ($this->parser->current()?->kind === TokenKind::Dot) {
+            $this->parser->next();
             $db = $name;
-            $name = $this->parser->parseName($token);
+            $name = $this->parser->parseName();
         } else {
             $db = null;
         }
@@ -305,20 +309,19 @@ final class AdminParser
         $word = null;
         $end = $name->end;
 
-        if ($token?->kind === TokenKind::Equal) {
-            $token = $this->parser->next();
-            [$value, $word, $end] = $this->parsePragmaValue($token);
-        } elseif ($token?->kind === TokenKind::LeftParen) {
-            $token = $this->parser->next();
-            [$value, $word] = $this->parsePragmaValue($token);
-            \assert($token instanceof Token);
-            $end = $token->end;
-            $token = $this->parser->eat(TokenKind::RightParen);
-        } elseif (
-            $token !== null
-            && !($token?->kind === TokenKind::Semicolon)
-        ) {
-            throw $this->parser->error('expected = or (', $token);
+        if ($this->parser->current()?->kind === TokenKind::Equal) {
+            $this->parser->next();
+            [$value, $word, $end] = $this->parsePragmaValue();
+        } elseif ($this->parser->current()?->kind === TokenKind::LeftParen) {
+            $this->parser->next();
+            [$value, $word] = $this->parsePragmaValue();
+            $end = $this->parser->eat(TokenKind::RightParen)->end;
+        } else {
+            $token = $this->parser->current();
+
+            if ($token !== null && !($token->kind === TokenKind::Semicolon)) {
+                throw $this->parser->error('expected = or (', $token);
+            }
         }
 
         return new Pragma(
@@ -339,15 +342,17 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    private function parsePragmaValue(?Token &$token): array
+    private function parsePragmaValue(): array
     {
+        $token = $this->parser->current();
+
         if (
             $token?->kind === TokenKind::Plus
             || $token?->kind === TokenKind::Minus
             || $token?->kind === TokenKind::Integer
             || $token?->kind === TokenKind::Real
         ) {
-            $expr = $this->parser->expression->parseUnary($token);
+            $expr = $this->parser->expression->parseUnary();
 
             return [$expr, null, $expr->end];
         }
@@ -361,9 +366,7 @@ final class AdminParser
                 || $token->kind === TokenKind::Delete
             )
         ) {
-            \assert($token instanceof Token);
-            $consumed = $token;
-            $token = $this->parser->next();
+            $consumed = $this->parser->take();
 
             return [null, $consumed->text, $consumed->end];
         }
@@ -376,21 +379,23 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseVacuum(?Token &$token, Token $startTok): Vacuum
+    public function parseVacuum(Token $startTok): Vacuum
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
         $db = null;
 
+        $token = $this->parser->current();
+
         if ($token !== null && $this->parser->isName($token)) {
-            $db = $this->parser->parseName($token);
+            $db = $this->parser->parseName();
         }
 
         $into = null;
 
-        if ($token?->kind === TokenKind::Into) {
-            $token = $this->parser->next();
-            $into = $this->parser->expression->parseExpr($token);
+        if ($this->parser->current()?->kind === TokenKind::Into) {
+            $this->parser->next();
+            $into = $this->parser->expression->parseExpr();
         }
 
         return new Vacuum(
@@ -406,20 +411,22 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseReindex(?Token &$token, Token $startTok): Reindex
+    public function parseReindex(Token $startTok): Reindex
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
         $name = null;
         $db = null;
 
-        if ($token !== null && $this->parser->isName($token)) {
-            $name = $this->parser->parseName($token);
+        $token = $this->parser->current();
 
-            if ($token?->kind === TokenKind::Dot) {
-                $token = $this->parser->next();
+        if ($token !== null && $this->parser->isName($token)) {
+            $name = $this->parser->parseName();
+
+            if ($this->parser->current()?->kind === TokenKind::Dot) {
+                $this->parser->next();
                 $db = $name;
-                $name = $this->parser->parseName($token);
+                $name = $this->parser->parseName();
             }
         }
 
@@ -436,20 +443,22 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseAnalyze(?Token &$token, Token $startTok): Analyze
+    public function parseAnalyze(Token $startTok): Analyze
     {
-        $token = $this->parser->next();
+        $this->parser->next();
 
         $name = null;
         $db = null;
 
-        if ($token !== null && $this->parser->isName($token)) {
-            $name = $this->parser->parseName($token);
+        $token = $this->parser->current();
 
-            if ($token?->kind === TokenKind::Dot) {
-                $token = $this->parser->next();
+        if ($token !== null && $this->parser->isName($token)) {
+            $name = $this->parser->parseName();
+
+            if ($this->parser->current()?->kind === TokenKind::Dot) {
+                $this->parser->next();
                 $db = $name;
-                $name = $this->parser->parseName($token);
+                $name = $this->parser->parseName();
             }
         }
 
@@ -464,23 +473,21 @@ final class AdminParser
     /**
      * @throws ParseError
      */
-    public function parseExplain(?Token &$token): Explain
+    public function parseExplain(): Explain
     {
-        \assert($token instanceof Token);
-        $kw = $token->start;
-        $token = $this->parser->next();
+        $kw = $this->parser->take()->start;
         $queryPlan = false;
 
         if (
-            $token?->kind === TokenKind::Query
+            $this->parser->current()?->kind === TokenKind::Query
             && $this->parser->peekAt(1)?->kind === TokenKind::Plan
         ) {
-            $token = $this->parser->next();
-            $token = $this->parser->next();
+            $this->parser->next();
+            $this->parser->next();
             $queryPlan = true;
         }
 
-        $statement = $this->parser->parseCmd($token);
+        $statement = $this->parser->parseCmd();
 
         return new Explain(
             queryPlan: $queryPlan,

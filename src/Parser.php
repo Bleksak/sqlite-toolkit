@@ -12,13 +12,11 @@ use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteParser\Lexer\TokenStream;
 
 final class Parser
 {
-    /** @var list<Token> */
-    private array $tokens = [];
-
-    private int $pos = 0;
+    private TokenStream $tokens;
 
     private string $sql = '';
 
@@ -65,11 +63,9 @@ final class Parser
     {
         $this->reset($sql);
 
-        $token = $this->tokens[0] ?? null;
+        $statement = $this->parseStatementCore();
 
-        $statement = $this->parseStatementCore($token);
-
-        if ($token?->kind === TokenKind::Semicolon) {
+        if ($this->current()?->kind === TokenKind::Semicolon) {
             $this->next();
         }
 
@@ -87,9 +83,7 @@ final class Parser
     {
         $this->reset($sql);
 
-        $token = $this->tokens[0] ?? null;
-
-        $expr = $this->expression->parseExpr($token);
+        $expr = $this->expression->parseExpr();
 
         $this->expectEof();
 
@@ -108,18 +102,18 @@ final class Parser
         $this->reset($sql);
 
         $statements = [];
-        $token = $this->tokens[0] ?? null;
 
-        while ($token !== null) {
-            if ($token?->kind === TokenKind::Semicolon) {
-                $token = $this->next();
+        while (($token = $this->current()) !== null) {
+            if ($token->kind === TokenKind::Semicolon) {
+                $this->next();
+
                 continue;
             }
 
-            $statements[] = $this->parseStatementCore($token);
+            $statements[] = $this->parseStatementCore();
 
-            if ($token?->kind === TokenKind::Semicolon) {
-                $token = $this->next();
+            if ($this->current()?->kind === TokenKind::Semicolon) {
+                $this->next();
             }
         }
 
@@ -136,136 +130,18 @@ final class Parser
 
     private function reset(string $sql): void
     {
-        $this->tokens = \array_values(
-            \iterator_to_array(new Lexer($sql)->tokens()),
-        );
-        $this->pos = 0;
+        $this->tokens = new TokenStream(new Lexer($sql)->tokens());
         $this->sql = $sql;
         $this->seenParameters = [];
         $this->parameterMap = [];
     }
 
     /**
-     * @throws ParseError
+     * The token at the cursor, or null at the end of the input.
      */
-    private function parseStatementCore(?Token &$token): StatementInterface
+    public function current(): ?Token
     {
-        if ($token === null) {
-            throw $this->error('unexpected end of input');
-        }
-
-        if ($token->kind === TokenKind::Explain) {
-            return $this->admin->parseExplain($token);
-        }
-
-        return $this->parseCmd($token);
-    }
-
-    /**
-     * Parses one statement form after any EXPLAIN prefix.
-     *
-     * @throws ParseError
-     */
-    public function parseCmd(?Token &$token): StatementInterface
-    {
-        if ($token === null) {
-            throw $this->error('unexpected end of input');
-        }
-
-        $spanStart = $token;
-
-        if ($token->kind === TokenKind::Begin) {
-            return $this->admin->parseBegin($token, $spanStart);
-        }
-
-        if (
-            $token?->kind === TokenKind::Commit
-            || $token?->kind === TokenKind::End
-        ) {
-            return $this->admin->parseCommit($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Rollback) {
-            return $this->admin->parseRollback($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Savepoint) {
-            return $this->admin->parseSavepoint($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Release) {
-            return $this->admin->parseRelease($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Attach) {
-            return $this->admin->parseAttach($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Detach) {
-            return $this->admin->parseDetach($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Pragma) {
-            return $this->admin->parsePragma($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Vacuum) {
-            return $this->admin->parseVacuum($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Reindex) {
-            return $this->admin->parseReindex($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Analyze) {
-            return $this->admin->parseAnalyze($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Create) {
-            return $this->create->parseCreate($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Drop) {
-            return $this->create->parseDrop($token, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Alter) {
-            return $this->create->parseAlterTable($token, $spanStart);
-        }
-
-        $ctes = [];
-        $recursive = false;
-
-        if ($token?->kind === TokenKind::With) {
-            $token = $this->next();
-            [$ctes, $recursive] = $this->select->parseCtes($token);
-        }
-
-        if ($token === null) {
-            throw $this->error('unexpected end of input');
-        }
-
-        if (
-            $token?->kind === TokenKind::Insert
-            || $token?->kind === TokenKind::Replace
-        ) {
-            return $this->insert->parseInsert($token, $ctes, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Update) {
-            return $this->update->parseUpdate($token, $ctes, $spanStart);
-        }
-
-        if ($token?->kind === TokenKind::Delete) {
-            return $this->delete->parseDelete($token, $ctes, $spanStart);
-        }
-
-        return $this->select->parseSelectCore(
-            $token,
-            $ctes,
-            $recursive,
-            $spanStart,
-        );
+        return $this->tokens->current();
     }
 
     /**
@@ -273,14 +149,9 @@ final class Parser
      */
     public function peekAt(int $offset): ?Token
     {
-        return $this->tokens[$this->pos + $offset] ?? null;
+        return $this->tokens->peekAt($offset);
     }
 
-    /**
-     * Consumes the current token and moves the cursor to the next one.
-     *
-     * @throws ParseError
-     */
     /**
      * Advances the cursor and returns the new current token (null at
      * end of input).
@@ -289,57 +160,35 @@ final class Parser
      */
     public function next(): ?Token
     {
-        if (($this->tokens[$this->pos] ?? null) === null) {
-            throw $this->error('unexpected end of input');
-        }
-
-        $this->pos++;
-
-        return $this->tokens[$this->pos] ?? null;
+        return $this->tokens->next();
     }
 
     /**
-     * Asserts the current token's kind, advances the cursor, and
-     * returns the new current token (null at end of input).
+     * Consumes the current token and returns it.
      *
      * @throws ParseError
      */
-    public function eat(TokenKind $kind): ?Token
+    public function take(): Token
     {
-        $current = $this->tokens[$this->pos] ?? null;
-
-        if ($current === null) {
-            throw $this->error('unexpected end of input');
-        }
-
-        if ($current->kind !== $kind) {
-            throw $this->error(
-                \sprintf(
-                    'expected %s, got %s',
-                    $kind->value,
-                    $current->kind->value,
-                ),
-                $current,
-            );
-        }
-
-        $this->pos++;
-
-        return $this->tokens[$this->pos] ?? null;
+        return $this->tokens->take();
     }
 
     /**
-     * Consumes the current token after asserting its kind.
+     * Asserts the current token's kind, consumes it, and returns it.
      *
      * @throws ParseError
      */
+    public function eat(TokenKind $kind): Token
+    {
+        return $this->tokens->eat($kind);
+    }
 
     /**
      * @throws ParseError
      */
     private function expectEof(): void
     {
-        $token = $this->tokens[$this->pos] ?? null;
+        $token = $this->current();
 
         if ($token !== null) {
             throw $this->error('unexpected trailing input', $token);
@@ -349,19 +198,137 @@ final class Parser
     /**
      * @throws ParseError
      */
-    public function parseName(?Token &$token): Name
+    private function parseStatementCore(): StatementInterface
     {
+        $token = $this->current();
+
         if ($token === null) {
             throw $this->error('unexpected end of input');
         }
 
-        if (!$this->isName($token)) {
-            throw $this->error('expected name', $token);
+        if ($token->kind === TokenKind::Explain) {
+            return $this->admin->parseExplain();
         }
 
-        \assert($token instanceof Token);
-        $consumed = $token;
-        $token = $this->next();
+        return $this->parseCmd();
+    }
+
+    /**
+     * Parses one statement form after any EXPLAIN prefix.
+     *
+     * @throws ParseError
+     */
+    public function parseCmd(): StatementInterface
+    {
+        $token = $this->current();
+
+        if ($token === null) {
+            throw $this->error('unexpected end of input');
+        }
+
+        $spanStart = $token;
+
+        if ($token->kind === TokenKind::Begin) {
+            return $this->admin->parseBegin($spanStart);
+        }
+
+        if (
+            $token->kind === TokenKind::Commit
+            || $token->kind === TokenKind::End
+        ) {
+            return $this->admin->parseCommit($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Rollback) {
+            return $this->admin->parseRollback($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Savepoint) {
+            return $this->admin->parseSavepoint($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Release) {
+            return $this->admin->parseRelease($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Attach) {
+            return $this->admin->parseAttach($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Detach) {
+            return $this->admin->parseDetach($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Pragma) {
+            return $this->admin->parsePragma($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Vacuum) {
+            return $this->admin->parseVacuum($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Reindex) {
+            return $this->admin->parseReindex($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Analyze) {
+            return $this->admin->parseAnalyze($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Create) {
+            return $this->create->parseCreate($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Drop) {
+            return $this->create->parseDrop($spanStart);
+        }
+
+        if ($token->kind === TokenKind::Alter) {
+            return $this->create->parseAlterTable($spanStart);
+        }
+
+        $ctes = [];
+        $recursive = false;
+
+        if ($token->kind === TokenKind::With) {
+            $this->eat(TokenKind::With);
+            [$ctes, $recursive] = $this->select->parseCtes();
+
+            $token = $this->current();
+
+            if ($token === null) {
+                throw $this->error('unexpected end of input');
+            }
+        }
+
+        if (
+            $token->kind === TokenKind::Insert
+            || $token->kind === TokenKind::Replace
+        ) {
+            return $this->insert->parseInsert($ctes, $spanStart);
+        }
+
+        if ($token->kind === TokenKind::Update) {
+            return $this->update->parseUpdate($ctes, $spanStart);
+        }
+
+        if ($token->kind === TokenKind::Delete) {
+            return $this->delete->parseDelete($ctes, $spanStart);
+        }
+
+        return $this->select->parseSelectCore($ctes, $recursive, $spanStart);
+    }
+
+    /**
+     * @throws ParseError
+     */
+    public function parseName(): Name
+    {
+        $consumed = $this->take();
+
+        if (!$this->isName($consumed)) {
+            throw $this->error('expected name', $consumed);
+        }
 
         $quoted =
             $consumed->kind === TokenKind::DoubleQuoted
@@ -380,46 +347,40 @@ final class Parser
     /**
      * @throws ParseError
      */
-    public function parseTypeName(?Token &$token): TypeName
+    public function parseTypeName(): TypeName
     {
-        \assert($token instanceof Token);
-        $name = $token;
-        $token = $this->next();
+        $name = $this->take();
         $precision = null;
         $scale = null;
         $last = $name;
 
         // Multi-word type names (e.g. DOUBLE PRECISION).
         while (
-            $token?->kind === TokenKind::Identifier
-            || $token?->kind === TokenKind::StringLiteral
+            $this->current()?->kind === TokenKind::Identifier
+            || $this->current()?->kind === TokenKind::StringLiteral
         ) {
-            \assert($token instanceof Token);
-            $last = $token;
-            $token = $this->next();
+            $last = $this->take();
         }
 
-        if ($token?->kind === TokenKind::LeftParen) {
-            $token = $this->next();
-            \assert($token instanceof Token);
+        if ($this->current()?->kind === TokenKind::LeftParen) {
+            $this->eat(TokenKind::LeftParen);
 
-            $intTok = $token->text;
-            $token = $this->eat(TokenKind::Integer);
-            $precision = (int) $intTok;
+            $intTok = $this->current();
+            \assert($intTok instanceof Token);
+            $text = $intTok->text;
+            $this->eat(TokenKind::Integer);
+            $precision = (int) $text;
 
-            if ($this->peekAt(0)?->kind === TokenKind::Comma) {
-                $token = $this->next();
-                \assert($token instanceof Token);
+            if ($this->current()?->kind === TokenKind::Comma) {
+                $this->eat(TokenKind::Comma);
 
-                $intTok2 = $token->text;
-                $token = $this->eat(TokenKind::Integer);
-                $scale = (int) $intTok2;
+                $intTok2 = $this->current();
+                \assert($intTok2 instanceof Token);
+                $this->eat(TokenKind::Integer);
+                $scale = (int) $intTok2->text;
             }
 
-            \assert($token instanceof Token);
-
-            $last = $token;
-            $token = $this->eat(TokenKind::RightParen);
+            $last = $this->eat(TokenKind::RightParen);
         }
 
         return new TypeName(
@@ -519,12 +480,7 @@ final class Parser
      */
     public function error(string $what, ?Token $token = null): ParseError
     {
-        $offset = $token?->start;
-
-        if ($offset === null) {
-            $last = $this->tokens[\count($this->tokens) - 1] ?? null;
-            $offset = $last->end ?? 0;
-        }
+        $offset = $token->start ?? $this->tokens->last()->end ?? 0;
 
         return new ParseError($what, $offset, $token?->text);
     }

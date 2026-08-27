@@ -132,7 +132,7 @@ final class TokenStreamTest extends TestCase
             new Token(TokenKind::Integer, '1', 7, 8),
         ];
         $pulled = new \ArrayObject([0]);
-        $factory = function () use ($pulled, $tokens): \Generator {
+        $factory = static function () use ($pulled, $tokens): \Generator {
             foreach ($tokens as $token) {
                 $pulled[0]++;
                 yield $token;

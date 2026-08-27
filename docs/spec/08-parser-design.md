@@ -7,7 +7,8 @@ set, including the tricky parts.
 
 * Two layers:
   1. **Lexer** — single pass over the byte string, producing a lazy token
-     stream (generator or pull-based iterator). Context-sensitive keywords
+     stream (a generator). Each pull yields exactly one token; the stream
+     is never materialized into a list. Context-sensitive keywords
      (`WINDOW`/`OVER`/`FILTER`) are resolved here using the previous token
      plus one-token lookahead, exactly as the reference driver does.
   2. **Parser** — hand-written recursive descent, one method per
@@ -17,8 +18,12 @@ set, including the tricky parts.
 * No grammar tables, no backtracking beyond the documented lookahead
   points. The grammar is nearly LL(1); the non-LL(1) spots are listed in
   *Ambiguities* and each has a concrete resolution.
-* The parser is a single class with a token-cursor position; no global
-  state. `ParseError` is thrown and propagates (no recovery).
+* The parser holds a `TokenStream` cursor over the lexer generator:
+  `current()` reads the token at the cursor, `peekAt($offset)` looks
+  ahead, and `next()`, `take()`, `eat($kind)` consume. All parse methods
+  read and consume through the stream; there is no cursor state threaded
+  between methods and no token list kept in memory. `ParseError` is
+  thrown and propagates (no recovery).
 * A driver synthesizes a `;` at end-of-input before EOF so the last
   statement parses without a trailing semicolon (reference behavior).
 

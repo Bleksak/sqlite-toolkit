@@ -23,26 +23,23 @@ final class UpdateParser
     /**
      * @param list<Cte> $ctes
      */
-    public function parseUpdate(
-        ?Token &$token,
-        array $ctes,
-        Token $startTok,
-    ): Update {
-        $token = $this->parser->next();
-        $policy = $this->parser->insert->parseOrConflict($token);
-        [$table, $db, $alias] = $this->parser->create->parseXFullname($token);
-        $indexHint = $this->parser->createTable->parseIndexHint($token);
-        $token = $this->parser->eat(TokenKind::Set);
-        $sets = $this->parseSetItems($token);
-        $from = $this->parser->select->parseFrom($token);
+    public function parseUpdate(array $ctes, Token $startTok): Update
+    {
+        $this->parser->next();
+        $policy = $this->parser->insert->parseOrConflict();
+        [$table, $db, $alias] = $this->parser->create->parseXFullname();
+        $indexHint = $this->parser->createTable->parseIndexHint();
+        $this->parser->eat(TokenKind::Set);
+        $sets = $this->parseSetItems();
+        $from = $this->parser->select->parseFrom();
         $where = null;
 
-        if ($token?->kind === TokenKind::Where) {
-            $token = $this->parser->next();
-            $where = $this->parser->expression->parseExpr($token);
+        if ($this->parser->current()?->kind === TokenKind::Where) {
+            $this->parser->next();
+            $where = $this->parser->expression->parseExpr();
         }
 
-        $returning = $this->parseReturning($token);
+        $returning = $this->parseReturning();
 
         $end = $sets[\count($sets) - 1]->end;
 
@@ -79,13 +76,13 @@ final class UpdateParser
      *
      * @throws ParseError
      */
-    public function parseSetItems(?Token &$token): array
+    public function parseSetItems(): array
     {
-        $sets = [$this->parseSetItem($token)];
+        $sets = [$this->parseSetItem()];
 
-        while ($token?->kind === TokenKind::Comma) {
-            $token = $this->parser->next();
-            $sets[] = $this->parseSetItem($token);
+        while ($this->parser->current()?->kind === TokenKind::Comma) {
+            $this->parser->next();
+            $sets[] = $this->parseSetItem();
         }
 
         return $sets;
@@ -94,8 +91,10 @@ final class UpdateParser
     /**
      * @throws ParseError
      */
-    private function parseSetItem(?Token &$token): SetItem
+    private function parseSetItem(): SetItem
     {
+        $token = $this->parser->current();
+
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }
@@ -103,21 +102,21 @@ final class UpdateParser
         $start = $token->start;
 
         if ($token->kind === TokenKind::LeftParen) {
-            $token = $this->parser->next();
-            $columns = [$this->parser->parseName($token)];
+            $this->parser->next();
+            $columns = [$this->parser->parseName()];
 
-            while ($token?->kind === TokenKind::Comma) {
-                $token = $this->parser->next();
-                $columns[] = $this->parser->parseName($token);
+            while ($this->parser->current()?->kind === TokenKind::Comma) {
+                $this->parser->next();
+                $columns[] = $this->parser->parseName();
             }
 
-            $token = $this->parser->eat(TokenKind::RightParen);
+            $this->parser->eat(TokenKind::RightParen);
         } else {
-            $columns = [$this->parser->parseName($token)];
+            $columns = [$this->parser->parseName()];
         }
 
-        $token = $this->parser->eat(TokenKind::Equal);
-        $value = $this->parser->expression->parseExpr($token);
+        $this->parser->eat(TokenKind::Equal);
+        $value = $this->parser->expression->parseExpr();
 
         return new SetItem(
             columns: $columns,
@@ -130,14 +129,14 @@ final class UpdateParser
     /**
      * @return list<SelectItem>
      */
-    public function parseReturning(?Token &$token): array
+    public function parseReturning(): array
     {
-        if (!($token?->kind === TokenKind::Returning)) {
+        if (!($this->parser->current()?->kind === TokenKind::Returning)) {
             return [];
         }
 
-        $token = $this->parser->next();
+        $this->parser->next();
 
-        return $this->parser->select->parseSelectItems($token);
+        return $this->parser->select->parseSelectItems();
     }
 }
