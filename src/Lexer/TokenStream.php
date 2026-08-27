@@ -18,11 +18,11 @@ final class TokenStream
     /** @var list<Token> */
     private array $buffer = [];
 
-    private ?Token $last = null;
-
     public function __construct(
         /** @var \Generator<int, Token, mixed, mixed> */
         private readonly \Generator $source,
+        /** Offset where the input ends, used for end-of-input errors. */
+        private readonly int $endOffset,
     ) {
         // Start the source up to the first yield so pull() can always
         // advance with next(); an unwound generator would skip its
@@ -35,7 +35,6 @@ final class TokenStream
         \assert($token instanceof Token);
 
         $this->buffer[] = $token;
-        $this->last = $token;
     }
 
     /** The token at the cursor, or null at the end of the input. */
@@ -118,12 +117,6 @@ final class TokenStream
         return $token;
     }
 
-    /** The last yielded token, or null if none was yielded yet. */
-    public function last(): ?Token
-    {
-        return $this->last;
-    }
-
     private function refill(int $count): void
     {
         while (\count($this->buffer) < $count) {
@@ -149,17 +142,14 @@ final class TokenStream
             return null;
         }
 
-        $token = $this->source->current();
-        $this->last = $token;
-
-        return $token;
+        return $this->source->current();
     }
 
     private function eofError(): ParseError
     {
         return new ParseError(
             'unexpected end of input',
-            $this->last->end ?? 0,
+            $this->endOffset,
             null,
         );
     }

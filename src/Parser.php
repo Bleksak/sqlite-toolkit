@@ -130,7 +130,10 @@ final class Parser
 
     private function reset(string $sql): void
     {
-        $this->tokens = new TokenStream(new Lexer($sql)->tokens());
+        $this->tokens = new TokenStream(
+            new Lexer($sql)->tokens(),
+            \strlen($sql),
+        );
         $this->sql = $sql;
         $this->seenParameters = [];
         $this->parameterMap = [];
@@ -480,7 +483,7 @@ final class Parser
      */
     public function error(string $what, ?Token $token = null): ParseError
     {
-        $offset = $token->start ?? $this->tokens->last()->end ?? 0;
+        $offset = $token->start ?? \strlen($this->sql);
 
         return new ParseError($what, $offset, $token?->text);
     }

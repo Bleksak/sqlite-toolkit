@@ -15,7 +15,7 @@ final class TokenStreamTest extends TestCase
 {
     private function stream(string $sql): TokenStream
     {
-        return new TokenStream(new Lexer($sql)->tokens());
+        return new TokenStream(new Lexer($sql)->tokens(), \strlen($sql));
     }
 
     public function testCurrentIsFirstToken(): void
@@ -111,18 +111,6 @@ final class TokenStreamTest extends TestCase
         $stream = $this->stream('');
         self::assertNull($stream->current());
         self::assertNull($stream->peekAt(1));
-        self::assertNull($stream->last());
-    }
-
-    public function testLastIsLastYielded(): void
-    {
-        $stream = $this->stream('SELECT 1');
-        $stream->next();
-        $stream->next();
-        $last = $stream->last();
-        self::assertNotNull($last);
-        self::assertSame(TokenKind::Integer, $last->kind);
-        self::assertSame(8, $last->end);
     }
 
     public function testPullsAreLazy(): void
@@ -139,7 +127,7 @@ final class TokenStreamTest extends TestCase
             }
         };
 
-        $stream = new TokenStream($factory());
+        $stream = new TokenStream($factory(), 8);
         self::assertSame(TokenKind::Select, $stream->current()?->kind);
         self::assertSame(1, $pulled[0]);
         self::assertSame(TokenKind::Integer, $stream->peekAt(1)?->kind);
