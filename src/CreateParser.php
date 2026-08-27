@@ -64,7 +64,10 @@ final class CreateParser
         }
 
         if ($this->parser->peek()?->kind === TokenKind::Table) {
-            return $this->parser->parseCreateTable($temp, $startTok);
+            return $this->parser->createTable->parseCreateTable(
+                $temp,
+                $startTok,
+            );
         }
 
         if ($this->parser->peek()?->kind === TokenKind::Virtual) {
@@ -145,7 +148,7 @@ final class CreateParser
 
         $this->parser->expect(TokenKind::As);
 
-        $select = $this->parser->parseSelect();
+        $select = $this->parser->select->parseSelect();
 
         return new CreateView(
             db: $db,
@@ -281,7 +284,7 @@ final class CreateParser
 
         if ($this->parser->peek()?->kind === TokenKind::When) {
             $this->parser->advance();
-            $when = $this->parser->parseExpr();
+            $when = $this->parser->expression->parseExpr();
         }
 
         $this->parser->expect(TokenKind::Begin);
@@ -341,7 +344,7 @@ final class CreateParser
             return $this->parseTriggerDelete();
         }
 
-        return $this->parser->parseSelect();
+        return $this->parser->select->parseSelect();
     }
 
     /**
@@ -376,17 +379,17 @@ final class CreateParser
     private function parseTriggerUpdate(): Update
     {
         $startTok = $this->parser->advance(); // UPDATE
-        $policy = $this->parser->parseOrConflict();
+        $policy = $this->parser->insert->parseOrConflict();
         $table = $this->parser->parseName();
         $this->rejectTriggerIndexHint();
         $this->parser->expect(TokenKind::Set);
-        $sets = $this->parser->parseSetItems();
-        $from = $this->parser->parseFrom();
+        $sets = $this->parser->update->parseSetItems();
+        $from = $this->parser->select->parseFrom();
         $where = null;
 
         if ($this->parser->peek()?->kind === TokenKind::Where) {
             $this->parser->advance();
-            $where = $this->parser->parseExpr();
+            $where = $this->parser->expression->parseExpr();
         }
 
         $end = $sets[\count($sets) - 1]->end;
@@ -425,7 +428,7 @@ final class CreateParser
     private function parseTriggerInsert(): Insert
     {
         $startTok = $this->parser->advance(); // INSERT
-        $policy = $this->parser->parseOrConflict();
+        $policy = $this->parser->insert->parseOrConflict();
         $this->parser->expect(TokenKind::Into);
         $table = $this->parser->parseName();
 
@@ -444,14 +447,14 @@ final class CreateParser
         }
 
         if ($this->parser->peek()?->kind === TokenKind::Values) {
-            $values = $this->parser->parseValues();
+            $values = $this->parser->select->parseValues();
             $source = new ValuesSource(
                 rows: $values->rows,
                 start: $values->start,
                 end: $values->end,
             );
         } else {
-            $select = $this->parser->parseSelect();
+            $select = $this->parser->select->parseSelect();
             $source = new SelectSource(
                 select: $select,
                 start: $select->start,
@@ -462,7 +465,7 @@ final class CreateParser
         $upserts = [];
 
         while ($this->parser->peek()?->kind === TokenKind::On) {
-            $upserts[] = $this->parser->parseUpsert();
+            $upserts[] = $this->parser->insert->parseUpsert();
         }
 
         $end = $source->end;
@@ -502,7 +505,7 @@ final class CreateParser
 
         if ($this->parser->peek()?->kind === TokenKind::Where) {
             $this->parser->advance();
-            $where = $this->parser->parseExpr();
+            $where = $this->parser->expression->parseExpr();
         }
 
         $end = $table->end;
@@ -588,7 +591,7 @@ final class CreateParser
                 $name = $this->parser->parseName();
                 $this->parser->expect(TokenKind::Check);
                 [$expr, $last] = $this->parseCheckExpr();
-                $onConflict = $this->parser->parseOnConflict();
+                $onConflict = $this->parser->insert->parseOnConflict();
 
                 $action = new AddCheckAction(
                     name: $name,
@@ -600,7 +603,7 @@ final class CreateParser
             } elseif ($this->parser->peek()?->kind === TokenKind::Check) {
                 $this->parser->advance();
                 [$expr, $last] = $this->parseCheckExpr();
-                $onConflict = $this->parser->parseOnConflict();
+                $onConflict = $this->parser->insert->parseOnConflict();
 
                 $action = new AddCheckAction(
                     name: null,
@@ -611,7 +614,7 @@ final class CreateParser
                 );
             } else {
                 $this->skipOptionalColumn();
-                $column = $this->parser->parseColumnDef();
+                $column = $this->parser->createTable->parseColumnDef();
 
                 $action = new AddColumnAction(
                     column: $column,
@@ -656,7 +659,7 @@ final class CreateParser
                 $this->parser->advance(); // SET
                 $this->parser->expect(TokenKind::Not);
                 $this->parser->expect(TokenKind::Null);
-                $onConflict = $this->parser->parseOnConflict();
+                $onConflict = $this->parser->insert->parseOnConflict();
 
                 $action = new AlterColumnNullAction(
                     column: $column,
@@ -723,7 +726,7 @@ final class CreateParser
     private function parseCheckExpr(): array
     {
         $this->parser->expect(TokenKind::LeftParen);
-        $expr = $this->parser->parseExpr();
+        $expr = $this->parser->expression->parseExpr();
         $last = $this->parser->expect(TokenKind::RightParen);
 
         return [$expr, $last];
@@ -877,7 +880,7 @@ final class CreateParser
         $table = $this->parser->parseName();
 
         $this->parser->expect(TokenKind::LeftParen);
-        $columns = $this->parser->parseSortNames();
+        $columns = $this->parser->createTable->parseSortNames();
         $rp = $this->parser->expect(TokenKind::RightParen);
 
         $where = null;
@@ -885,7 +888,7 @@ final class CreateParser
 
         if ($this->parser->peek()?->kind === TokenKind::Where) {
             $this->parser->advance();
-            $where = $this->parser->parseExpr();
+            $where = $this->parser->expression->parseExpr();
             $end = $where->end;
         }
 

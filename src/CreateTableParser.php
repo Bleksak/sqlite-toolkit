@@ -79,7 +79,7 @@ final class CreateTableParser
 
         if ($this->parser->peek()?->kind === TokenKind::As) {
             $this->parser->advance();
-            $select = $this->parser->parseSelect();
+            $select = $this->parser->select->parseSelect();
             $body = new AsSelectBody(
                 select: $select,
                 start: $select->start,
@@ -383,7 +383,7 @@ final class CreateTableParser
 
         if ($start->kind === TokenKind::Null) {
             $this->parser->advance();
-            $onConflict = $this->parser->parseOnConflict();
+            $onConflict = $this->parser->insert->parseOnConflict();
 
             return new NullConstraint(
                 start: $start->start,
@@ -403,7 +403,7 @@ final class CreateTableParser
 
             $this->parser->advance();
             $notNull = $this->parser->advance();
-            $onConflict = $this->parser->parseOnConflict();
+            $onConflict = $this->parser->insert->parseOnConflict();
 
             return new NotNullConstraint(
                 onConflict: $onConflict,
@@ -429,7 +429,7 @@ final class CreateTableParser
                 $last = $this->parser->advance();
             }
 
-            $onConflict = $this->parser->parseOnConflict();
+            $onConflict = $this->parser->insert->parseOnConflict();
 
             if ($onConflict !== null) {
                 $last = $onConflict;
@@ -453,7 +453,7 @@ final class CreateTableParser
 
         if ($start->kind === TokenKind::Unique) {
             $this->parser->advance();
-            $onConflict = $this->parser->parseOnConflict();
+            $onConflict = $this->parser->insert->parseOnConflict();
 
             return new UniqueConstraint(
                 onConflict: $onConflict,
@@ -503,7 +503,7 @@ final class CreateTableParser
     {
         $start = $this->parser->advance(); // DEFAULT
 
-        $value = $this->parser->parseUnary();
+        $value = $this->parser->expression->parseUnary();
 
         // A bare word (single-part path, unquoted) is a string value.
         $bare = null;
@@ -540,7 +540,7 @@ final class CreateTableParser
     {
         $start = $this->parser->advance(); // CHECK
         $this->parser->expect(TokenKind::LeftParen);
-        $expr = $this->parser->parseExpr();
+        $expr = $this->parser->expression->parseExpr();
         $last = $this->parser->expect(TokenKind::RightParen);
 
         return new CheckConstraint(
@@ -564,7 +564,7 @@ final class CreateTableParser
 
         $this->parser->expect(TokenKind::As);
         $this->parser->expect(TokenKind::LeftParen);
-        $expr = $this->parser->parseExpr();
+        $expr = $this->parser->expression->parseExpr();
         $last = $this->parser->expect(TokenKind::RightParen);
 
         $stored = false;
@@ -911,7 +911,7 @@ final class CreateTableParser
             }
 
             $last = $this->parser->expect(TokenKind::RightParen);
-            $onConflict = $this->parser->parseOnConflict();
+            $onConflict = $this->parser->insert->parseOnConflict();
 
             return new PrimaryKeyTableConstraint(
                 columns: $columns,
@@ -927,7 +927,7 @@ final class CreateTableParser
             $this->parser->expect(TokenKind::LeftParen);
             $columns = $this->parseSortNames();
             $last = $this->parser->expect(TokenKind::RightParen);
-            $onConflict = $this->parser->parseOnConflict();
+            $onConflict = $this->parser->insert->parseOnConflict();
 
             return new UniqueTableConstraint(
                 columns: $columns,
@@ -940,9 +940,9 @@ final class CreateTableParser
         if ($start->kind === TokenKind::Check) {
             $this->parser->advance();
             $this->parser->expect(TokenKind::LeftParen);
-            $expr = $this->parser->parseExpr();
+            $expr = $this->parser->expression->parseExpr();
             $last = $this->parser->expect(TokenKind::RightParen);
-            $onConflict = $this->parser->parseOnConflict();
+            $onConflict = $this->parser->insert->parseOnConflict();
 
             return new CheckTableConstraint(
                 expr: $expr,

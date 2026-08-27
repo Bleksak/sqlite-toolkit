@@ -262,7 +262,7 @@ final class SelectParser
 
         if ($this->parser->peek()?->kind === TokenKind::Where) {
             $this->parser->advance();
-            $where = $this->parser->parseExpr();
+            $where = $this->parser->expression->parseExpr();
         }
 
         $groupBy = [];
@@ -271,16 +271,16 @@ final class SelectParser
         if ($this->parser->peek()?->kind === TokenKind::Group) {
             $this->parser->advance();
             $this->parser->expect(TokenKind::By);
-            $groupBy[] = $this->parser->parseExpr();
+            $groupBy[] = $this->parser->expression->parseExpr();
 
             while ($this->parser->peek()?->kind === TokenKind::Comma) {
                 $this->parser->advance();
-                $groupBy[] = $this->parser->parseExpr();
+                $groupBy[] = $this->parser->expression->parseExpr();
             }
 
             if ($this->parser->peek()?->kind === TokenKind::Having) {
                 $this->parser->advance();
-                $having = $this->parser->parseExpr();
+                $having = $this->parser->expression->parseExpr();
             }
         }
 
@@ -290,7 +290,7 @@ final class SelectParser
             $this->parser->advance();
             $wName = $this->parser->parseName();
             $this->parser->expect(TokenKind::As);
-            $wSpec = $this->parser->parseWindowSpec();
+            $wSpec = $this->parser->window->parseWindowSpec();
 
             $window[] = new WindowDefn(
                 name: $wName,
@@ -303,7 +303,7 @@ final class SelectParser
                 $this->parser->advance();
                 $wName = $this->parser->parseName();
                 $this->parser->expect(TokenKind::As);
-                $wSpec = $this->parser->parseWindowSpec();
+                $wSpec = $this->parser->window->parseWindowSpec();
 
                 $window[] = new WindowDefn(
                     name: $wName,
@@ -399,11 +399,11 @@ final class SelectParser
         $row = [];
 
         if (!($this->parser->peek()?->kind === TokenKind::RightParen)) {
-            $row[] = $this->parser->parseExpr();
+            $row[] = $this->parser->expression->parseExpr();
 
             while ($this->parser->peek()?->kind === TokenKind::Comma) {
                 $this->parser->advance();
-                $row[] = $this->parser->parseExpr();
+                $row[] = $this->parser->expression->parseExpr();
             }
         }
 
@@ -491,7 +491,7 @@ final class SelectParser
             );
         }
 
-        $expr = $this->parser->parseExpr();
+        $expr = $this->parser->expression->parseExpr();
 
         return $this->finishSelectItem($expr, $start);
     }
@@ -524,7 +524,7 @@ final class SelectParser
             throw $this->parser->error('unexpected end of input');
         }
 
-        $expr = $this->parser->parseExpr();
+        $expr = $this->parser->expression->parseExpr();
         $order = null;
         $nulls = null;
         $last = $expr;
@@ -576,7 +576,7 @@ final class SelectParser
     private function parseLimit(): Limit
     {
         $kw = $this->parser->advance();
-        $count = $this->parser->parseExpr();
+        $count = $this->parser->expression->parseExpr();
         $offset = null;
 
         $token = $this->parser->peek();
@@ -586,7 +586,7 @@ final class SelectParser
             || $token?->kind === TokenKind::Offset
         ) {
             $this->parser->advance();
-            $offset = $this->parser->parseExpr();
+            $offset = $this->parser->expression->parseExpr();
         }
 
         return new Limit(
@@ -680,7 +680,7 @@ final class SelectParser
                 }
 
                 $this->parser->advance();
-                $on = $this->parser->parseExpr();
+                $on = $this->parser->expression->parseExpr();
                 $joinEnd = $on;
             } elseif ($jTok?->kind === TokenKind::Using) {
                 $this->parser->advance();
@@ -781,7 +781,7 @@ final class SelectParser
             $alias = $this->parser->parseName();
         }
 
-        $indexHint = $this->parser->parseIndexHint();
+        $indexHint = $this->parser->createTable->parseIndexHint();
 
         $end = $source->end;
 
@@ -862,11 +862,11 @@ final class SelectParser
             $args = [];
 
             if (!($this->parser->peek()?->kind === TokenKind::RightParen)) {
-                $args[] = $this->parser->parseExpr();
+                $args[] = $this->parser->expression->parseExpr();
 
                 while ($this->parser->peek()?->kind === TokenKind::Comma) {
                     $this->parser->advance();
-                    $args[] = $this->parser->parseExpr();
+                    $args[] = $this->parser->expression->parseExpr();
                 }
             }
 

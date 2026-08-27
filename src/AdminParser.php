@@ -229,14 +229,14 @@ final class AdminParser
             $this->parser->advance();
         }
 
-        $filename = $this->parser->parseExpr();
+        $filename = $this->parser->expression->parseExpr();
         $this->parser->expect(TokenKind::As);
         $alias = $this->parser->parseName();
         $key = null;
 
         if ($this->parser->peek()?->kind === TokenKind::Key) {
             $this->parser->advance();
-            $key = $this->parser->parseExpr();
+            $key = $this->parser->expression->parseExpr();
         }
 
         return new Attach(
@@ -271,7 +271,7 @@ final class AdminParser
         ) {
             $name = $this->parser->parseName();
         } else {
-            $name = $this->parser->parseExpr();
+            $name = $this->parser->expression->parseExpr();
         }
 
         return new Detach(
@@ -346,7 +346,7 @@ final class AdminParser
             || $token?->kind === TokenKind::Integer
             || $token?->kind === TokenKind::Real
         ) {
-            $expr = $this->parser->parseUnary();
+            $expr = $this->parser->expression->parseUnary();
 
             return [$expr, null, $expr->end];
         }
@@ -388,7 +388,7 @@ final class AdminParser
 
         if ($this->parser->peek()?->kind === TokenKind::Into) {
             $this->parser->advance();
-            $into = $this->parser->parseExpr();
+            $into = $this->parser->expression->parseExpr();
         }
 
         return new Vacuum(

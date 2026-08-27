@@ -26,17 +26,17 @@ final class UpdateParser
     public function parseUpdate(array $ctes, Token $startTok): Update
     {
         $this->parser->advance(); // UPDATE
-        $policy = $this->parser->parseOrConflict();
-        [$table, $db, $alias] = $this->parser->parseXFullname();
-        $indexHint = $this->parser->parseIndexHint();
+        $policy = $this->parser->insert->parseOrConflict();
+        [$table, $db, $alias] = $this->parser->create->parseXFullname();
+        $indexHint = $this->parser->createTable->parseIndexHint();
         $this->parser->expect(TokenKind::Set);
         $sets = $this->parseSetItems();
-        $from = $this->parser->parseFrom();
+        $from = $this->parser->select->parseFrom();
         $where = null;
 
         if ($this->parser->peek()?->kind === TokenKind::Where) {
             $this->parser->advance();
-            $where = $this->parser->parseExpr();
+            $where = $this->parser->expression->parseExpr();
         }
 
         $returning = $this->parseReturning();
@@ -116,7 +116,7 @@ final class UpdateParser
         }
 
         $this->parser->expect(TokenKind::Equal);
-        $value = $this->parser->parseExpr();
+        $value = $this->parser->expression->parseExpr();
 
         return new SetItem(
             columns: $columns,
@@ -137,6 +137,6 @@ final class UpdateParser
 
         $this->parser->advance();
 
-        return $this->parser->parseSelectItems();
+        return $this->parser->select->parseSelectItems();
     }
 }

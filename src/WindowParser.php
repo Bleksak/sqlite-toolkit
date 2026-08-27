@@ -81,16 +81,16 @@ final class WindowParser
             if ($token?->kind === TokenKind::Partition) {
                 $this->parser->advance();
                 $this->parser->expect(TokenKind::By);
-                $partitionBy[] = $this->parser->parseExpr();
+                $partitionBy[] = $this->parser->expression->parseExpr();
 
                 while ($this->parser->peek()?->kind === TokenKind::Comma) {
                     $this->parser->advance();
-                    $partitionBy[] = $this->parser->parseExpr();
+                    $partitionBy[] = $this->parser->expression->parseExpr();
                 }
             } elseif ($token?->kind === TokenKind::Order) {
                 $this->parser->advance();
                 $this->parser->expect(TokenKind::By);
-                $orderBy = $this->parser->parseSortItems();
+                $orderBy = $this->parser->select->parseSortItems();
             } elseif ($token?->kind === TokenKind::RightParen) {
                 break;
             } else {
@@ -235,7 +235,7 @@ final class WindowParser
             );
         }
 
-        $expr = $this->parser->parseExpr();
+        $expr = $this->parser->expression->parseExpr();
         $dir = $this->parser->advance();
 
         $kind = match (true) {

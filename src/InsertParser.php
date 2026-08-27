@@ -45,7 +45,7 @@ final class InsertParser
 
         $this->parser->expect(TokenKind::Into);
 
-        [$table, $db, $alias] = $this->parser->parseXFullname();
+        [$table, $db, $alias] = $this->parser->create->parseXFullname();
 
         $columns = [];
 
@@ -75,14 +75,14 @@ final class InsertParser
                 end: $valuesTok->end,
             );
         } elseif ($sourceTok?->kind === TokenKind::Values) {
-            $values = $this->parser->parseValues();
+            $values = $this->parser->select->parseValues();
             $source = new ValuesSource(
                 rows: $values->rows,
                 start: $values->start,
                 end: $values->end,
             );
         } else {
-            $select = $this->parser->parseSelect();
+            $select = $this->parser->select->parseSelect();
             $source = new SelectSource(
                 select: $select,
                 start: $select->start,
@@ -96,7 +96,7 @@ final class InsertParser
             $upserts[] = $this->parseUpsert();
         }
 
-        $returning = $this->parser->parseReturning();
+        $returning = $this->parser->update->parseReturning();
         $end = $source->end;
 
         if ($upserts !== []) {
@@ -135,13 +135,13 @@ final class InsertParser
 
         if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
             $this->parser->advance();
-            $target = $this->parser->parseSortItems();
+            $target = $this->parser->select->parseSortItems();
             $this->parser->expect(TokenKind::RightParen);
         }
 
         if ($this->parser->peek()?->kind === TokenKind::Where) {
             $this->parser->advance();
-            $targetWhere = $this->parser->parseExpr();
+            $targetWhere = $this->parser->expression->parseExpr();
         }
 
         $do = $this->parser->expect(TokenKind::Do);
@@ -152,12 +152,12 @@ final class InsertParser
         } else {
             $this->parser->expect(TokenKind::Update);
             $this->parser->expect(TokenKind::Set);
-            $sets = $this->parser->parseSetItems();
+            $sets = $this->parser->update->parseSetItems();
             $where = null;
 
             if ($this->parser->peek()?->kind === TokenKind::Where) {
                 $this->parser->advance();
-                $where = $this->parser->parseExpr();
+                $where = $this->parser->expression->parseExpr();
             }
 
             $endTok = $where ?? $sets[\count($sets) - 1];

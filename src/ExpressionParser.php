@@ -483,7 +483,7 @@ final class ExpressionParser
         if ($token->kind === TokenKind::Exists) {
             $kw = $this->parser->advance();
             $this->parser->expect(TokenKind::LeftParen);
-            $select = $this->parser->parseSelect();
+            $select = $this->parser->select->parseSelect();
             $rp = $this->parser->expect(TokenKind::RightParen);
 
             return new Exists(
@@ -586,7 +586,7 @@ final class ExpressionParser
             $this->parser->advance();
 
             if ($this->parser->peek()?->kind === TokenKind::Select) {
-                $select = $this->parser->parseSelect();
+                $select = $this->parser->select->parseSelect();
                 $rp = $this->parser->expect(TokenKind::RightParen);
 
                 return new InSelect(
@@ -758,7 +758,7 @@ final class ExpressionParser
         if ($this->parser->peek()?->kind === TokenKind::Order) {
             $this->parser->advance();
             $this->parser->expect(TokenKind::By);
-            $orderBy = $this->parser->parseSortItems();
+            $orderBy = $this->parser->select->parseSortItems();
         }
 
         $rp = $this->parser->expect(TokenKind::RightParen);
@@ -775,7 +775,7 @@ final class ExpressionParser
         }
 
         if ($this->parser->peek()?->kind === TokenKind::Over) {
-            $window = $this->parser->parseWindowRef();
+            $window = $this->parser->window->parseWindowRef();
         }
 
         $end = $rp->end;
@@ -807,7 +807,7 @@ final class ExpressionParser
     private function parseSubquery(): Subquery
     {
         $lp = $this->parser->advance();
-        $select = $this->parser->parseSelect();
+        $select = $this->parser->select->parseSelect();
         $rp = $this->parser->expect(TokenKind::RightParen);
 
         return new Subquery(select: $select, start: $lp->start, end: $rp->end);

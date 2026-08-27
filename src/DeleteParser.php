@@ -25,16 +25,16 @@ final class DeleteParser
     {
         $this->parser->advance(); // DELETE
         $this->parser->expect(TokenKind::From);
-        [$table, $db, $alias] = $this->parser->parseXFullname();
-        $indexHint = $this->parser->parseIndexHint();
+        [$table, $db, $alias] = $this->parser->create->parseXFullname();
+        $indexHint = $this->parser->createTable->parseIndexHint();
         $where = null;
 
         if ($this->parser->peek()?->kind === TokenKind::Where) {
             $this->parser->advance();
-            $where = $this->parser->parseExpr();
+            $where = $this->parser->expression->parseExpr();
         }
 
-        $returning = $this->parser->parseReturning();
+        $returning = $this->parser->update->parseReturning();
 
         $end = ($alias ?? $table)->end;
 
