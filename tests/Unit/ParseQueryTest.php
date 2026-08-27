@@ -3046,6 +3046,26 @@ final class ParseQueryTest extends TestCase
                 );
             },
         ];
+        yield 'not null binds at comparison level' => [
+            'a = b NOT NULL',
+            static function (AbstractExpr $e): void {
+                self::assertInstanceOf(IsExpr::class, $e);
+                self::assertSame(IsMode::NotNull, $e->mode);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($e->left)->op,
+                );
+            },
+        ];
+        yield 'not like renders between operand and operator' => [
+            'a NOT LIKE b',
+            static function (AbstractExpr $e): void {
+                self::assertInstanceOf(LikeExpr::class, $e);
+                self::assertTrue($e->not);
+                self::assertSame(LikeOp::Like, $e->op);
+                self::assertSame('a NOT LIKE b', $e->toQuery());
+            },
+        ];
         yield 'collate left of concat' => [
             'a COLLATE x || b',
             static function (AbstractExpr $e): void {

@@ -41,8 +41,11 @@ final readonly class LikeExpr extends AbstractExpr
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        $parts = $this->not ? ['NOT'] : [];
+        $parts = [];
         $parts[] = $this->left;
+        if ($this->not) {
+            $parts[] = 'NOT';
+        }
         $parts[] = \strtoupper($this->op->value);
         $parts[] = $this->right;
         if ($this->escape !== null) {

@@ -36,8 +36,11 @@ final readonly class BetweenExpr extends AbstractExpr
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        $parts = $this->not ? ['NOT'] : [];
+        $parts = [];
         $parts[] = $this->expr;
+        if ($this->not) {
+            $parts[] = 'NOT';
+        }
         $parts[] = 'BETWEEN';
         $parts[] = $this->low;
         $parts[] = 'AND';
