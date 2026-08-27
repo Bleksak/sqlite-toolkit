@@ -37,11 +37,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseBegin(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Begin {
+    public function parseBegin(?Token &$token, Token $startTok): Begin
+    {
         $this->parser->next($token);
 
         $mode = BeginMode::Deferred;
@@ -100,11 +97,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseCommit(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Commit {
+    public function parseCommit(?Token &$token, Token $startTok): Commit
+    {
         $this->parser->next($token);
 
         $end = $startTok->end;
@@ -133,7 +127,6 @@ final class AdminParser
      * @throws ParseError
      */
     public function parseRollback(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $startTok,
     ): StatementInterface {
@@ -167,11 +160,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseRollbackTo(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): RollbackTo {
+    public function parseRollbackTo(?Token &$token, Token $startTok): RollbackTo
+    {
         $this->parser->next($token);
 
         if ($token?->kind === TokenKind::Savepoint) {
@@ -192,11 +182,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseSavepoint(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Savepoint {
+    public function parseSavepoint(?Token &$token, Token $startTok): Savepoint
+    {
         $this->parser->next($token);
         $name = $this->parser->parseName($token);
 
@@ -213,7 +200,6 @@ final class AdminParser
      * @throws ParseError
      */
     public function parseRelease(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $startTok,
     ): ReleaseSavepoint {
@@ -237,11 +223,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseAttach(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Attach {
+    public function parseAttach(?Token &$token, Token $startTok): Attach
+    {
         $this->parser->next($token);
 
         if ($token?->kind === TokenKind::Database) {
@@ -272,11 +255,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseDetach(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Detach {
+    public function parseDetach(?Token &$token, Token $startTok): Detach
+    {
         $this->parser->next($token);
 
         if ($token?->kind === TokenKind::Database) {
@@ -306,11 +286,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parsePragma(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Pragma {
+    public function parsePragma(?Token &$token, Token $startTok): Pragma
+    {
         $this->parser->next($token);
         $name = $this->parser->parseName($token);
 
@@ -358,10 +335,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    private function parsePragmaValue(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): array {
+    private function parsePragmaValue(?Token &$token): array
+    {
         if (
             $token?->kind === TokenKind::Plus
             || $token?->kind === TokenKind::Minus
@@ -395,11 +370,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseVacuum(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Vacuum {
+    public function parseVacuum(?Token &$token, Token $startTok): Vacuum
+    {
         $this->parser->next($token);
 
         $db = null;
@@ -428,11 +400,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseReindex(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Reindex {
+    public function parseReindex(?Token &$token, Token $startTok): Reindex
+    {
         $this->parser->next($token);
 
         $name = null;
@@ -461,11 +430,8 @@ final class AdminParser
      *
      * @throws ParseError
      */
-    public function parseAnalyze(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $startTok,
-    ): Analyze {
+    public function parseAnalyze(?Token &$token, Token $startTok): Analyze
+    {
         $this->parser->next($token);
 
         $name = null;
@@ -492,7 +458,7 @@ final class AdminParser
     /**
      * @throws ParseError
      */
-    public function parseExplain(#[\SensitiveParameter] ?Token &$token): Explain
+    public function parseExplain(?Token &$token): Explain
     {
         $kw = $this->parser->next($token);
         $queryPlan = false;

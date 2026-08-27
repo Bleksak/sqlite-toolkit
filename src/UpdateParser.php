@@ -24,7 +24,6 @@ final class UpdateParser
      * @param list<Cte> $ctes
      */
     public function parseUpdate(
-        #[\SensitiveParameter]
         ?Token &$token,
         array $ctes,
         Token $startTok,
@@ -80,7 +79,7 @@ final class UpdateParser
      *
      * @throws ParseError
      */
-    public function parseSetItems(#[\SensitiveParameter] ?Token &$token): array
+    public function parseSetItems(?Token &$token): array
     {
         $sets = [$this->parseSetItem($token)];
 
@@ -95,10 +94,8 @@ final class UpdateParser
     /**
      * @throws ParseError
      */
-    private function parseSetItem(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): SetItem {
+    private function parseSetItem(?Token &$token): SetItem
+    {
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }
@@ -133,7 +130,7 @@ final class UpdateParser
     /**
      * @return list<SelectItem>
      */
-    public function parseReturning(#[\SensitiveParameter] ?Token &$token): array
+    public function parseReturning(?Token &$token): array
     {
         if (!($token?->kind === TokenKind::Returning)) {
             return [];

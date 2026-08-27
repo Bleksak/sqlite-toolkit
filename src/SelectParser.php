@@ -43,7 +43,7 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    public function parseSelect(#[\SensitiveParameter] ?Token &$token): Select
+    public function parseSelect(?Token &$token): Select
     {
         $startTok = $token;
 
@@ -66,7 +66,6 @@ final class SelectParser
      * @param list<Cte> $ctes
      */
     public function parseSelectCore(
-        #[\SensitiveParameter]
         ?Token &$token,
         array $ctes,
         bool $recursive,
@@ -92,7 +91,7 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    public function parseCtes(#[\SensitiveParameter] ?Token &$token): array
+    public function parseCtes(?Token &$token): array
     {
         $recursive = false;
 
@@ -114,7 +113,7 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseCte(#[\SensitiveParameter] ?Token &$token): Cte
+    private function parseCte(?Token &$token): Cte
     {
         $name = $this->parser->parseName($token);
         $columns = [];
@@ -164,10 +163,8 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSelectOp(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): SelectOpInterface {
+    private function parseSelectOp(?Token &$token): SelectOpInterface
+    {
         if ($token?->kind === TokenKind::Select) {
             $first = $this->parseSingleSelect($token);
         } elseif ($token?->kind === TokenKind::Values) {
@@ -240,10 +237,8 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSingleSelect(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): SingleSelect {
+    private function parseSingleSelect(?Token &$token): SingleSelect
+    {
         $keyword = $this->parser->eat($token, TokenKind::Select);
 
         $distinct = Distinct::None;
@@ -376,10 +371,8 @@ final class SelectParser
     /**
      * Parses a keyword token that is used as a plain identifier.
      */
-    private function parseKeywordName(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): Name {
+    private function parseKeywordName(?Token &$token): Name
+    {
         $consumed = $this->parser->next($token);
 
         return new Name(
@@ -395,7 +388,7 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseValueRow(#[\SensitiveParameter] ?Token &$token): array
+    private function parseValueRow(?Token &$token): array
     {
         $this->parser->eat($token, TokenKind::LeftParen);
         $row = [];
@@ -417,7 +410,7 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    public function parseValues(#[\SensitiveParameter] ?Token &$token): Values
+    public function parseValues(?Token &$token): Values
     {
         $keyword = $this->parser->eat($token, TokenKind::Values);
         $rows = [];
@@ -438,10 +431,8 @@ final class SelectParser
     /**
      * @return list<SelectItem>
      */
-    public function parseSelectItems(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): array {
+    public function parseSelectItems(?Token &$token): array
+    {
         $items = [$this->parseSelectItem($token)];
 
         while ($token?->kind === TokenKind::Comma) {
@@ -455,10 +446,8 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSelectItem(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): SelectItem {
+    private function parseSelectItem(?Token &$token): SelectItem
+    {
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }
@@ -505,7 +494,7 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    public function parseSortItems(#[\SensitiveParameter] ?Token &$token): array
+    public function parseSortItems(?Token &$token): array
     {
         $items = [$this->parseSortItem($token)];
 
@@ -520,10 +509,8 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSortItem(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): SortItem {
+    private function parseSortItem(?Token &$token): SortItem
+    {
         $start = $token;
 
         if ($start === null) {
@@ -577,7 +564,7 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseLimit(#[\SensitiveParameter] ?Token &$token): Limit
+    private function parseLimit(?Token &$token): Limit
     {
         $kw = $this->parser->next($token);
         $count = $this->parser->expression->parseExpr($token);
@@ -603,7 +590,6 @@ final class SelectParser
      * @throws ParseError
      */
     private function finishSelectItem(
-        #[\SensitiveParameter]
         ?Token &$token,
         AbstractExpr $expr,
         int $start,
@@ -631,7 +617,7 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    public function parseFrom(#[\SensitiveParameter] ?Token &$token): array
+    public function parseFrom(?Token &$token): array
     {
         if (!($token?->kind === TokenKind::From)) {
             return [];
@@ -647,10 +633,8 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseFromTerms(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): array {
+    private function parseFromTerms(?Token &$token): array
+    {
         $terms = [$this->parseFromTerm($token)];
 
         /** @var JoinType $type */
@@ -732,7 +716,7 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseJoinKw(#[\SensitiveParameter] ?Token &$token): array
+    private function parseJoinKw(?Token &$token): array
     {
         $startTok = $token;
 
@@ -767,10 +751,8 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseFromTerm(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): FromTerm {
+    private function parseFromTerm(?Token &$token): FromTerm
+    {
         $source = $this->parseFromSource($token);
         $alias = null;
 
@@ -808,10 +790,8 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseFromSource(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): FromSource {
+    private function parseFromSource(?Token &$token): FromSource
+    {
         if ($token?->kind === TokenKind::LeftParen) {
             if ($this->parser->peekAt(1)?->kind === TokenKind::Select) {
                 $lp = $this->parser->next($token);

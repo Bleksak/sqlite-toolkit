@@ -146,10 +146,8 @@ final class Parser
     /**
      * @throws ParseError
      */
-    private function parseStatementCore(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): StatementInterface {
+    private function parseStatementCore(?Token &$token): StatementInterface
+    {
         if ($token === null) {
             throw $this->error('unexpected end of input');
         }
@@ -166,10 +164,8 @@ final class Parser
      *
      * @throws ParseError
      */
-    public function parseCmd(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): StatementInterface {
+    public function parseCmd(?Token &$token): StatementInterface
+    {
         if ($token === null) {
             throw $this->error('unexpected end of input');
         }
@@ -283,7 +279,7 @@ final class Parser
      *
      * @throws ParseError
      */
-    public function next(#[\SensitiveParameter] ?Token &$token): Token
+    public function next(?Token &$token): Token
     {
         $token = $this->tokens[$this->pos] ?? null;
 
@@ -303,11 +299,8 @@ final class Parser
      *
      * @throws ParseError
      */
-    public function eat(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        TokenKind $kind,
-    ): Token {
+    public function eat(?Token &$token, TokenKind $kind): Token
+    {
         $consumed = $this->next($token);
 
         if ($consumed->kind !== $kind) {
@@ -339,7 +332,7 @@ final class Parser
     /**
      * @throws ParseError
      */
-    public function parseName(#[\SensitiveParameter] ?Token &$token): Name
+    public function parseName(?Token &$token): Name
     {
         if ($token === null) {
             throw $this->error('unexpected end of input');
@@ -368,10 +361,8 @@ final class Parser
     /**
      * @throws ParseError
      */
-    public function parseTypeName(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): TypeName {
+    public function parseTypeName(?Token &$token): TypeName
+    {
         $name = $this->next($token);
         $precision = null;
         $scale = null;
@@ -413,7 +404,7 @@ final class Parser
      * pragma-name position: an identifier (quoted or not), a string
      * literal, or any keyword not in NEVER_NAME.
      */
-    public function isName(#[\SensitiveParameter] ?Token $token): bool
+    public function isName(?Token $token): bool
     {
         if (
             $token?->kind === TokenKind::Identifier
@@ -440,7 +431,7 @@ final class Parser
      * here (parsed as their expression forms first); RAISE is excluded
      * because it is a legal alias / column name but never a call name.
      */
-    public function isExprName(#[\SensitiveParameter] ?Token $token): bool
+    public function isExprName(?Token $token): bool
     {
         return $this->isName($token) && !($token?->kind === TokenKind::Raise);
     }
@@ -449,7 +440,7 @@ final class Parser
      * Whether the token starts a join clause (a bare join keyword only
      * counts when it is actually followed by JOIN).
      */
-    public function isJoinStart(#[\SensitiveParameter] ?Token $token): bool
+    public function isJoinStart(?Token $token): bool
     {
         if ($token === null) {
             return false;
@@ -494,11 +485,8 @@ final class Parser
     /**
      * @throws ParseError
      */
-    public function error(
-        string $what,
-        #[\SensitiveParameter]
-        ?Token $token = null,
-    ): ParseError {
+    public function error(string $what, ?Token $token = null): ParseError
+    {
         $offset = $token?->start;
 
         if ($offset === null) {
@@ -513,7 +501,7 @@ final class Parser
      * Registers a parameter token. Named parameters are deduplicated by
      * prefix.name; bare ? parameters are positional and never deduped.
      */
-    public function parameter(#[\SensitiveParameter] Token $token): Parameter
+    public function parameter(Token $token): Parameter
     {
         $prefix = $token->text[0];
         $name = $token->varName();

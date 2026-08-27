@@ -11,7 +11,6 @@ final class ParseError extends RuntimeException
     public function __construct(
         string $message,
         public readonly int $offset,
-        #[\SensitiveParameter]
         public readonly ?string $token = null,
     ) {
         parent::__construct($message);

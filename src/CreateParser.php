@@ -47,7 +47,6 @@ final class CreateParser
      * @throws ParseError
      */
     public function parseCreate(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $startTok,
     ): StatementInterface {
@@ -107,7 +106,6 @@ final class CreateParser
      * @throws ParseError
      */
     private function parseCreateView(
-        #[\SensitiveParameter]
         ?Token &$token,
         bool $temp,
         Token $startTok,
@@ -177,7 +175,6 @@ final class CreateParser
      * @throws ParseError
      */
     private function parseCreateTrigger(
-        #[\SensitiveParameter]
         ?Token &$token,
         bool $temp,
         Token $startTok,
@@ -335,10 +332,8 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerStatement(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): StatementInterface {
+    private function parseTriggerStatement(?Token &$token): StatementInterface
+    {
         if ($token?->kind === TokenKind::Update) {
             return $this->parseTriggerUpdate($token);
         }
@@ -361,10 +356,8 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function rejectTriggerIndexHint(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): void {
+    private function rejectTriggerIndexHint(?Token &$token): void
+    {
         if (
             $token?->kind === TokenKind::Indexed
             || $token?->kind === TokenKind::Not
@@ -383,10 +376,8 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerUpdate(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): Update {
+    private function parseTriggerUpdate(?Token &$token): Update
+    {
         $startTok = $this->parser->next($token); // UPDATE
         $policy = $this->parser->insert->parseOrConflict($token);
         $table = $this->parser->parseName($token);
@@ -434,10 +425,8 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerInsert(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): Insert {
+    private function parseTriggerInsert(?Token &$token): Insert
+    {
         $startTok = $this->parser->next($token); // INSERT
         $policy = $this->parser->insert->parseOrConflict($token);
         $this->parser->eat($token, TokenKind::Into);
@@ -506,10 +495,8 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerDelete(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): Delete {
+    private function parseTriggerDelete(?Token &$token): Delete
+    {
         $startTok = $this->parser->next($token); // DELETE
         $this->parser->eat($token, TokenKind::From);
         $table = $this->parser->parseName($token);
@@ -551,7 +538,6 @@ final class CreateParser
      * @throws ParseError
      */
     public function parseAlterTable(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $spanStart,
     ): AlterTable {
@@ -723,10 +709,8 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function skipOptionalColumn(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): void {
+    private function skipOptionalColumn(?Token &$token): void
+    {
         if (!($token?->kind === TokenKind::Column)) {
             return;
         }
@@ -741,10 +725,8 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseCheckExpr(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): array {
+    private function parseCheckExpr(?Token &$token): array
+    {
         $this->parser->eat($token, TokenKind::LeftParen);
         $expr = $this->parser->expression->parseExpr($token);
         $last = $this->parser->eat($token, TokenKind::RightParen);
@@ -752,11 +734,8 @@ final class CreateParser
         return [$expr, $last];
     }
 
-    public function parseDrop(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Token $spanStart,
-    ): Drop {
+    public function parseDrop(?Token &$token, Token $spanStart): Drop
+    {
         $this->parser->next($token); // DROP
 
         $kind = match (true) {
@@ -806,7 +785,6 @@ final class CreateParser
      * @throws ParseError
      */
     private function parseCreateVirtualTable(
-        #[\SensitiveParameter]
         ?Token &$token,
         bool $temp,
         Token $startTok,
@@ -874,7 +852,6 @@ final class CreateParser
      * @throws ParseError
      */
     private function parseCreateIndex(
-        #[\SensitiveParameter]
         ?Token &$token,
         bool $unique,
         Token $startTok,
@@ -934,7 +911,7 @@ final class CreateParser
      *
      * @return array{0: Name, 1: ?Name, 2: ?Name} table, db, alias
      */
-    public function parseXFullname(#[\SensitiveParameter] ?Token &$token): array
+    public function parseXFullname(?Token &$token): array
     {
         $table = $this->parser->parseName($token);
         $db = null;

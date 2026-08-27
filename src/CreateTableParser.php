@@ -56,7 +56,6 @@ final class CreateTableParser
      * @throws ParseError
      */
     public function parseCreateTable(
-        #[\SensitiveParameter]
         ?Token &$token,
         bool $temp,
         Token $startTok,
@@ -133,10 +132,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseColumnList(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): array {
+    private function parseColumnList(?Token &$token): array
+    {
         $columns = [];
         $constraints = [];
         $seenConstraint = false;
@@ -192,11 +189,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseTableOptions(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        int $last,
-    ): array {
+    private function parseTableOptions(?Token &$token, int $last): array
+    {
         $options = [];
 
         while (true) {
@@ -246,10 +240,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    public function parseColumnDef(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): ColumnDef {
+    public function parseColumnDef(?Token &$token): ColumnDef
+    {
         $name = $this->parser->parseName($token);
 
         $type = new TypeName(
@@ -297,10 +289,8 @@ final class CreateTableParser
     /**
      * Whether the token starts a table constraint.
      */
-    private function isTableConstraintStart(
-        #[\SensitiveParameter]
-        ?Token $token,
-    ): bool {
+    private function isTableConstraintStart(?Token $token): bool
+    {
         return (
             $token?->kind === TokenKind::Constraint
             || $token?->kind === TokenKind::Primary
@@ -313,10 +303,8 @@ final class CreateTableParser
     /**
      * Whether the token starts a column constraint body.
      */
-    private function isColumnConstraintStart(
-        #[\SensitiveParameter]
-        ?Token $token,
-    ): bool {
+    private function isColumnConstraintStart(?Token $token): bool
+    {
         return (
             $token?->kind === TokenKind::Constraint
             || $token?->kind === TokenKind::Default
@@ -338,10 +326,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseColumnConstraint(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): ?ColumnConstraintInterface {
+    private function parseColumnConstraint(?Token &$token): ?ColumnConstraintInterface
+    {
         $start = $token;
 
         if ($start === null || !$this->isColumnConstraintStart($start)) {
@@ -383,7 +369,6 @@ final class CreateTableParser
      * @throws ParseError
      */
     private function parseColumnConstraintBody(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $start,
     ): ColumnConstraintInterface {
@@ -508,10 +493,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseDefaultConstraint(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): DefaultConstraint {
+    private function parseDefaultConstraint(?Token &$token): DefaultConstraint
+    {
         $start = $this->parser->next($token); // DEFAULT
 
         $value = $this->parser->expression->parseUnary($token);
@@ -547,10 +530,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseCheckConstraint(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): CheckConstraint {
+    private function parseCheckConstraint(?Token &$token): CheckConstraint
+    {
         $start = $this->parser->next($token); // CHECK
         $this->parser->eat($token, TokenKind::LeftParen);
         $expr = $this->parser->expression->parseExpr($token);
@@ -569,7 +550,6 @@ final class CreateTableParser
      * @throws ParseError
      */
     private function parseGeneratedColumnConstraint(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $start,
     ): GeneratedColumnConstraint {
@@ -621,7 +601,6 @@ final class CreateTableParser
      * @throws ParseError
      */
     private function parseForeignKeyTarget(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $start,
     ): ForeignKeyColumnConstraint {
@@ -672,7 +651,7 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseNameList(#[\SensitiveParameter] ?Token &$token): array
+    private function parseNameList(?Token &$token): array
     {
         $names = [$this->parser->parseName($token)];
 
@@ -692,11 +671,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseRefArgs(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        int $last,
-    ): array {
+    private function parseRefArgs(?Token &$token, int $last): array
+    {
         $match = null;
         $onDelete = null;
         $onUpdate = null;
@@ -748,10 +724,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseRefAction(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): ForeignKeyAction {
+    private function parseRefAction(?Token &$token): ForeignKeyAction
+    {
         if ($token?->kind === TokenKind::Set) {
             $set = $this->parser->next($token);
             $what = $this->parser->next($token);
@@ -820,11 +794,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseDeferSubclause(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        int $last,
-    ): array {
+    private function parseDeferSubclause(?Token &$token, int $last): array
+    {
         $deferrable = false;
         $initiallyDeferred = false;
 
@@ -858,10 +829,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseTableConstraint(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): TableConstraintInterface {
+    private function parseTableConstraint(?Token &$token): TableConstraintInterface
+    {
         $start = $token;
 
         if ($start === null) {
@@ -903,10 +872,8 @@ final class CreateTableParser
     /**
      * Whether the token starts a table constraint body.
      */
-    private function isTableConstraintBodyStart(
-        #[\SensitiveParameter]
-        ?Token $token,
-    ): bool {
+    private function isTableConstraintBodyStart(?Token $token): bool
+    {
         return (
             $token?->kind === TokenKind::Primary
             || $token?->kind === TokenKind::Unique
@@ -922,7 +889,6 @@ final class CreateTableParser
      * @throws ParseError
      */
     private function parseTableConstraintBody(
-        #[\SensitiveParameter]
         ?Token &$token,
         Token $start,
     ): TableConstraintInterface {
@@ -1020,7 +986,7 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    public function parseSortNames(#[\SensitiveParameter] ?Token &$token): array
+    public function parseSortNames(?Token &$token): array
     {
         $items = [$this->parseSortName($token)];
 
@@ -1037,10 +1003,8 @@ final class CreateTableParser
      *
      * @throws ParseError
      */
-    private function parseSortName(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): SortItem {
+    private function parseSortName(?Token &$token): SortItem
+    {
         $start = $token;
 
         if ($start === null) {
@@ -1086,10 +1050,8 @@ final class CreateTableParser
     /**
      * Parses `INDEXED BY name` | `NOT INDEXED`.
      */
-    public function parseIndexHint(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): ?IndexHint {
+    public function parseIndexHint(?Token &$token): ?IndexHint
+    {
         if ($token?->kind === TokenKind::Indexed) {
             $hintTok = $this->parser->next($token);
 

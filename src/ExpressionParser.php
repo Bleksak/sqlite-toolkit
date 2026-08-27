@@ -50,10 +50,8 @@ final class ExpressionParser
         private readonly Parser $parser,
     ) {}
 
-    public function parseExpr(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): AbstractExpr {
+    public function parseExpr(?Token &$token): AbstractExpr
+    {
         return $this->parseInfix($token, 1);
     }
 
@@ -66,11 +64,8 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseInfix(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        int $minPrec,
-    ): AbstractExpr {
+    private function parseInfix(?Token &$token, int $minPrec): AbstractExpr
+    {
         $left = $this->parseOperand($token, $minPrec);
 
         while (($op = $this->matchInfix($token, $minPrec)) !== null) {
@@ -86,11 +81,8 @@ final class ExpressionParser
      * NOT BETWEEN, NOT LIKE, NOT GLOB, NOT REGEXP and NOT MATCH are
      * single operators at the comparison level.
      */
-    private function matchInfix(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        int $minPrec,
-    ): ?InfixOperator {
+    private function matchInfix(?Token &$token, int $minPrec): ?InfixOperator
+    {
         if ($token === null) {
             return null;
         }
@@ -144,7 +136,6 @@ final class ExpressionParser
      * @throws ParseError
      */
     private function foldInfix(
-        #[\SensitiveParameter]
         ?Token &$token,
         AbstractExpr $left,
         InfixOperator $op,
@@ -216,11 +207,8 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseOperand(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        int $minPrec,
-    ): AbstractExpr {
+    private function parseOperand(?Token &$token, int $minPrec): AbstractExpr
+    {
         if ($minPrec <= InfixKind::CMP && $token?->kind === TokenKind::Not) {
             $not = $this->parser->next($token);
             $operand = $this->parseInfix($token, InfixKind::CMP);
@@ -238,7 +226,6 @@ final class ExpressionParser
 
     /** COLLATE is postfix: the right side is a collation name, not an expression. */
     private function parseCollateExpr(
-        #[\SensitiveParameter]
         ?Token &$token,
         AbstractExpr $left,
     ): CollateExpr {
@@ -272,7 +259,6 @@ final class ExpressionParser
      * @throws ParseError
      */
     private function parseInExpr(
-        #[\SensitiveParameter]
         ?Token &$token,
         AbstractExpr $left,
         bool $not,
@@ -295,7 +281,6 @@ final class ExpressionParser
      * @throws ParseError
      */
     private function parseBetweenExpr(
-        #[\SensitiveParameter]
         ?Token &$token,
         AbstractExpr $left,
         bool $not,
@@ -320,7 +305,6 @@ final class ExpressionParser
      * @throws ParseError
      */
     private function parseLikeExpr(
-        #[\SensitiveParameter]
         ?Token &$token,
         AbstractExpr $left,
         LikeOp $op,
@@ -348,11 +332,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseIs(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        AbstractExpr $left,
-    ): IsExpr {
+    private function parseIs(?Token &$token, AbstractExpr $left): IsExpr
+    {
         $not = $token?->kind === TokenKind::Not;
 
         if ($not) {
@@ -399,10 +380,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    public function parseUnary(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): AbstractExpr {
+    public function parseUnary(?Token &$token): AbstractExpr
+    {
         if ($token !== null && $token->kind === TokenKind::Plus) {
             $consumed = $this->parser->next($token);
             $operand = $this->parseUnary($token);
@@ -445,10 +424,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseAtom(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): AbstractExpr {
+    private function parseAtom(?Token &$token): AbstractExpr
+    {
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }
@@ -585,10 +562,8 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseParen(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): AbstractExpr {
+    private function parseParen(?Token &$token): AbstractExpr
+    {
         $lp = $this->parser->next($token);
         $first = $this->parseExpr($token);
 
@@ -613,10 +588,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseInRhs(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): InRhsInterface {
+    private function parseInRhs(?Token &$token): InRhsInterface
+    {
         if ($token !== null && $token->kind === TokenKind::LeftParen) {
             $consumed = $this->parser->next($token);
 
@@ -697,10 +670,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseStringLiteral(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): StringLiteral {
+    private function parseStringLiteral(?Token &$token): StringLiteral
+    {
         $consumed = $this->parser->next($token);
 
         return new StringLiteral(
@@ -727,11 +698,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseDotPath(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Name $first,
-    ): DotPath {
+    private function parseDotPath(?Token &$token, Name $first): DotPath
+    {
         $parts = [$first];
 
         while (
@@ -760,11 +728,8 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseCall(
-        #[\SensitiveParameter]
-        ?Token &$token,
-        Name $name,
-    ): Call {
+    private function parseCall(?Token &$token, Name $name): Call
+    {
         $this->parser->eat($token, TokenKind::LeftParen);
         $star = false;
         $distinct = null;
@@ -844,10 +809,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseSubquery(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): Subquery {
+    private function parseSubquery(?Token &$token): Subquery
+    {
         $lp = $this->parser->next($token);
         $select = $this->parser->select->parseSelect($token);
         $rp = $this->parser->eat($token, TokenKind::RightParen);
@@ -858,7 +821,7 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseCase(#[\SensitiveParameter] ?Token &$token): CaseExpr
+    private function parseCase(?Token &$token): CaseExpr
     {
         $kw = $this->parser->next($token);
         $operand = null;
@@ -904,7 +867,7 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseCast(#[\SensitiveParameter] ?Token &$token): Cast
+    private function parseCast(?Token &$token): Cast
     {
         $kw = $this->parser->next($token);
         $this->parser->eat($token, TokenKind::LeftParen);
@@ -927,10 +890,8 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseInteger(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): AbstractExpr {
+    private function parseInteger(?Token &$token): AbstractExpr
+    {
         $next = $this->parser->peekAt(1);
 
         if ($next !== null && $next->kind === TokenKind::Dot) {
@@ -950,10 +911,8 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseIntegerLiteral(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): AbstractExpr {
+    private function parseIntegerLiteral(?Token &$token): AbstractExpr
+    {
         $consumed = $this->parser->next($token);
 
         return new IntegerLiteral(

@@ -30,7 +30,6 @@ final class InsertParser
      * @param list<Cte> $ctes
      */
     public function parseInsert(
-        #[\SensitiveParameter]
         ?Token &$token,
         array $ctes,
         Token $startTok,
@@ -129,7 +128,7 @@ final class InsertParser
     /**
      * @throws ParseError
      */
-    public function parseUpsert(#[\SensitiveParameter] ?Token &$token): Upsert
+    public function parseUpsert(?Token &$token): Upsert
     {
         $on = $this->parser->eat($token, TokenKind::On);
         $this->parser->eat($token, TokenKind::Conflict);
@@ -187,10 +186,8 @@ final class InsertParser
      *
      * @throws ParseError
      */
-    public function parseOnConflict(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): ?ConflictPolicy {
+    public function parseOnConflict(?Token &$token): ?ConflictPolicy
+    {
         if (!($token?->kind === TokenKind::On)) {
             return null;
         }
@@ -221,10 +218,8 @@ final class InsertParser
     /**
      * Parses the optional `OR <conflict-type>` after the INSERT/UPDATE keyword.
      */
-    public function parseOrConflict(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): ?ConflictPolicy {
+    public function parseOrConflict(?Token &$token): ?ConflictPolicy
+    {
         if (!($token?->kind === TokenKind::Or)) {
             return null;
         }

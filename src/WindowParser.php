@@ -26,10 +26,8 @@ final class WindowParser
     /**
      * @throws ParseError
      */
-    public function parseWindowRef(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): WindowRef {
+    public function parseWindowRef(?Token &$token): WindowRef
+    {
         $over = $this->parser->next($token);
         $spec = null;
         $name = null;
@@ -51,10 +49,8 @@ final class WindowParser
     /**
      * @throws ParseError
      */
-    public function parseWindowSpec(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): WindowSpec {
+    public function parseWindowSpec(?Token &$token): WindowSpec
+    {
         $lp = $this->parser->eat($token, TokenKind::LeftParen);
         $base = null;
         $partitionBy = [];
@@ -118,7 +114,7 @@ final class WindowParser
     /**
      * @throws ParseError
      */
-    private function parseFrame(#[\SensitiveParameter] ?Token &$token): Frame
+    private function parseFrame(?Token &$token): Frame
     {
         $startTok = $token;
 
@@ -198,10 +194,8 @@ final class WindowParser
     /**
      * @throws ParseError
      */
-    private function parseFrameBound(
-        #[\SensitiveParameter]
-        ?Token &$token,
-    ): FrameBound {
+    private function parseFrameBound(?Token &$token): FrameBound
+    {
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }

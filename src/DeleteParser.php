@@ -22,7 +22,6 @@ final class DeleteParser
      * @param list<Cte> $ctes
      */
     public function parseDelete(
-        #[\SensitiveParameter]
         ?Token &$token,
         array $ctes,
         Token $startTok,

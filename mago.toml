@@ -41,7 +41,7 @@ no-assign-in-condition = { enabled = false }
 no-boolean-flag-parameter = { enabled = false }
 prefer-arrow-function = { enabled = true }
 yoda-conditions = { enabled = false }
-sensitive-parameter = { enabled = true }
+sensitive-parameter = { enabled = false }
 no-redundant-use = { enabled = true }
 no-variable-variable = { enabled = true }
 no-else-clause = { enabled = false }
