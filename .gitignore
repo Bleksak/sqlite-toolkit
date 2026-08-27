@@ -1,3 +1,4 @@
 .pi
 vendor
 .phpunit.cache/
+.profile/
