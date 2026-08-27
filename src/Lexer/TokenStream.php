@@ -8,8 +8,10 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\ParseError;
 
 /**
- * A pull-based cursor over a token generator. Only the tokens needed
- * for lookahead are buffered; the rest of the stream stays unscanned.
+ * A pull-based cursor over a token generator. The constructor starts
+ * the source at the first token; beyond that, only the tokens needed
+ * for lookahead are buffered and the rest of the stream stays
+ * unscanned.
  */
 final class TokenStream
 {
@@ -21,7 +23,20 @@ final class TokenStream
     public function __construct(
         /** @var \Generator<int, Token, mixed, mixed> */
         private readonly \Generator $source,
-    ) {}
+    ) {
+        // Start the source up to the first yield so pull() can always
+        // advance with next(); an unwound generator would skip its
+        // first token on the first next() call.
+        if (!$this->source->valid()) {
+            return;
+        }
+
+        $token = $this->source->current();
+        \assert($token instanceof Token);
+
+        $this->buffer[] = $token;
+        $this->last = $token;
+    }
 
     /** The token at the cursor, or null at the end of the input. */
     public function current(): ?Token
@@ -123,18 +138,12 @@ final class TokenStream
 
     /**
      * The next not-yet-buffered token, or null when the source is
-     * exhausted. The source is advanced only when a new token is
-     * requested, never ahead of it.
+     * exhausted. pull() runs only when a token is requested, so the
+     * source is never scanned ahead of the cursor.
      */
     private function pull(): ?Token
     {
-        // An unwound generator hands over its first token from valid() alone,
-        // but a started one needs next() to advance to the following yield.
-        // Having pulled a token (last !== null) is exactly the started state,
-        // so it stands in for a dedicated at-first flag.
-        if ($this->last !== null) {
-            $this->source->next();
-        }
+        $this->source->next();
 
         if (!$this->source->valid()) {
             return null;
