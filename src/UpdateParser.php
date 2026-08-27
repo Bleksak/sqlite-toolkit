@@ -23,23 +23,27 @@ final class UpdateParser
     /**
      * @param list<Cte> $ctes
      */
-    public function parseUpdate(array $ctes, Token $startTok): Update
-    {
-        $this->parser->advance(); // UPDATE
-        $policy = $this->parser->insert->parseOrConflict();
-        [$table, $db, $alias] = $this->parser->create->parseXFullname();
-        $indexHint = $this->parser->createTable->parseIndexHint();
-        $this->parser->expect(TokenKind::Set);
-        $sets = $this->parseSetItems();
-        $from = $this->parser->select->parseFrom();
+    public function parseUpdate(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        array $ctes,
+        Token $startTok,
+    ): Update {
+        $this->parser->next($token); // UPDATE
+        $policy = $this->parser->insert->parseOrConflict($token);
+        [$table, $db, $alias] = $this->parser->create->parseXFullname($token);
+        $indexHint = $this->parser->createTable->parseIndexHint($token);
+        $this->parser->eat($token, TokenKind::Set);
+        $sets = $this->parseSetItems($token);
+        $from = $this->parser->select->parseFrom($token);
         $where = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Where) {
-            $this->parser->advance();
-            $where = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::Where) {
+            $this->parser->next($token);
+            $where = $this->parser->expression->parseExpr($token);
         }
 
-        $returning = $this->parseReturning();
+        $returning = $this->parseReturning($token);
 
         $end = $sets[\count($sets) - 1]->end;
 
@@ -76,13 +80,13 @@ final class UpdateParser
      *
      * @throws ParseError
      */
-    public function parseSetItems(): array
+    public function parseSetItems(#[\SensitiveParameter] ?Token &$token): array
     {
-        $sets = [$this->parseSetItem()];
+        $sets = [$this->parseSetItem($token)];
 
-        while ($this->parser->peek()?->kind === TokenKind::Comma) {
-            $this->parser->advance();
-            $sets[] = $this->parseSetItem();
+        while ($token?->kind === TokenKind::Comma) {
+            $this->parser->next($token);
+            $sets[] = $this->parseSetItem($token);
         }
 
         return $sets;
@@ -91,10 +95,10 @@ final class UpdateParser
     /**
      * @throws ParseError
      */
-    private function parseSetItem(): SetItem
-    {
-        $token = $this->parser->peek();
-
+    private function parseSetItem(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): SetItem {
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }
@@ -102,21 +106,21 @@ final class UpdateParser
         $start = $token->start;
 
         if ($token->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
-            $columns = [$this->parser->parseName()];
+            $this->parser->next($token);
+            $columns = [$this->parser->parseName($token)];
 
-            while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                $this->parser->advance();
-                $columns[] = $this->parser->parseName();
+            while ($token?->kind === TokenKind::Comma) {
+                $this->parser->next($token);
+                $columns[] = $this->parser->parseName($token);
             }
 
-            $this->parser->expect(TokenKind::RightParen);
+            $this->parser->eat($token, TokenKind::RightParen);
         } else {
-            $columns = [$this->parser->parseName()];
+            $columns = [$this->parser->parseName($token)];
         }
 
-        $this->parser->expect(TokenKind::Equal);
-        $value = $this->parser->expression->parseExpr();
+        $this->parser->eat($token, TokenKind::Equal);
+        $value = $this->parser->expression->parseExpr($token);
 
         return new SetItem(
             columns: $columns,
@@ -129,14 +133,14 @@ final class UpdateParser
     /**
      * @return list<SelectItem>
      */
-    public function parseReturning(): array
+    public function parseReturning(#[\SensitiveParameter] ?Token &$token): array
     {
-        if (!($this->parser->peek()?->kind === TokenKind::Returning)) {
+        if (!($token?->kind === TokenKind::Returning)) {
             return [];
         }
 
-        $this->parser->advance();
+        $this->parser->next($token);
 
-        return $this->parser->select->parseSelectItems();
+        return $this->parser->select->parseSelectItems($token);
     }
 }

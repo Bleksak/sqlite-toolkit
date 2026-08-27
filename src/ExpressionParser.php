@@ -50,9 +50,11 @@ final class ExpressionParser
         private readonly Parser $parser,
     ) {}
 
-    public function parseExpr(): AbstractExpr
-    {
-        return $this->parseInfix(1);
+    public function parseExpr(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): AbstractExpr {
+        return $this->parseInfix($token, 1);
     }
 
     /**
@@ -64,12 +66,15 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseInfix(int $minPrec): AbstractExpr
-    {
-        $left = $this->parseOperand($minPrec);
+    private function parseInfix(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        int $minPrec,
+    ): AbstractExpr {
+        $left = $this->parseOperand($token, $minPrec);
 
-        while (($op = $this->matchInfix($minPrec)) !== null) {
-            $left = $this->foldInfix($left, $op);
+        while (($op = $this->matchInfix($token, $minPrec)) !== null) {
+            $left = $this->foldInfix($token, $left, $op);
         }
 
         return $left;
@@ -81,10 +86,11 @@ final class ExpressionParser
      * NOT BETWEEN, NOT LIKE, NOT GLOB, NOT REGEXP and NOT MATCH are
      * single operators at the comparison level.
      */
-    private function matchInfix(int $minPrec): ?InfixOperator
-    {
-        $token = $this->parser->peek();
-
+    private function matchInfix(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        int $minPrec,
+    ): ?InfixOperator {
         if ($token === null) {
             return null;
         }
@@ -101,8 +107,8 @@ final class ExpressionParser
             }
 
             if ($next->kind === TokenKind::Null) {
-                $this->parser->advance();
-                $null = $this->parser->advance();
+                $consumed = $this->parser->next($token);
+                $null = $this->parser->next($token);
 
                 return new InfixOperator(InfixKind::IsNotNull, end: $null->end);
             }
@@ -113,8 +119,8 @@ final class ExpressionParser
                 return null;
             }
 
-            $this->parser->advance();
-            $this->parser->advance();
+            $this->parser->next($token);
+            $consumed = $this->parser->next($token);
 
             return new InfixOperator($negated, not: true);
         }
@@ -125,9 +131,9 @@ final class ExpressionParser
             return null;
         }
 
-        $this->parser->advance();
+        $consumed = $this->parser->next($token);
 
-        return new InfixOperator($kind, end: $token->end);
+        return new InfixOperator($kind, end: $consumed->end);
     }
 
     /**
@@ -138,6 +144,8 @@ final class ExpressionParser
      * @throws ParseError
      */
     private function foldInfix(
+        #[\SensitiveParameter]
+        ?Token &$token,
         AbstractExpr $left,
         InfixOperator $op,
     ): AbstractExpr {
@@ -147,12 +155,12 @@ final class ExpressionParser
             return $this->binary(
                 $left,
                 $binary,
-                $this->parseInfix($op->kind->prec() + 1),
+                $this->parseInfix($token, $op->kind->prec() + 1),
             );
         }
 
         return match ($op->kind) {
-            InfixKind::Is => $this->parseIs($left),
+            InfixKind::Is => $this->parseIs($token, $left),
             InfixKind::IsNull => $this->isNullExpr(
                 $left,
                 IsMode::IsNull,
@@ -163,29 +171,37 @@ final class ExpressionParser
                 IsMode::NotNull,
                 $op->end,
             ),
-            InfixKind::In => $this->parseInExpr($left, $op->not),
-            InfixKind::Between => $this->parseBetweenExpr($left, $op->not),
+            InfixKind::In => $this->parseInExpr($token, $left, $op->not),
+            InfixKind::Between => $this->parseBetweenExpr(
+                $token,
+                $left,
+                $op->not,
+            ),
             InfixKind::Like => $this->parseLikeExpr(
+                $token,
                 $left,
                 LikeOp::Like,
                 $op->not,
             ),
             InfixKind::Glob => $this->parseLikeExpr(
+                $token,
                 $left,
                 LikeOp::Glob,
                 $op->not,
             ),
             InfixKind::Regexp => $this->parseLikeExpr(
+                $token,
                 $left,
                 LikeOp::Regexp,
                 $op->not,
             ),
             InfixKind::Match => $this->parseLikeExpr(
+                $token,
                 $left,
                 LikeOp::Match,
                 $op->not,
             ),
-            InfixKind::Collate => $this->parseCollateExpr($left),
+            InfixKind::Collate => $this->parseCollateExpr($token, $left),
             default => throw new \LogicException(\sprintf(
                 'no fold for %s',
                 $op->kind->name,
@@ -200,14 +216,14 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseOperand(int $minPrec): AbstractExpr
-    {
-        if (
-            $minPrec <= InfixKind::CMP
-            && $this->parser->peek()?->kind === TokenKind::Not
-        ) {
-            $not = $this->parser->advance();
-            $operand = $this->parseInfix(InfixKind::CMP);
+    private function parseOperand(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        int $minPrec,
+    ): AbstractExpr {
+        if ($minPrec <= InfixKind::CMP && $token?->kind === TokenKind::Not) {
+            $not = $this->parser->next($token);
+            $operand = $this->parseInfix($token, InfixKind::CMP);
 
             return new UnaryExpr(
                 op: UnaryOperator::Not,
@@ -217,13 +233,16 @@ final class ExpressionParser
             );
         }
 
-        return $this->parseUnary();
+        return $this->parseUnary($token);
     }
 
     /** COLLATE is postfix: the right side is a collation name, not an expression. */
-    private function parseCollateExpr(AbstractExpr $left): CollateExpr
-    {
-        $name = $this->parser->parseName();
+    private function parseCollateExpr(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        AbstractExpr $left,
+    ): CollateExpr {
+        $name = $this->parser->parseName($token);
 
         return new CollateExpr(
             expr: $left,
@@ -252,9 +271,13 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseInExpr(AbstractExpr $left, bool $not): InExpr
-    {
-        $rhs = $this->parseInRhs();
+    private function parseInExpr(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        AbstractExpr $left,
+        bool $not,
+    ): InExpr {
+        $rhs = $this->parseInRhs($token);
 
         return new InExpr(
             expr: $left,
@@ -272,12 +295,14 @@ final class ExpressionParser
      * @throws ParseError
      */
     private function parseBetweenExpr(
+        #[\SensitiveParameter]
+        ?Token &$token,
         AbstractExpr $left,
         bool $not,
     ): BetweenExpr {
-        $low = $this->parseInfix(InfixKind::COLLATE);
-        $this->parser->expect(TokenKind::And);
-        $high = $this->parseInfix(InfixKind::COLLATE);
+        $low = $this->parseInfix($token, InfixKind::COLLATE);
+        $this->parser->eat($token, TokenKind::And);
+        $high = $this->parseInfix($token, InfixKind::COLLATE);
 
         return new BetweenExpr(
             expr: $left,
@@ -295,16 +320,18 @@ final class ExpressionParser
      * @throws ParseError
      */
     private function parseLikeExpr(
+        #[\SensitiveParameter]
+        ?Token &$token,
         AbstractExpr $left,
         LikeOp $op,
         bool $not,
     ): LikeExpr {
-        $right = $this->parseInfix(InfixKind::COLLATE);
+        $right = $this->parseInfix($token, InfixKind::COLLATE);
         $escape = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Escape) {
-            $this->parser->advance();
-            $escape = $this->parseInfix(InfixKind::COLLATE);
+        if ($token?->kind === TokenKind::Escape) {
+            $this->parser->next($token);
+            $escape = $this->parseInfix($token, InfixKind::COLLATE);
         }
 
         return new LikeExpr(
@@ -321,18 +348,21 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseIs(AbstractExpr $left): IsExpr
-    {
-        $not = $this->parser->peek()?->kind === TokenKind::Not;
+    private function parseIs(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        AbstractExpr $left,
+    ): IsExpr {
+        $not = $token?->kind === TokenKind::Not;
 
         if ($not) {
-            $this->parser->advance();
+            $this->parser->next($token);
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Distinct) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::From);
-            $right = $this->parseInfix(InfixKind::COLLATE);
+        if ($token?->kind === TokenKind::Distinct) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::From);
+            $right = $this->parseInfix($token, InfixKind::COLLATE);
 
             return new IsExpr(
                 left: $left,
@@ -343,8 +373,8 @@ final class ExpressionParser
             );
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Null) {
-            $null = $this->parser->advance();
+        if ($token?->kind === TokenKind::Null) {
+            $null = $this->parser->next($token);
 
             return new IsExpr(
                 left: $left,
@@ -355,7 +385,7 @@ final class ExpressionParser
             );
         }
 
-        $right = $this->parseInfix(InfixKind::COLLATE);
+        $right = $this->parseInfix($token, InfixKind::COLLATE);
 
         return new IsExpr(
             left: $left,
@@ -369,66 +399,66 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    public function parseUnary(): AbstractExpr
-    {
-        $token = $this->parser->peek();
-
+    public function parseUnary(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): AbstractExpr {
         if ($token !== null && $token->kind === TokenKind::Plus) {
-            $this->parser->advance();
-            $operand = $this->parseUnary();
+            $consumed = $this->parser->next($token);
+            $operand = $this->parseUnary($token);
 
             return new UnaryExpr(
                 op: UnaryOperator::Plus,
                 operand: $operand,
-                start: $token->start,
+                start: $consumed->start,
                 end: $operand->end,
             );
         }
 
         if ($token !== null && $token->kind === TokenKind::Minus) {
-            $this->parser->advance();
-            $operand = $this->parseUnary();
+            $consumed = $this->parser->next($token);
+            $operand = $this->parseUnary($token);
 
             return new UnaryExpr(
                 op: UnaryOperator::Minus,
                 operand: $operand,
-                start: $token->start,
+                start: $consumed->start,
                 end: $operand->end,
             );
         }
 
         if ($token !== null && $token->kind === TokenKind::BitNot) {
-            $this->parser->advance();
-            $operand = $this->parseUnary();
+            $consumed = $this->parser->next($token);
+            $operand = $this->parseUnary($token);
 
             return new UnaryExpr(
                 op: UnaryOperator::BitNot,
                 operand: $operand,
-                start: $token->start,
+                start: $consumed->start,
                 end: $operand->end,
             );
         }
 
-        return $this->parseAtom();
+        return $this->parseAtom($token);
     }
 
     /**
      * @throws ParseError
      */
-    private function parseAtom(): AbstractExpr
-    {
-        $token = $this->parser->peek();
-
+    private function parseAtom(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): AbstractExpr {
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }
 
         if ($token->kind === TokenKind::LeftParen) {
             if ($this->parser->peekAt(1)?->kind === TokenKind::Select) {
-                return $this->parseSubquery();
+                return $this->parseSubquery($token);
             }
 
-            return $this->parseParen();
+            return $this->parseParen($token);
         }
 
         if ($token->kind === TokenKind::Integer) {
@@ -436,33 +466,36 @@ final class ExpressionParser
         }
 
         if ($token->kind === TokenKind::Real) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
             return new FloatLiteral(
-                value: $token->text,
-                start: $token->start,
-                end: $token->end,
+                value: $consumed->text,
+                start: $consumed->start,
+                end: $consumed->end,
             );
         }
 
         if ($token->kind === TokenKind::Blob) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
             return new BlobLiteral(
-                hex: $token->blobHex(),
-                start: $token->start,
-                end: $token->end,
+                hex: $consumed->blobHex(),
+                start: $consumed->start,
+                end: $consumed->end,
             );
         }
 
         if ($token->kind === TokenKind::Null) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
-            return new NullLiteral(start: $token->start, end: $token->end);
+            return new NullLiteral(
+                start: $consumed->start,
+                end: $consumed->end,
+            );
         }
 
         if ($token->kind === TokenKind::StringLiteral) {
-            return $this->parseStringLiteral();
+            return $this->parseStringLiteral($token);
         }
 
         if (
@@ -473,18 +506,18 @@ final class ExpressionParser
                 && $this->parser->peekAt(2)?->kind === TokenKind::When
             )
         ) {
-            return $this->parseCase();
+            return $this->parseCase($token);
         }
 
         if ($token->kind === TokenKind::Cast) {
-            return $this->parseCast();
+            return $this->parseCast($token);
         }
 
         if ($token->kind === TokenKind::Exists) {
-            $kw = $this->parser->advance();
-            $this->parser->expect(TokenKind::LeftParen);
-            $select = $this->parser->select->parseSelect();
-            $rp = $this->parser->expect(TokenKind::RightParen);
+            $kw = $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::LeftParen);
+            $select = $this->parser->select->parseSelect($token);
+            $rp = $this->parser->eat($token, TokenKind::RightParen);
 
             return new Exists(
                 select: $select,
@@ -494,29 +527,29 @@ final class ExpressionParser
         }
 
         if ($token->kind->isCtimeKeyword()) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
-            $kind = match ($token->kind) {
+            $kind = match ($consumed->kind) {
                 TokenKind::CurrentDate => CurrentTimeKind::Date,
                 TokenKind::CurrentTime => CurrentTimeKind::Time,
                 TokenKind::CurrentTimestamp => CurrentTimeKind::Timestamp,
                 default => throw $this->parser->error(
                     'unknown CURRENT keyword',
-                    $token,
+                    $consumed,
                 ),
             };
 
             return new CurrentTime(
                 kind: $kind,
-                start: $token->start,
-                end: $token->end,
+                start: $consumed->start,
+                end: $consumed->end,
             );
         }
 
         if ($token->kind === TokenKind::Variable) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
-            return $this->parser->parameter($token);
+            return $this->parser->parameter($consumed);
         }
 
         if ($this->parser->isExprName($token)) {
@@ -524,23 +557,23 @@ final class ExpressionParser
                 $word = $token->word();
 
                 if ($word === 'true' || $word === 'false') {
-                    $this->parser->advance();
+                    $consumed = $this->parser->next($token);
 
                     return new IntegerLiteral(
                         value: $word === 'true' ? '1' : '0',
-                        start: $token->start,
-                        end: $token->end,
+                        start: $consumed->start,
+                        end: $consumed->end,
                     );
                 }
             }
 
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
 
-            if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
-                return $this->parseCall($name);
+            if ($token?->kind === TokenKind::LeftParen) {
+                return $this->parseCall($token, $name);
             }
 
-            return $this->parseDotPath($name);
+            return $this->parseDotPath($token, $name);
         }
 
         throw $this->parser->error('expected expression', $token);
@@ -552,25 +585,27 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseParen(): AbstractExpr
-    {
-        $lp = $this->parser->advance();
-        $first = $this->parseExpr();
+    private function parseParen(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): AbstractExpr {
+        $lp = $this->parser->next($token);
+        $first = $this->parseExpr($token);
 
-        if ($this->parser->peek()?->kind === TokenKind::Comma) {
+        if ($token?->kind === TokenKind::Comma) {
             $items = [$first];
 
-            while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                $this->parser->advance();
-                $items[] = $this->parseExpr();
+            while ($token?->kind === TokenKind::Comma) {
+                $this->parser->next($token);
+                $items[] = $this->parseExpr($token);
             }
 
-            $rp = $this->parser->expect(TokenKind::RightParen);
+            $rp = $this->parser->eat($token, TokenKind::RightParen);
 
             return new Vector(items: $items, start: $lp->start, end: $rp->end);
         }
 
-        $this->parser->expect(TokenKind::RightParen);
+        $this->parser->eat($token, TokenKind::RightParen);
 
         return $first;
     }
@@ -578,76 +613,76 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseInRhs(): InRhsInterface
-    {
-        $token = $this->parser->peek();
-
+    private function parseInRhs(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): InRhsInterface {
         if ($token !== null && $token->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
-            if ($this->parser->peek()?->kind === TokenKind::Select) {
-                $select = $this->parser->select->parseSelect();
-                $rp = $this->parser->expect(TokenKind::RightParen);
+            if ($token?->kind === TokenKind::Select) {
+                $select = $this->parser->select->parseSelect($token);
+                $rp = $this->parser->eat($token, TokenKind::RightParen);
 
                 return new InSelect(
                     select: $select,
-                    start: $token->start,
+                    start: $consumed->start,
                     end: $rp->end,
                 );
             }
 
             $items = [];
 
-            if ($this->parser->peek()?->kind === TokenKind::RightParen) {
+            if ($token?->kind === TokenKind::RightParen) {
                 // empty list: IN ()
             } else {
-                $items[] = $this->parseExpr();
+                $items[] = $this->parseExpr($token);
 
-                while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                    $this->parser->advance();
-                    $items[] = $this->parseExpr();
+                while ($token?->kind === TokenKind::Comma) {
+                    $consumed = $this->parser->next($token);
+                    $items[] = $this->parseExpr($token);
                 }
             }
 
-            $rp = $this->parser->expect(TokenKind::RightParen);
+            $rp = $this->parser->eat($token, TokenKind::RightParen);
 
             return new InList(
                 items: $items,
-                start: $token->start,
+                start: $consumed->start,
                 end: $rp->end,
             );
         }
 
         // Table or table-valued function
-        $name = $this->parser->parseName();
+        $name = $this->parser->parseName($token);
         $db = null;
 
         if (
-            $this->parser->peek()?->kind === TokenKind::Dot
+            $token?->kind === TokenKind::Dot
             && $this->parser->isName($this->parser->peekAt(1))
         ) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $db = $name;
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
         }
 
         $funcArgs = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::LeftParen) {
+            $this->parser->next($token);
 
-            if ($this->parser->peek()?->kind === TokenKind::RightParen) {
+            if ($token?->kind === TokenKind::RightParen) {
                 // f()
             } else {
-                $funcArgs[] = $this->parseExpr();
+                $funcArgs[] = $this->parseExpr($token);
 
-                while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                    $this->parser->advance();
-                    $funcArgs[] = $this->parseExpr();
+                while ($token?->kind === TokenKind::Comma) {
+                    $this->parser->next($token);
+                    $funcArgs[] = $this->parseExpr($token);
                 }
             }
 
-            $this->parser->expect(TokenKind::RightParen);
+            $this->parser->eat($token, TokenKind::RightParen);
         }
 
         return new InTable(
@@ -662,14 +697,16 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseStringLiteral(): StringLiteral
-    {
-        $token = $this->parser->advance();
+    private function parseStringLiteral(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): StringLiteral {
+        $consumed = $this->parser->next($token);
 
         return new StringLiteral(
-            value: $token->unquoted(),
-            start: $token->start,
-            end: $token->end,
+            value: $consumed->unquoted(),
+            start: $consumed->start,
+            end: $consumed->end,
         );
     }
 
@@ -690,20 +727,23 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseDotPath(Name $first): DotPath
-    {
+    private function parseDotPath(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        Name $first,
+    ): DotPath {
         $parts = [$first];
 
         while (
-            $this->parser->peek()?->kind === TokenKind::Dot
+            $token?->kind === TokenKind::Dot
             && $this->parser->isName($this->parser->peekAt(1))
         ) {
             if (\count($parts) >= 3) {
                 throw $this->parser->error('too many dots in path');
             }
 
-            $this->parser->advance();
-            $parts[] = $this->parser->parseName();
+            $this->parser->next($token);
+            $parts[] = $this->parser->parseName($token);
         }
 
         $last = $parts[\count($parts) - 1];
@@ -720,62 +760,62 @@ final class ExpressionParser
      *
      * @throws ParseError
      */
-    private function parseCall(Name $name): Call
-    {
-        $this->parser->expect(TokenKind::LeftParen);
+    private function parseCall(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        Name $name,
+    ): Call {
+        $this->parser->eat($token, TokenKind::LeftParen);
         $star = false;
         $distinct = null;
         $args = [];
 
-        $token = $this->parser->peek();
-
         if (!($token?->kind === TokenKind::RightParen)) {
             if ($token?->kind === TokenKind::Distinct) {
-                $this->parser->advance();
+                $this->parser->next($token);
                 $distinct = Distinct::Distinct;
             } elseif ($token?->kind === TokenKind::All) {
-                $this->parser->advance();
+                $this->parser->next($token);
                 $distinct = Distinct::All;
             } else {
-                $token = $this->parser->peek();
             }
 
             if ($token?->kind === TokenKind::Star) {
-                $this->parser->advance();
+                $this->parser->next($token);
                 $star = true;
             } else {
-                $args[] = $this->parseExpr();
+                $args[] = $this->parseExpr($token);
 
-                while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                    $this->parser->advance();
-                    $args[] = $this->parseExpr();
+                while ($token?->kind === TokenKind::Comma) {
+                    $this->parser->next($token);
+                    $args[] = $this->parseExpr($token);
                 }
             }
         }
 
         $orderBy = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::Order) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::By);
-            $orderBy = $this->parser->select->parseSortItems();
+        if ($token?->kind === TokenKind::Order) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::By);
+            $orderBy = $this->parser->select->parseSortItems($token);
         }
 
-        $rp = $this->parser->expect(TokenKind::RightParen);
+        $rp = $this->parser->eat($token, TokenKind::RightParen);
 
         $filter = null;
         $window = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Filter) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::LeftParen);
-            $this->parser->expect(TokenKind::Where);
-            $filter = $this->parseExpr();
-            $this->parser->expect(TokenKind::RightParen);
+        if ($token?->kind === TokenKind::Filter) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::LeftParen);
+            $this->parser->eat($token, TokenKind::Where);
+            $filter = $this->parseExpr($token);
+            $this->parser->eat($token, TokenKind::RightParen);
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Over) {
-            $window = $this->parser->window->parseWindowRef();
+        if ($token?->kind === TokenKind::Over) {
+            $window = $this->parser->window->parseWindowRef($token);
         }
 
         $end = $rp->end;
@@ -804,11 +844,13 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseSubquery(): Subquery
-    {
-        $lp = $this->parser->advance();
-        $select = $this->parser->select->parseSelect();
-        $rp = $this->parser->expect(TokenKind::RightParen);
+    private function parseSubquery(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): Subquery {
+        $lp = $this->parser->next($token);
+        $select = $this->parser->select->parseSelect($token);
+        $rp = $this->parser->eat($token, TokenKind::RightParen);
 
         return new Subquery(select: $select, start: $lp->start, end: $rp->end);
     }
@@ -816,44 +858,39 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseCase(): CaseExpr
+    private function parseCase(#[\SensitiveParameter] ?Token &$token): CaseExpr
     {
-        $kw = $this->parser->advance();
+        $kw = $this->parser->next($token);
         $operand = null;
 
-        $token = $this->parser->peek();
-
         if (!($token?->kind === TokenKind::When)) {
-            $operand = $this->parseExpr();
-            $token = $this->parser->peek();
+            $operand = $this->parseExpr($token);
         }
 
         $whens = [];
 
         while ($token !== null && $token->kind === TokenKind::When) {
-            $this->parser->advance();
-            $cond = $this->parseExpr();
-            $this->parser->expect(TokenKind::Then);
-            $result = $this->parseExpr();
+            $consumed = $this->parser->next($token);
+            $cond = $this->parseExpr($token);
+            $this->parser->eat($token, TokenKind::Then);
+            $result = $this->parseExpr($token);
 
             $whens[] = new When(
                 cond: $cond,
                 result: $result,
-                start: $token->start,
+                start: $consumed->start,
                 end: $result->end,
             );
-
-            $token = $this->parser->peek();
         }
 
         $elseExpr = null;
 
         if ($token?->kind === TokenKind::Else) {
-            $this->parser->advance();
-            $elseExpr = $this->parseExpr();
+            $this->parser->next($token);
+            $elseExpr = $this->parseExpr($token);
         }
 
-        $endTok = $this->parser->expect(TokenKind::End);
+        $endTok = $this->parser->eat($token, TokenKind::End);
 
         return new CaseExpr(
             operand: $operand,
@@ -867,14 +904,14 @@ final class ExpressionParser
     /**
      * @throws ParseError
      */
-    private function parseCast(): Cast
+    private function parseCast(#[\SensitiveParameter] ?Token &$token): Cast
     {
-        $kw = $this->parser->advance();
-        $this->parser->expect(TokenKind::LeftParen);
-        $expr = $this->parseExpr();
-        $this->parser->expect(TokenKind::As);
-        $type = $this->parser->parseTypeName();
-        $rp = $this->parser->expect(TokenKind::RightParen);
+        $kw = $this->parser->next($token);
+        $this->parser->eat($token, TokenKind::LeftParen);
+        $expr = $this->parseExpr($token);
+        $this->parser->eat($token, TokenKind::As);
+        $type = $this->parser->parseTypeName($token);
+        $rp = $this->parser->eat($token, TokenKind::RightParen);
 
         return new Cast(
             expr: $expr,
@@ -892,17 +929,17 @@ final class ExpressionParser
      */
     private function parseInteger(
         #[\SensitiveParameter]
-        Token $token,
+        ?Token &$token,
     ): AbstractExpr {
         $next = $this->parser->peekAt(1);
 
         if ($next !== null && $next->kind === TokenKind::Dot) {
-            $this->parser->advance();
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
+            $this->parser->next($token);
 
             return new FloatLiteral(
-                value: $this->parser->sqlSpan($token->start, $next->end),
-                start: $token->start,
+                value: $this->parser->sqlSpan($consumed->start, $next->end),
+                start: $consumed->start,
                 end: $next->end,
             );
         }
@@ -915,14 +952,14 @@ final class ExpressionParser
      */
     private function parseIntegerLiteral(
         #[\SensitiveParameter]
-        Token $token,
-    ): IntegerLiteral {
-        $this->parser->advance();
+        ?Token &$token,
+    ): AbstractExpr {
+        $consumed = $this->parser->next($token);
 
         return new IntegerLiteral(
-            value: $token->text,
-            start: $token->start,
-            end: $token->end,
+            value: $consumed->text,
+            start: $consumed->start,
+            end: $consumed->end,
         );
     }
 }

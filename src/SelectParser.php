@@ -43,9 +43,9 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    public function parseSelect(): Select
+    public function parseSelect(#[\SensitiveParameter] ?Token &$token): Select
     {
-        $startTok = $this->parser->peek();
+        $startTok = $token;
 
         if ($startTok === null) {
             throw $this->parser->error('unexpected end of input');
@@ -55,22 +55,24 @@ final class SelectParser
         $recursive = false;
 
         if ($startTok->kind === TokenKind::With) {
-            $this->parser->advance();
-            [$ctes, $recursive] = $this->parseCtes();
+            $this->parser->next($token);
+            [$ctes, $recursive] = $this->parseCtes($token);
         }
 
-        return $this->parseSelectCore($ctes, $recursive, $startTok);
+        return $this->parseSelectCore($token, $ctes, $recursive, $startTok);
     }
 
     /**
      * @param list<Cte> $ctes
      */
     public function parseSelectCore(
+        #[\SensitiveParameter]
+        ?Token &$token,
         array $ctes,
         bool $recursive,
         Token $startTok,
     ): Select {
-        $body = $this->parseSelectOp();
+        $body = $this->parseSelectOp($token);
 
         /** @var AbstractAstNode&SelectOpInterface $body */
 
@@ -90,20 +92,20 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    public function parseCtes(): array
+    public function parseCtes(#[\SensitiveParameter] ?Token &$token): array
     {
         $recursive = false;
 
-        if ($this->parser->peek()?->kind === TokenKind::Recursive) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Recursive) {
+            $this->parser->next($token);
             $recursive = true;
         }
 
-        $ctes = [$this->parseCte()];
+        $ctes = [$this->parseCte($token)];
 
-        while ($this->parser->peek()?->kind === TokenKind::Comma) {
-            $this->parser->advance();
-            $ctes[] = $this->parseCte();
+        while ($token?->kind === TokenKind::Comma) {
+            $this->parser->next($token);
+            $ctes[] = $this->parseCte($token);
         }
 
         return [$ctes, $recursive];
@@ -112,43 +114,42 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseCte(): Cte
+    private function parseCte(#[\SensitiveParameter] ?Token &$token): Cte
     {
-        $name = $this->parser->parseName();
+        $name = $this->parser->parseName($token);
         $columns = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
-            $columns = [$this->parser->parseName()];
+        if ($token?->kind === TokenKind::LeftParen) {
+            $this->parser->next($token);
+            $columns = [$this->parser->parseName($token)];
 
-            while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                $this->parser->advance();
-                $columns[] = $this->parser->parseName();
+            while ($token?->kind === TokenKind::Comma) {
+                $this->parser->next($token);
+                $columns[] = $this->parser->parseName($token);
             }
 
-            $this->parser->expect(TokenKind::RightParen);
+            $this->parser->eat($token, TokenKind::RightParen);
         }
 
-        $this->parser->expect(TokenKind::As);
+        $this->parser->eat($token, TokenKind::As);
 
         $materialized = CteMaterialized::Any;
-        $token = $this->parser->peek();
 
         if (
             $token?->kind === TokenKind::Not
             && $this->parser->peekAt(1)?->kind === TokenKind::Materialized
         ) {
-            $this->parser->advance();
-            $this->parser->advance();
+            $this->parser->next($token);
+            $consumed = $this->parser->next($token);
             $materialized = CteMaterialized::No;
         } elseif ($token?->kind === TokenKind::Materialized) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $materialized = CteMaterialized::Yes;
         }
 
-        $this->parser->expect(TokenKind::LeftParen);
-        $select = $this->parseSelect();
-        $rp = $this->parser->expect(TokenKind::RightParen);
+        $this->parser->eat($token, TokenKind::LeftParen);
+        $select = $this->parseSelect($token);
+        $rp = $this->parser->eat($token, TokenKind::RightParen);
 
         return new Cte(
             name: $name,
@@ -163,33 +164,33 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSelectOp(): SelectOpInterface
-    {
-        $token = $this->parser->peek();
-
+    private function parseSelectOp(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): SelectOpInterface {
         if ($token?->kind === TokenKind::Select) {
-            $first = $this->parseSingleSelect();
+            $first = $this->parseSingleSelect($token);
         } elseif ($token?->kind === TokenKind::Values) {
-            $first = $this->parseValues();
+            $first = $this->parseValues($token);
         } else {
             throw $this->parser->error('expected SELECT or VALUES');
         }
 
         $terms = [];
-        $next = $this->parser->peek();
+        $next = $token;
 
         while (
             $next?->kind === TokenKind::Union
             || $next?->kind === TokenKind::Except
             || $next?->kind === TokenKind::Intersect
         ) {
-            $opTok = $this->parser->advance();
+            $opTok = $this->parser->next($token);
 
             if (
                 $opTok->kind === TokenKind::Union
-                && $this->parser->peek()?->kind === TokenKind::All
+                && $token?->kind === TokenKind::All
             ) {
-                $this->parser->advance();
+                $this->parser->next($token);
                 $op = CompoundOp::UnionAll;
             } else {
                 $op = match (true) {
@@ -204,12 +205,10 @@ final class SelectParser
                 };
             }
 
-            $token = $this->parser->peek();
-
             if ($token?->kind === TokenKind::Select) {
-                $select = $this->parseSingleSelect();
+                $select = $this->parseSingleSelect($token);
             } elseif ($token?->kind === TokenKind::Values) {
-                $select = $this->parseValues();
+                $select = $this->parseValues($token);
             } else {
                 throw $this->parser->error('expected SELECT or VALUES');
             }
@@ -221,7 +220,7 @@ final class SelectParser
                 end: $select->end,
             );
 
-            $next = $this->parser->peek();
+            $next = $token;
         }
 
         if ($terms === []) {
@@ -241,56 +240,57 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSingleSelect(): SingleSelect
-    {
-        $keyword = $this->parser->expect(TokenKind::Select);
+    private function parseSingleSelect(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): SingleSelect {
+        $keyword = $this->parser->eat($token, TokenKind::Select);
 
         $distinct = Distinct::None;
-        $token = $this->parser->peek();
 
         if ($token?->kind === TokenKind::Distinct) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $distinct = Distinct::Distinct;
         } elseif ($token?->kind === TokenKind::All) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $distinct = Distinct::All;
         }
 
-        $items = $this->parseSelectItems();
-        $from = $this->parseFrom();
+        $items = $this->parseSelectItems($token);
+        $from = $this->parseFrom($token);
         $where = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Where) {
-            $this->parser->advance();
-            $where = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::Where) {
+            $this->parser->next($token);
+            $where = $this->parser->expression->parseExpr($token);
         }
 
         $groupBy = [];
         $having = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Group) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::By);
-            $groupBy[] = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::Group) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::By);
+            $groupBy[] = $this->parser->expression->parseExpr($token);
 
-            while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                $this->parser->advance();
-                $groupBy[] = $this->parser->expression->parseExpr();
+            while ($token?->kind === TokenKind::Comma) {
+                $this->parser->next($token);
+                $groupBy[] = $this->parser->expression->parseExpr($token);
             }
 
-            if ($this->parser->peek()?->kind === TokenKind::Having) {
-                $this->parser->advance();
-                $having = $this->parser->expression->parseExpr();
+            if ($token?->kind === TokenKind::Having) {
+                $this->parser->next($token);
+                $having = $this->parser->expression->parseExpr($token);
             }
         }
 
         $window = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::Window) {
-            $this->parser->advance();
-            $wName = $this->parser->parseName();
-            $this->parser->expect(TokenKind::As);
-            $wSpec = $this->parser->window->parseWindowSpec();
+        if ($token?->kind === TokenKind::Window) {
+            $this->parser->next($token);
+            $wName = $this->parser->parseName($token);
+            $this->parser->eat($token, TokenKind::As);
+            $wSpec = $this->parser->window->parseWindowSpec($token);
 
             $window[] = new WindowDefn(
                 name: $wName,
@@ -299,11 +299,11 @@ final class SelectParser
                 end: $wSpec->end,
             );
 
-            while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                $this->parser->advance();
-                $wName = $this->parser->parseName();
-                $this->parser->expect(TokenKind::As);
-                $wSpec = $this->parser->window->parseWindowSpec();
+            while ($token?->kind === TokenKind::Comma) {
+                $this->parser->next($token);
+                $wName = $this->parser->parseName($token);
+                $this->parser->eat($token, TokenKind::As);
+                $wSpec = $this->parser->window->parseWindowSpec($token);
 
                 $window[] = new WindowDefn(
                     name: $wName,
@@ -316,16 +316,16 @@ final class SelectParser
 
         $orderBy = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::Order) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::By);
-            $orderBy = $this->parseSortItems();
+        if ($token?->kind === TokenKind::Order) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::By);
+            $orderBy = $this->parseSortItems($token);
         }
 
         $limit = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Limit) {
-            $limit = $this->parseLimit();
+        if ($token?->kind === TokenKind::Limit) {
+            $limit = $this->parseLimit($token);
         }
 
         $end = $items[\count($items) - 1]->end;
@@ -376,15 +376,17 @@ final class SelectParser
     /**
      * Parses a keyword token that is used as a plain identifier.
      */
-    private function parseKeywordName(#[\SensitiveParameter] Token $token): Name
-    {
-        $this->parser->advance();
+    private function parseKeywordName(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): Name {
+        $consumed = $this->parser->next($token);
 
         return new Name(
-            text: $token->text,
+            text: $consumed->text,
             quoted: false,
-            start: $token->start,
-            end: $token->end,
+            start: $consumed->start,
+            end: $consumed->end,
         );
     }
 
@@ -393,21 +395,21 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseValueRow(): array
+    private function parseValueRow(#[\SensitiveParameter] ?Token &$token): array
     {
-        $this->parser->expect(TokenKind::LeftParen);
+        $this->parser->eat($token, TokenKind::LeftParen);
         $row = [];
 
-        if (!($this->parser->peek()?->kind === TokenKind::RightParen)) {
-            $row[] = $this->parser->expression->parseExpr();
+        if ($token === null || $token->kind !== TokenKind::RightParen) {
+            $row[] = $this->parser->expression->parseExpr($token);
 
-            while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                $this->parser->advance();
-                $row[] = $this->parser->expression->parseExpr();
+            while ($token?->kind === TokenKind::Comma) {
+                $this->parser->next($token);
+                $row[] = $this->parser->expression->parseExpr($token);
             }
         }
 
-        $rp = $this->parser->expect(TokenKind::RightParen);
+        $rp = $this->parser->eat($token, TokenKind::RightParen);
 
         return [$row, $rp];
     }
@@ -415,17 +417,17 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    public function parseValues(): Values
+    public function parseValues(#[\SensitiveParameter] ?Token &$token): Values
     {
-        $keyword = $this->parser->expect(TokenKind::Values);
+        $keyword = $this->parser->eat($token, TokenKind::Values);
         $rows = [];
-        [$row, $rp] = $this->parseValueRow();
+        [$row, $rp] = $this->parseValueRow($token);
         $rows[] = $row;
         $end = $rp->end;
 
-        while ($this->parser->peek()?->kind === TokenKind::Comma) {
-            $this->parser->advance();
-            [$row, $rp] = $this->parseValueRow();
+        while ($token?->kind === TokenKind::Comma) {
+            $this->parser->next($token);
+            [$row, $rp] = $this->parseValueRow($token);
             $rows[] = $row;
             $end = $rp->end;
         }
@@ -436,13 +438,15 @@ final class SelectParser
     /**
      * @return list<SelectItem>
      */
-    public function parseSelectItems(): array
-    {
-        $items = [$this->parseSelectItem()];
+    public function parseSelectItems(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): array {
+        $items = [$this->parseSelectItem($token)];
 
-        while ($this->parser->peek()?->kind === TokenKind::Comma) {
-            $this->parser->advance();
-            $items[] = $this->parseSelectItem();
+        while ($token?->kind === TokenKind::Comma) {
+            $this->parser->next($token);
+            $items[] = $this->parseSelectItem($token);
         }
 
         return $items;
@@ -451,10 +455,10 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSelectItem(): SelectItem
-    {
-        $token = $this->parser->peek();
-
+    private function parseSelectItem(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): SelectItem {
         if ($token === null) {
             throw $this->parser->error('unexpected end of input');
         }
@@ -462,14 +466,14 @@ final class SelectParser
         $start = $token->start;
 
         if ($token->kind === TokenKind::Star) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
             return new SelectItem(
-                expr: new Star(start: $start, end: $token->end),
+                expr: new Star(start: $start, end: $consumed->end),
                 starTable: null,
                 alias: null,
                 start: $start,
-                end: $token->end,
+                end: $consumed->end,
             );
         }
 
@@ -478,9 +482,9 @@ final class SelectParser
             && $this->parser->peekAt(1)?->kind === TokenKind::Dot
             && $this->parser->peekAt(2)?->kind === TokenKind::Star
         ) {
-            $name = $this->parser->parseName();
-            $this->parser->advance();
-            $star = $this->parser->advance();
+            $name = $this->parser->parseName($token);
+            $this->parser->next($token);
+            $star = $this->parser->next($token);
 
             return new SelectItem(
                 expr: null,
@@ -491,9 +495,9 @@ final class SelectParser
             );
         }
 
-        $expr = $this->parser->expression->parseExpr();
+        $expr = $this->parser->expression->parseExpr($token);
 
-        return $this->finishSelectItem($expr, $start);
+        return $this->finishSelectItem($token, $expr, $start);
     }
 
     /**
@@ -501,13 +505,13 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    public function parseSortItems(): array
+    public function parseSortItems(#[\SensitiveParameter] ?Token &$token): array
     {
-        $items = [$this->parseSortItem()];
+        $items = [$this->parseSortItem($token)];
 
-        while ($this->parser->peek()?->kind === TokenKind::Comma) {
-            $this->parser->advance();
-            $items[] = $this->parseSortItem();
+        while ($token?->kind === TokenKind::Comma) {
+            $this->parser->next($token);
+            $items[] = $this->parseSortItem($token);
         }
 
         return $items;
@@ -516,40 +520,40 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseSortItem(): SortItem
-    {
-        $start = $this->parser->peek();
+    private function parseSortItem(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): SortItem {
+        $start = $token;
 
         if ($start === null) {
             throw $this->parser->error('unexpected end of input');
         }
 
-        $expr = $this->parser->expression->parseExpr();
+        $expr = $this->parser->expression->parseExpr($token);
         $order = null;
         $nulls = null;
         $last = $expr;
 
-        $token = $this->parser->peek();
-
         if ($token?->kind === TokenKind::Asc) {
-            $last = $this->parser->advance();
+            $last = $this->parser->next($token);
             $order = SortOrder::Asc;
         } elseif ($token?->kind === TokenKind::Desc) {
-            $last = $this->parser->advance();
+            $last = $this->parser->next($token);
             $order = SortOrder::Desc;
         }
 
-        $next = $this->parser->peek();
+        $next = $token;
 
         if ($next?->kind === TokenKind::Nulls) {
-            $this->parser->advance();
-            $after = $this->parser->peek();
+            $this->parser->next($token);
+            $after = $token;
 
             if ($after?->kind === TokenKind::First) {
-                $last = $this->parser->advance();
+                $last = $this->parser->next($token);
                 $nulls = SortNulls::First;
             } elseif ($after?->kind === TokenKind::Last) {
-                $last = $this->parser->advance();
+                $last = $this->parser->next($token);
                 $nulls = SortNulls::Last;
             } else {
                 throw $this->parser->error(
@@ -573,20 +577,18 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseLimit(): Limit
+    private function parseLimit(#[\SensitiveParameter] ?Token &$token): Limit
     {
-        $kw = $this->parser->advance();
-        $count = $this->parser->expression->parseExpr();
+        $kw = $this->parser->next($token);
+        $count = $this->parser->expression->parseExpr($token);
         $offset = null;
-
-        $token = $this->parser->peek();
 
         if (
             $token?->kind === TokenKind::Comma
             || $token?->kind === TokenKind::Offset
         ) {
-            $this->parser->advance();
-            $offset = $this->parser->expression->parseExpr();
+            $this->parser->next($token);
+            $offset = $this->parser->expression->parseExpr($token);
         }
 
         return new Limit(
@@ -601,16 +603,18 @@ final class SelectParser
      * @throws ParseError
      */
     private function finishSelectItem(
+        #[\SensitiveParameter]
+        ?Token &$token,
         AbstractExpr $expr,
         int $start,
     ): SelectItem {
         $alias = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::As) {
-            $this->parser->advance();
-            $alias = $this->parser->parseName();
-        } elseif ($this->parser->isName($this->parser->peek())) {
-            $alias = $this->parser->parseName();
+        if ($token?->kind === TokenKind::As) {
+            $this->parser->next($token);
+            $alias = $this->parser->parseName($token);
+        } elseif ($this->parser->isName($token)) {
+            $alias = $this->parser->parseName($token);
         }
 
         return new SelectItem(
@@ -627,15 +631,15 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    public function parseFrom(): array
+    public function parseFrom(#[\SensitiveParameter] ?Token &$token): array
     {
-        if (!($this->parser->peek()?->kind === TokenKind::From)) {
+        if (!($token?->kind === TokenKind::From)) {
             return [];
         }
 
-        $this->parser->advance();
+        $this->parser->next($token);
 
-        return $this->parseFromTerms();
+        return $this->parseFromTerms($token);
     }
 
     /**
@@ -643,11 +647,12 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseFromTerms(): array
-    {
-        $terms = [$this->parseFromTerm()];
+    private function parseFromTerms(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): array {
+        $terms = [$this->parseFromTerm($token)];
 
-        $token = $this->parser->peek();
         /** @var JoinType $type */
         $type = JoinType::Inner;
         $on = null;
@@ -661,15 +666,15 @@ final class SelectParser
             $using = [];
 
             if ($token !== null && $token->kind === TokenKind::Comma) {
-                $this->parser->advance();
+                $consumed = $this->parser->next($token);
                 $type = JoinType::Comma;
-                $joinEnd = $token;
+                $joinEnd = $consumed;
             } else {
-                [$type, $token, $joinEnd] = $this->parseJoinKw();
+                [$type, $consumed, $joinEnd] = $this->parseJoinKw($token);
             }
 
-            $term = $this->parseFromTerm();
-            $jTok = $this->parser->peek();
+            $term = $this->parseFromTerm($token);
+            $jTok = $token;
 
             if ($jTok?->kind === TokenKind::On) {
                 if ($type === JoinType::Natural || $type === JoinType::Cross) {
@@ -679,31 +684,31 @@ final class SelectParser
                     );
                 }
 
-                $this->parser->advance();
-                $on = $this->parser->expression->parseExpr();
+                $consumed = $this->parser->next($token);
+                $on = $this->parser->expression->parseExpr($token);
                 $joinEnd = $on;
             } elseif ($jTok?->kind === TokenKind::Using) {
-                $this->parser->advance();
-                $this->parser->expect(TokenKind::LeftParen);
+                $consumed = $this->parser->next($token);
+                $this->parser->eat($token, TokenKind::LeftParen);
 
                 $using = [];
-                $name = $this->parser->parseName();
+                $name = $this->parser->parseName($token);
                 $using[] = $name;
 
-                while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                    $this->parser->advance();
-                    $name = $this->parser->parseName();
+                while ($token?->kind === TokenKind::Comma) {
+                    $consumed = $this->parser->next($token);
+                    $name = $this->parser->parseName($token);
                     $using[] = $name;
                 }
 
-                $joinEnd = $this->parser->expect(TokenKind::RightParen);
+                $joinEnd = $this->parser->eat($token, TokenKind::RightParen);
             }
 
             $join = new Join(
                 type: $type,
                 on: $on,
                 using: $using,
-                start: $token->start,
+                start: $consumed->start,
                 end: $joinEnd->end,
             );
             $terms[] = new FromTerm(
@@ -714,8 +719,6 @@ final class SelectParser
                 start: $term->start,
                 end: \max($term->end, $join->end),
             );
-
-            $token = $this->parser->peek();
         }
 
         return $terms;
@@ -729,9 +732,9 @@ final class SelectParser
      *
      * @throws ParseError
      */
-    private function parseJoinKw(): array
+    private function parseJoinKw(#[\SensitiveParameter] ?Token &$token): array
     {
-        $startTok = $this->parser->peek();
+        $startTok = $token;
 
         if ($startTok === null) {
             throw $this->parser->error('unexpected end of input');
@@ -739,12 +742,10 @@ final class SelectParser
 
         $type = JoinType::Inner;
 
-        $token = $this->parser->peek();
-
         if ($token?->kind->isJoinKeyword()) {
-            $this->parser->advance();
+            $consumed = $this->parser->next($token);
 
-            $type = match ($token->kind) {
+            $type = match ($consumed->kind) {
                 TokenKind::Cross => JoinType::Cross,
                 TokenKind::Natural => JoinType::Natural,
                 TokenKind::Left => JoinType::Left,
@@ -753,12 +754,12 @@ final class SelectParser
                 default => JoinType::Inner,
             };
 
-            if ($this->parser->peek()?->kind === TokenKind::Outer) {
-                $this->parser->advance();
+            if ($token?->kind === TokenKind::Outer) {
+                $this->parser->next($token);
             }
         }
 
-        $last = $this->parser->expect(TokenKind::Join);
+        $last = $this->parser->eat($token, TokenKind::Join);
 
         return [$type, $startTok, $last];
     }
@@ -766,22 +767,23 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseFromTerm(): FromTerm
-    {
-        $source = $this->parseFromSource();
+    private function parseFromTerm(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): FromTerm {
+        $source = $this->parseFromSource($token);
         $alias = null;
-        $token = $this->parser->peek();
 
         if ($token?->kind === TokenKind::As) {
-            $this->parser->advance();
-            $alias = $this->parser->parseName();
+            $this->parser->next($token);
+            $alias = $this->parser->parseName($token);
         } elseif (
             $this->parser->isName($token) && !$token?->kind->isJoinKeyword()
         ) {
-            $alias = $this->parser->parseName();
+            $alias = $this->parser->parseName($token);
         }
 
-        $indexHint = $this->parser->createTable->parseIndexHint();
+        $indexHint = $this->parser->createTable->parseIndexHint($token);
 
         $end = $source->end;
 
@@ -806,15 +808,15 @@ final class SelectParser
     /**
      * @throws ParseError
      */
-    private function parseFromSource(): FromSource
-    {
-        $token = $this->parser->peek();
-
+    private function parseFromSource(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): FromSource {
         if ($token?->kind === TokenKind::LeftParen) {
             if ($this->parser->peekAt(1)?->kind === TokenKind::Select) {
-                $lp = $this->parser->advance();
-                $select = $this->parseSelect();
-                $rp = $this->parser->expect(TokenKind::RightParen);
+                $lp = $this->parser->next($token);
+                $select = $this->parseSelect($token);
+                $rp = $this->parser->eat($token, TokenKind::RightParen);
 
                 return new FromSource(
                     name: null,
@@ -827,9 +829,9 @@ final class SelectParser
                 );
             }
 
-            $lp = $this->parser->advance();
-            $terms = $this->parseFromTerms();
-            $rp = $this->parser->expect(TokenKind::RightParen);
+            $lp = $this->parser->next($token);
+            $terms = $this->parseFromTerms($token);
+            $rp = $this->parser->eat($token, TokenKind::RightParen);
 
             return new FromSource(
                 name: null,
@@ -845,32 +847,32 @@ final class SelectParser
         $name = $token?->kind->isJoinKeyword()
         && !$this->parser->isJoinStart($token)
             ? $this->parseKeywordName($token)
-            : $this->parser->parseName();
+            : $this->parser->parseName($token);
         $db = null;
 
         if (
-            $this->parser->peek()?->kind === TokenKind::Dot
+            $token?->kind === TokenKind::Dot
             && $this->parser->isName($this->parser->peekAt(1))
         ) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $db = $name;
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
+        if ($this->parser->peekAt(0)?->kind === TokenKind::LeftParen) {
+            $this->parser->next($token);
             $args = [];
 
-            if (!($this->parser->peek()?->kind === TokenKind::RightParen)) {
-                $args[] = $this->parser->expression->parseExpr();
+            if ($token === null || $token->kind !== TokenKind::RightParen) {
+                $args[] = $this->parser->expression->parseExpr($token);
 
-                while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                    $this->parser->advance();
-                    $args[] = $this->parser->expression->parseExpr();
+                while ($token?->kind === TokenKind::Comma) {
+                    $this->parser->next($token);
+                    $args[] = $this->parser->expression->parseExpr($token);
                 }
             }
 
-            $rp = $this->parser->expect(TokenKind::RightParen);
+            $rp = $this->parser->eat($token, TokenKind::RightParen);
 
             return new FromSource(
                 name: $name,

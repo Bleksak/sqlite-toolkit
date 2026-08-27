@@ -21,20 +21,24 @@ final class DeleteParser
     /**
      * @param list<Cte> $ctes
      */
-    public function parseDelete(array $ctes, Token $startTok): Delete
-    {
-        $this->parser->advance(); // DELETE
-        $this->parser->expect(TokenKind::From);
-        [$table, $db, $alias] = $this->parser->create->parseXFullname();
-        $indexHint = $this->parser->createTable->parseIndexHint();
+    public function parseDelete(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        array $ctes,
+        Token $startTok,
+    ): Delete {
+        $this->parser->next($token); // DELETE
+        $this->parser->eat($token, TokenKind::From);
+        [$table, $db, $alias] = $this->parser->create->parseXFullname($token);
+        $indexHint = $this->parser->createTable->parseIndexHint($token);
         $where = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Where) {
-            $this->parser->advance();
-            $where = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::Where) {
+            $this->parser->next($token);
+            $where = $this->parser->expression->parseExpr($token);
         }
 
-        $returning = $this->parser->update->parseReturning();
+        $returning = $this->parser->update->parseReturning($token);
 
         $end = ($alias ?? $table)->end;
 

@@ -46,56 +46,57 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    public function parseCreate(Token $startTok): StatementInterface
-    {
-        $this->parser->advance(); // CREATE
+    public function parseCreate(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        Token $startTok,
+    ): StatementInterface {
+        $this->parser->next($token); // CREATE
 
-        $temp = $this->parser->peek()?->kind === TokenKind::Temp;
+        $temp = $token?->kind === TokenKind::Temp;
 
         if ($temp) {
-            $this->parser->advance();
+            $this->parser->next($token);
         }
 
         $unique = false;
 
-        if ($this->parser->peek()?->kind === TokenKind::Unique) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Unique) {
+            $this->parser->next($token);
             $unique = true;
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Table) {
+        if ($token?->kind === TokenKind::Table) {
             return $this->parser->createTable->parseCreateTable(
+                $token,
                 $temp,
                 $startTok,
             );
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Virtual) {
-            return $this->parseCreateVirtualTable($temp, $startTok);
+        if ($token?->kind === TokenKind::Virtual) {
+            return $this->parseCreateVirtualTable($token, $temp, $startTok);
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Index) {
+        if ($token?->kind === TokenKind::Index) {
             if ($temp) {
-                throw $this->parser->error(
-                    'INDEX cannot be TEMP',
-                    $this->parser->peek(),
-                );
+                throw $this->parser->error('INDEX cannot be TEMP', $token);
             }
 
-            return $this->parseCreateIndex($unique, $startTok);
+            return $this->parseCreateIndex($token, $unique, $startTok);
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::View) {
-            return $this->parseCreateView($temp, $startTok);
+        if ($token?->kind === TokenKind::View) {
+            return $this->parseCreateView($token, $temp, $startTok);
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Trigger) {
-            return $this->parseCreateTrigger($temp, $startTok);
+        if ($token?->kind === TokenKind::Trigger) {
+            return $this->parseCreateTrigger($token, $temp, $startTok);
         }
 
         throw $this->parser->error(
             'expected TABLE, VIRTUAL TABLE, INDEX, VIEW, or TRIGGER after CREATE',
-            $this->parser->peek(),
+            $token,
         );
     }
 
@@ -105,50 +106,54 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseCreateView(bool $temp, Token $startTok): CreateView
-    {
-        $this->parser->advance(); // VIEW
+    private function parseCreateView(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        bool $temp,
+        Token $startTok,
+    ): CreateView {
+        $this->parser->next($token); // VIEW
 
         $ifNotExists = false;
 
-        if ($this->parser->peek()?->kind === TokenKind::If) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::Not);
-            $this->parser->expect(TokenKind::Exists);
+        if ($token?->kind === TokenKind::If) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::Not);
+            $this->parser->eat($token, TokenKind::Exists);
             $ifNotExists = true;
         }
 
-        $name = $this->parser->parseName();
+        $name = $this->parser->parseName($token);
         $db = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $db = $name;
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
         }
 
         $columns = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::LeftParen) {
+            $this->parser->next($token);
             $columns = [];
 
             while (true) {
-                $columns[] = $this->parser->parseName();
+                $columns[] = $this->parser->parseName($token);
 
-                if (!($this->parser->peek()?->kind === TokenKind::Comma)) {
+                if (!($token?->kind === TokenKind::Comma)) {
                     break;
                 }
 
-                $this->parser->advance();
+                $this->parser->next($token);
             }
 
-            $this->parser->expect(TokenKind::RightParen);
+            $this->parser->eat($token, TokenKind::RightParen);
         }
 
-        $this->parser->expect(TokenKind::As);
+        $this->parser->eat($token, TokenKind::As);
 
-        $select = $this->parser->select->parseSelect();
+        $select = $this->parser->select->parseSelect($token);
 
         return new CreateView(
             db: $db,
@@ -172,51 +177,53 @@ final class CreateParser
      * @throws ParseError
      */
     private function parseCreateTrigger(
+        #[\SensitiveParameter]
+        ?Token &$token,
         bool $temp,
         Token $startTok,
     ): CreateTrigger {
-        $this->parser->advance(); // TRIGGER
+        $this->parser->next($token); // TRIGGER
 
         $ifNotExists = false;
 
-        if ($this->parser->peek()?->kind === TokenKind::If) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::Not);
-            $this->parser->expect(TokenKind::Exists);
+        if ($token?->kind === TokenKind::If) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::Not);
+            $this->parser->eat($token, TokenKind::Exists);
             $ifNotExists = true;
         }
 
-        $name = $this->parser->parseName();
+        $name = $this->parser->parseName($token);
         $db = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $db = $name;
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
         }
 
         $timing = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Before) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Before) {
+            $this->parser->next($token);
             $timing = TriggerTiming::Before;
-        } elseif ($this->parser->peek()?->kind === TokenKind::After) {
-            $this->parser->advance();
+        } elseif ($token?->kind === TokenKind::After) {
+            $this->parser->next($token);
             $timing = TriggerTiming::After;
-        } elseif ($this->parser->peek()?->kind === TokenKind::Instead) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::Of);
+        } elseif ($token?->kind === TokenKind::Instead) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::Of);
             $timing = TriggerTiming::InsteadOf;
         }
 
-        $eventTok = $this->parser->peek();
+        $eventTok = $token;
 
         if ($eventTok === null) {
             throw $this->parser->error('unexpected end of input');
         }
 
         if ($eventTok->kind === TokenKind::Insert) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $event = new TriggerEvent(
                 kind: TriggerEventKind::Insert,
                 columns: [],
@@ -224,7 +231,7 @@ final class CreateParser
                 end: $eventTok->end,
             );
         } elseif ($eventTok->kind === TokenKind::Delete) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $event = new TriggerEvent(
                 kind: TriggerEventKind::Delete,
                 columns: [],
@@ -232,17 +239,17 @@ final class CreateParser
                 end: $eventTok->end,
             );
         } elseif ($eventTok->kind === TokenKind::Update) {
-            $this->parser->advance();
+            $this->parser->next($token);
             $columns = [];
             $end = $eventTok->end;
 
-            if ($this->parser->peek()?->kind === TokenKind::Of) {
-                $this->parser->advance();
-                $columns = [$this->parser->parseName()];
+            if ($token?->kind === TokenKind::Of) {
+                $this->parser->next($token);
+                $columns = [$this->parser->parseName($token)];
 
-                while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                    $this->parser->advance();
-                    $columns[] = $this->parser->parseName();
+                while ($token?->kind === TokenKind::Comma) {
+                    $this->parser->next($token);
+                    $columns[] = $this->parser->parseName($token);
                 }
 
                 $end = $columns[\count($columns) - 1]->end;
@@ -261,42 +268,42 @@ final class CreateParser
             );
         }
 
-        $this->parser->expect(TokenKind::On);
+        $this->parser->eat($token, TokenKind::On);
 
-        $onTable = $this->parser->parseName();
+        $onTable = $this->parser->parseName($token);
         $onTableDb = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $onTableDb = $onTable;
-            $onTable = $this->parser->parseName();
+            $onTable = $this->parser->parseName($token);
         }
 
         $forEachRow = true;
 
-        if ($this->parser->peek()?->kind === TokenKind::For) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::Each);
-            $this->parser->expect(TokenKind::Row);
+        if ($token?->kind === TokenKind::For) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::Each);
+            $this->parser->eat($token, TokenKind::Row);
         }
 
         $when = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::When) {
-            $this->parser->advance();
-            $when = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::When) {
+            $this->parser->next($token);
+            $when = $this->parser->expression->parseExpr($token);
         }
 
-        $this->parser->expect(TokenKind::Begin);
+        $this->parser->eat($token, TokenKind::Begin);
 
         $body = [];
 
-        while (!($this->parser->peek()?->kind === TokenKind::End)) {
-            $body[] = $this->parseTriggerStatement();
-            $this->parser->expect(TokenKind::Semicolon);
+        while (!($token?->kind === TokenKind::End)) {
+            $body[] = $this->parseTriggerStatement($token);
+            $this->parser->eat($token, TokenKind::Semicolon);
         }
 
-        $endTok = $this->parser->advance(); // END
+        $endTok = $this->parser->next($token); // END
 
         if ($body === []) {
             throw $this->parser->error(
@@ -328,23 +335,23 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerStatement(): StatementInterface
-    {
-        $token = $this->parser->peek();
-
+    private function parseTriggerStatement(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): StatementInterface {
         if ($token?->kind === TokenKind::Update) {
-            return $this->parseTriggerUpdate();
+            return $this->parseTriggerUpdate($token);
         }
 
         if ($token?->kind === TokenKind::Insert) {
-            return $this->parseTriggerInsert();
+            return $this->parseTriggerInsert($token);
         }
 
         if ($token?->kind === TokenKind::Delete) {
-            return $this->parseTriggerDelete();
+            return $this->parseTriggerDelete($token);
         }
 
-        return $this->parser->select->parseSelect();
+        return $this->parser->select->parseSelect($token);
     }
 
     /**
@@ -354,10 +361,10 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function rejectTriggerIndexHint(): void
-    {
-        $token = $this->parser->peek();
-
+    private function rejectTriggerIndexHint(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): void {
         if (
             $token?->kind === TokenKind::Indexed
             || $token?->kind === TokenKind::Not
@@ -376,20 +383,22 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerUpdate(): Update
-    {
-        $startTok = $this->parser->advance(); // UPDATE
-        $policy = $this->parser->insert->parseOrConflict();
-        $table = $this->parser->parseName();
-        $this->rejectTriggerIndexHint();
-        $this->parser->expect(TokenKind::Set);
-        $sets = $this->parser->update->parseSetItems();
-        $from = $this->parser->select->parseFrom();
+    private function parseTriggerUpdate(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): Update {
+        $startTok = $this->parser->next($token); // UPDATE
+        $policy = $this->parser->insert->parseOrConflict($token);
+        $table = $this->parser->parseName($token);
+        $this->rejectTriggerIndexHint($token);
+        $this->parser->eat($token, TokenKind::Set);
+        $sets = $this->parser->update->parseSetItems($token);
+        $from = $this->parser->select->parseFrom($token);
         $where = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Where) {
-            $this->parser->advance();
-            $where = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::Where) {
+            $this->parser->next($token);
+            $where = $this->parser->expression->parseExpr($token);
         }
 
         $end = $sets[\count($sets) - 1]->end;
@@ -425,36 +434,38 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerInsert(): Insert
-    {
-        $startTok = $this->parser->advance(); // INSERT
-        $policy = $this->parser->insert->parseOrConflict();
-        $this->parser->expect(TokenKind::Into);
-        $table = $this->parser->parseName();
+    private function parseTriggerInsert(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): Insert {
+        $startTok = $this->parser->next($token); // INSERT
+        $policy = $this->parser->insert->parseOrConflict($token);
+        $this->parser->eat($token, TokenKind::Into);
+        $table = $this->parser->parseName($token);
 
         $columns = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
-            $columns = [$this->parser->parseName()];
+        if ($token?->kind === TokenKind::LeftParen) {
+            $this->parser->next($token);
+            $columns = [$this->parser->parseName($token)];
 
-            while ($this->parser->peek()?->kind === TokenKind::Comma) {
-                $this->parser->advance();
-                $columns[] = $this->parser->parseName();
+            while ($token?->kind === TokenKind::Comma) {
+                $this->parser->next($token);
+                $columns[] = $this->parser->parseName($token);
             }
 
-            $this->parser->expect(TokenKind::RightParen);
+            $this->parser->eat($token, TokenKind::RightParen);
         }
 
-        if ($this->parser->peek()?->kind === TokenKind::Values) {
-            $values = $this->parser->select->parseValues();
+        if ($token?->kind === TokenKind::Values) {
+            $values = $this->parser->select->parseValues($token);
             $source = new ValuesSource(
                 rows: $values->rows,
                 start: $values->start,
                 end: $values->end,
             );
         } else {
-            $select = $this->parser->select->parseSelect();
+            $select = $this->parser->select->parseSelect($token);
             $source = new SelectSource(
                 select: $select,
                 start: $select->start,
@@ -464,8 +475,8 @@ final class CreateParser
 
         $upserts = [];
 
-        while ($this->parser->peek()?->kind === TokenKind::On) {
-            $upserts[] = $this->parser->insert->parseUpsert();
+        while ($token?->kind === TokenKind::On) {
+            $upserts[] = $this->parser->insert->parseUpsert($token);
         }
 
         $end = $source->end;
@@ -495,17 +506,19 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseTriggerDelete(): Delete
-    {
-        $startTok = $this->parser->advance(); // DELETE
-        $this->parser->expect(TokenKind::From);
-        $table = $this->parser->parseName();
-        $this->rejectTriggerIndexHint();
+    private function parseTriggerDelete(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): Delete {
+        $startTok = $this->parser->next($token); // DELETE
+        $this->parser->eat($token, TokenKind::From);
+        $table = $this->parser->parseName($token);
+        $this->rejectTriggerIndexHint($token);
         $where = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Where) {
-            $this->parser->advance();
-            $where = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::Where) {
+            $this->parser->next($token);
+            $where = $this->parser->expression->parseExpr($token);
         }
 
         $end = $table->end;
@@ -537,33 +550,36 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    public function parseAlterTable(Token $spanStart): AlterTable
-    {
-        $this->parser->advance(); // ALTER
+    public function parseAlterTable(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        Token $spanStart,
+    ): AlterTable {
+        $this->parser->next($token); // ALTER
 
-        $this->parser->expect(TokenKind::Table);
+        $this->parser->eat($token, TokenKind::Table);
 
-        $table = $this->parser->parseName();
+        $table = $this->parser->parseName($token);
         $db = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $db = $table;
-            $table = $this->parser->parseName();
+            $table = $this->parser->parseName($token);
         }
 
-        $actionTok = $this->parser->peek();
+        $actionTok = $token;
 
         if ($actionTok === null) {
             throw $this->parser->error('unexpected end of input');
         }
 
         if ($actionTok->kind === TokenKind::Rename) {
-            $this->parser->advance(); // RENAME
+            $this->parser->next($token); // RENAME
 
-            if ($this->parser->peek()?->kind === TokenKind::To) {
-                $this->parser->advance();
-                $newName = $this->parser->parseName();
+            if ($token?->kind === TokenKind::To) {
+                $this->parser->next($token);
+                $newName = $this->parser->parseName($token);
 
                 $action = new RenameTableAction(
                     newName: $newName,
@@ -571,10 +587,10 @@ final class CreateParser
                     end: $newName->end,
                 );
             } else {
-                $this->skipOptionalColumn();
-                $oldName = $this->parser->parseName();
-                $this->parser->expect(TokenKind::To);
-                $newName = $this->parser->parseName();
+                $this->skipOptionalColumn($token);
+                $oldName = $this->parser->parseName($token);
+                $this->parser->eat($token, TokenKind::To);
+                $newName = $this->parser->parseName($token);
 
                 $action = new RenameColumnAction(
                     oldName: $oldName,
@@ -584,14 +600,14 @@ final class CreateParser
                 );
             }
         } elseif ($actionTok->kind === TokenKind::Add) {
-            $this->parser->advance(); // ADD
+            $this->parser->next($token); // ADD
 
-            if ($this->parser->peek()?->kind === TokenKind::Constraint) {
-                $this->parser->advance();
-                $name = $this->parser->parseName();
-                $this->parser->expect(TokenKind::Check);
-                [$expr, $last] = $this->parseCheckExpr();
-                $onConflict = $this->parser->insert->parseOnConflict();
+            if ($token?->kind === TokenKind::Constraint) {
+                $this->parser->next($token);
+                $name = $this->parser->parseName($token);
+                $this->parser->eat($token, TokenKind::Check);
+                [$expr, $last] = $this->parseCheckExpr($token);
+                $onConflict = $this->parser->insert->parseOnConflict($token);
 
                 $action = new AddCheckAction(
                     name: $name,
@@ -600,10 +616,10 @@ final class CreateParser
                     start: $actionTok->start,
                     end: ($onConflict ?? $last)->end,
                 );
-            } elseif ($this->parser->peek()?->kind === TokenKind::Check) {
-                $this->parser->advance();
-                [$expr, $last] = $this->parseCheckExpr();
-                $onConflict = $this->parser->insert->parseOnConflict();
+            } elseif ($token?->kind === TokenKind::Check) {
+                $this->parser->next($token);
+                [$expr, $last] = $this->parseCheckExpr($token);
+                $onConflict = $this->parser->insert->parseOnConflict($token);
 
                 $action = new AddCheckAction(
                     name: null,
@@ -613,8 +629,8 @@ final class CreateParser
                     end: ($onConflict ?? $last)->end,
                 );
             } else {
-                $this->skipOptionalColumn();
-                $column = $this->parser->createTable->parseColumnDef();
+                $this->skipOptionalColumn($token);
+                $column = $this->parser->createTable->parseColumnDef($token);
 
                 $action = new AddColumnAction(
                     column: $column,
@@ -623,11 +639,11 @@ final class CreateParser
                 );
             }
         } elseif ($actionTok->kind === TokenKind::Drop) {
-            $this->parser->advance(); // DROP
+            $this->parser->next($token); // DROP
 
-            if ($this->parser->peek()?->kind === TokenKind::Constraint) {
-                $this->parser->advance();
-                $name = $this->parser->parseName();
+            if ($token?->kind === TokenKind::Constraint) {
+                $this->parser->next($token);
+                $name = $this->parser->parseName($token);
 
                 $action = new DropConstraintAction(
                     name: $name,
@@ -635,8 +651,8 @@ final class CreateParser
                     end: $name->end,
                 );
             } else {
-                $this->skipOptionalColumn();
-                $column = $this->parser->parseName();
+                $this->skipOptionalColumn($token);
+                $column = $this->parser->parseName($token);
 
                 $action = new DropColumnAction(
                     column: $column,
@@ -645,21 +661,21 @@ final class CreateParser
                 );
             }
         } elseif ($actionTok->kind === TokenKind::Alter) {
-            $this->parser->advance(); // ALTER
-            $this->skipOptionalColumn();
-            $column = $this->parser->parseName();
+            $this->parser->next($token); // ALTER
+            $this->skipOptionalColumn($token);
+            $column = $this->parser->parseName($token);
 
-            $setTok = $this->parser->peek();
+            $setTok = $token;
 
             if ($setTok === null) {
                 throw $this->parser->error('unexpected end of input');
             }
 
             if ($setTok->kind === TokenKind::Set) {
-                $this->parser->advance(); // SET
-                $this->parser->expect(TokenKind::Not);
-                $this->parser->expect(TokenKind::Null);
-                $onConflict = $this->parser->insert->parseOnConflict();
+                $this->parser->next($token); // SET
+                $this->parser->eat($token, TokenKind::Not);
+                $this->parser->eat($token, TokenKind::Null);
+                $onConflict = $this->parser->insert->parseOnConflict($token);
 
                 $action = new AlterColumnNullAction(
                     column: $column,
@@ -669,9 +685,9 @@ final class CreateParser
                     end: ($onConflict ?? $setTok)->end,
                 );
             } elseif ($setTok->kind === TokenKind::Drop) {
-                $this->parser->advance(); // DROP
-                $this->parser->expect(TokenKind::Not);
-                $this->parser->expect(TokenKind::Null);
+                $this->parser->next($token); // DROP
+                $this->parser->eat($token, TokenKind::Not);
+                $this->parser->eat($token, TokenKind::Null);
 
                 $action = new AlterColumnNullAction(
                     column: $column,
@@ -707,13 +723,15 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function skipOptionalColumn(): void
-    {
-        if (!($this->parser->peek()?->kind === TokenKind::Column)) {
+    private function skipOptionalColumn(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): void {
+        if (!($token?->kind === TokenKind::Column)) {
             return;
         }
 
-        $this->parser->advance();
+        $this->parser->next($token);
     }
 
     /**
@@ -723,50 +741,52 @@ final class CreateParser
      *
      * @throws ParseError
      */
-    private function parseCheckExpr(): array
-    {
-        $this->parser->expect(TokenKind::LeftParen);
-        $expr = $this->parser->expression->parseExpr();
-        $last = $this->parser->expect(TokenKind::RightParen);
+    private function parseCheckExpr(
+        #[\SensitiveParameter]
+        ?Token &$token,
+    ): array {
+        $this->parser->eat($token, TokenKind::LeftParen);
+        $expr = $this->parser->expression->parseExpr($token);
+        $last = $this->parser->eat($token, TokenKind::RightParen);
 
         return [$expr, $last];
     }
 
-    public function parseDrop(Token $spanStart): Drop
-    {
-        $this->parser->advance(); // DROP
+    public function parseDrop(
+        #[\SensitiveParameter]
+        ?Token &$token,
+        Token $spanStart,
+    ): Drop {
+        $this->parser->next($token); // DROP
 
         $kind = match (true) {
-            $this->parser->peek()?->kind === TokenKind::Table
-                => DropKind::Table,
-            $this->parser->peek()?->kind === TokenKind::Index
-                => DropKind::Index,
-            $this->parser->peek()?->kind === TokenKind::View => DropKind::View,
-            $this->parser->peek()?->kind === TokenKind::Trigger
-                => DropKind::Trigger,
+            $token?->kind === TokenKind::Table => DropKind::Table,
+            $token?->kind === TokenKind::Index => DropKind::Index,
+            $token?->kind === TokenKind::View => DropKind::View,
+            $token?->kind === TokenKind::Trigger => DropKind::Trigger,
             default => throw $this->parser->error(
                 'expected TABLE, INDEX, VIEW, or TRIGGER after DROP',
-                $this->parser->peek(),
+                $token,
             ),
         };
 
-        $this->parser->advance(); // kind keyword
+        $this->parser->next($token); // kind keyword
 
         $ifExists = false;
 
-        if ($this->parser->peek()?->kind === TokenKind::If) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::Exists);
+        if ($token?->kind === TokenKind::If) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::Exists);
             $ifExists = true;
         }
 
-        $name = $this->parser->parseName();
+        $name = $this->parser->parseName($token);
         $db = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $db = $name;
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
         }
 
         return new Drop(
@@ -786,50 +806,52 @@ final class CreateParser
      * @throws ParseError
      */
     private function parseCreateVirtualTable(
+        #[\SensitiveParameter]
+        ?Token &$token,
         bool $temp,
         Token $startTok,
     ): CreateVirtualTable {
-        $this->parser->advance(); // VIRTUAL
+        $this->parser->next($token); // VIRTUAL
 
-        $this->parser->expect(TokenKind::Table);
+        $this->parser->eat($token, TokenKind::Table);
 
         $ifNotExists = false;
 
-        if ($this->parser->peek()?->kind === TokenKind::If) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::Not);
-            $this->parser->expect(TokenKind::Exists);
+        if ($token?->kind === TokenKind::If) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::Not);
+            $this->parser->eat($token, TokenKind::Exists);
             $ifNotExists = true;
         }
 
-        $name = $this->parser->parseName();
+        $name = $this->parser->parseName($token);
         $db = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $db = $name;
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
         }
 
-        $this->parser->expect(TokenKind::Using);
+        $this->parser->eat($token, TokenKind::Using);
 
-        $module = $this->parser->parseName();
+        $module = $this->parser->parseName($token);
         $end = $module->end;
 
         $args = [];
 
-        if ($this->parser->peek()?->kind === TokenKind::LeftParen) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::LeftParen) {
+            $this->parser->next($token);
 
             while (true) {
-                $token = $this->parser->advance();
+                $consumed = $this->parser->next($token);
 
-                if ($token->kind === TokenKind::RightParen) {
-                    $end = $token->end;
+                if ($consumed->kind === TokenKind::RightParen) {
+                    $end = $consumed->end;
                     break;
                 }
 
-                $args[] = $token;
+                $args[] = $consumed;
             }
         }
 
@@ -852,43 +874,45 @@ final class CreateParser
      * @throws ParseError
      */
     private function parseCreateIndex(
+        #[\SensitiveParameter]
+        ?Token &$token,
         bool $unique,
         Token $startTok,
     ): CreateIndex {
-        $this->parser->advance(); // INDEX
+        $this->parser->next($token); // INDEX
 
         $ifNotExists = false;
 
-        if ($this->parser->peek()?->kind === TokenKind::If) {
-            $this->parser->advance();
-            $this->parser->expect(TokenKind::Not);
-            $this->parser->expect(TokenKind::Exists);
+        if ($token?->kind === TokenKind::If) {
+            $this->parser->next($token);
+            $this->parser->eat($token, TokenKind::Not);
+            $this->parser->eat($token, TokenKind::Exists);
             $ifNotExists = true;
         }
 
-        $name = $this->parser->parseName();
+        $name = $this->parser->parseName($token);
         $db = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $db = $name;
-            $name = $this->parser->parseName();
+            $name = $this->parser->parseName($token);
         }
 
-        $this->parser->expect(TokenKind::On);
+        $this->parser->eat($token, TokenKind::On);
 
-        $table = $this->parser->parseName();
+        $table = $this->parser->parseName($token);
 
-        $this->parser->expect(TokenKind::LeftParen);
-        $columns = $this->parser->createTable->parseSortNames();
-        $rp = $this->parser->expect(TokenKind::RightParen);
+        $this->parser->eat($token, TokenKind::LeftParen);
+        $columns = $this->parser->createTable->parseSortNames($token);
+        $rp = $this->parser->eat($token, TokenKind::RightParen);
 
         $where = null;
         $end = $rp->end;
 
-        if ($this->parser->peek()?->kind === TokenKind::Where) {
-            $this->parser->advance();
-            $where = $this->parser->expression->parseExpr();
+        if ($token?->kind === TokenKind::Where) {
+            $this->parser->next($token);
+            $where = $this->parser->expression->parseExpr($token);
             $end = $where->end;
         }
 
@@ -910,22 +934,22 @@ final class CreateParser
      *
      * @return array{0: Name, 1: ?Name, 2: ?Name} table, db, alias
      */
-    public function parseXFullname(): array
+    public function parseXFullname(#[\SensitiveParameter] ?Token &$token): array
     {
-        $table = $this->parser->parseName();
+        $table = $this->parser->parseName($token);
         $db = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::Dot) {
-            $this->parser->advance();
+        if ($token?->kind === TokenKind::Dot) {
+            $this->parser->next($token);
             $db = $table;
-            $table = $this->parser->parseName();
+            $table = $this->parser->parseName($token);
         }
 
         $alias = null;
 
-        if ($this->parser->peek()?->kind === TokenKind::As) {
-            $this->parser->advance();
-            $alias = $this->parser->parseName();
+        if ($token?->kind === TokenKind::As) {
+            $this->parser->next($token);
+            $alias = $this->parser->parseName($token);
         }
 
         return [$table, $db, $alias];
