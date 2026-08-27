@@ -9,6 +9,10 @@ namespace Bleksak\SqliteParser\Lexer;
  */
 interface LexerInterface
 {
-    /** @return list<Token> */
-    public function tokens(): array;
+    /**
+     * Yields the tokens of the input lazily, one pull at a time.
+     *
+     * @return \Generator<int, Token, mixed, mixed>
+     */
+    public function tokens(): \Generator;
 }

@@ -136,7 +136,9 @@ final class Parser
 
     private function reset(string $sql): void
     {
-        $this->tokens = new Lexer($sql)->tokens();
+        $this->tokens = \array_values(
+            \iterator_to_array(new Lexer($sql)->tokens()),
+        );
         $this->pos = 0;
         $this->sql = $sql;
         $this->seenParameters = [];

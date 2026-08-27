@@ -6,15 +6,22 @@ namespace Bleksak\SqliteParser\Tests;
 
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Lexer;
+use Bleksak\SqliteParser\Lexer\Token;
 use Bleksak\SqliteParser\ParseError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class LexerTest extends TestCase
 {
+    /** @return list<Token> */
+    private function tokenize(string $sql): array
+    {
+        return \array_values(\iterator_to_array(new Lexer($sql)->tokens()));
+    }
+
     public function testSelectOne(): void
     {
-        $tokens = new Lexer('SELECT 1')->tokens();
+        $tokens = $this->tokenize('SELECT 1');
         self::assertCount(2, $tokens);
         self::assertSame(TokenKind::Select, $tokens[0]->kind);
         self::assertSame('SELECT', $tokens[0]->text);
@@ -73,7 +80,7 @@ final class LexerTest extends TestCase
         TokenKind $class,
         string $text,
     ): void {
-        $tokens = new Lexer($sql)->tokens();
+        $tokens = $this->tokenize($sql);
         self::assertCount(2, $tokens);
         self::assertSame(TokenKind::Select, $tokens[0]->kind);
         self::assertSame($class, $tokens[1]->kind);
@@ -105,7 +112,7 @@ final class LexerTest extends TestCase
         TokenKind $class,
         string $text,
     ): void {
-        $tokens = new Lexer($sql)->tokens();
+        $tokens = $this->tokenize($sql);
         self::assertCount(2, $tokens);
         self::assertSame(TokenKind::Select, $tokens[0]->kind);
         self::assertSame($class, $tokens[1]->kind);
@@ -128,7 +135,7 @@ final class LexerTest extends TestCase
     #[DataProvider('skippedText')]
     public function testSkippedText(string $sql, int $count): void
     {
-        $tokens = new Lexer($sql)->tokens();
+        $tokens = $this->tokenize($sql);
         self::assertCount($count, $tokens);
         self::assertSame(TokenKind::Select, $tokens[0]->kind);
         self::assertSame(TokenKind::Integer, $tokens[1]->kind);
@@ -172,7 +179,7 @@ final class LexerTest extends TestCase
         TokenKind $class,
         string $text,
     ): void {
-        $tokens = new Lexer($sql)->tokens();
+        $tokens = $this->tokenize($sql);
         self::assertCount(1, $tokens);
         self::assertSame($class, $tokens[0]->kind);
         self::assertSame($text, $tokens[0]->text);
@@ -197,7 +204,7 @@ final class LexerTest extends TestCase
     #[DataProvider('variables')]
     public function testVariables(string $sql, string $text): void
     {
-        $tokens = new Lexer($sql)->tokens();
+        $tokens = $this->tokenize($sql);
         self::assertCount(1, $tokens);
         self::assertSame(TokenKind::Variable, $tokens[0]->kind);
         self::assertSame($text, $tokens[0]->text);
@@ -205,42 +212,42 @@ final class LexerTest extends TestCase
 
     public function testStringEscapedQuote(): void
     {
-        $tokens = new Lexer("SELECT 'it''s'")->tokens();
+        $tokens = $this->tokenize("SELECT 'it''s'");
         self::assertSame(TokenKind::StringLiteral, $tokens[1]->kind);
         self::assertSame("'it''s'", $tokens[1]->text);
     }
 
     public function testStringBackslashOrdinary(): void
     {
-        $tokens = new Lexer("SELECT 'a\\nb'")->tokens();
+        $tokens = $this->tokenize("SELECT 'a\\nb'");
         self::assertSame(TokenKind::StringLiteral, $tokens[1]->kind);
         self::assertSame("'a\\nb'", $tokens[1]->text);
     }
 
     public function testDblquoted(): void
     {
-        $tokens = new Lexer('SELECT "a b"')->tokens();
+        $tokens = $this->tokenize('SELECT "a b"');
         self::assertSame(TokenKind::DoubleQuoted, $tokens[1]->kind);
         self::assertSame('"a b"', $tokens[1]->text);
     }
 
     public function testDblquotedEscaped(): void
     {
-        $tokens = new Lexer('SELECT "a""b"')->tokens();
+        $tokens = $this->tokenize('SELECT "a""b"');
         self::assertSame(TokenKind::DoubleQuoted, $tokens[1]->kind);
         self::assertSame('"a""b"', $tokens[1]->text);
     }
 
     public function testBracketed(): void
     {
-        $tokens = new Lexer('SELECT [tab]')->tokens();
+        $tokens = $this->tokenize('SELECT [tab]');
         self::assertSame(TokenKind::Bracket, $tokens[1]->kind);
         self::assertSame('[tab]', $tokens[1]->text);
     }
 
     public function testBackquoted(): void
     {
-        $tokens = new Lexer('SELECT `c`')->tokens();
+        $tokens = $this->tokenize('SELECT `c`');
         self::assertSame(TokenKind::Backquoted, $tokens[1]->kind);
         self::assertSame('`c`', $tokens[1]->text);
     }
@@ -248,7 +255,7 @@ final class LexerTest extends TestCase
     public function testBlobs(): void
     {
         foreach (["X'FF01'", "x'ff01'"] as $sql) {
-            $tokens = new Lexer($sql)->tokens();
+            $tokens = $this->tokenize($sql);
             self::assertCount(1, $tokens);
             self::assertSame(TokenKind::Blob, $tokens[0]->kind);
             self::assertSame($sql, $tokens[0]->text);
@@ -286,12 +293,12 @@ final class LexerTest extends TestCase
     public function testErrors(string $sql): void
     {
         $this->expectException(ParseError::class);
-        new Lexer($sql)->tokens();
+        $this->tokenize($sql);
     }
 
     public function testOffsets(): void
     {
-        $tokens = new Lexer(' SELECT 1')->tokens();
+        $tokens = $this->tokenize(' SELECT 1');
         self::assertSame(1, $tokens[0]?->start);
         self::assertSame(7, $tokens[0]?->end);
         self::assertSame(8, $tokens[1]?->start);
@@ -300,7 +307,7 @@ final class LexerTest extends TestCase
 
     public function testDotNotFollowedByDigitIsDotToken(): void
     {
-        $tokens = new Lexer('SELECT 1.x')->tokens();
+        $tokens = $this->tokenize('SELECT 1.x');
         self::assertSame(TokenKind::Integer, $tokens[1]->kind);
         self::assertSame(TokenKind::Dot, $tokens[2]->kind);
         self::assertSame(TokenKind::Identifier, $tokens[3]->kind);
@@ -308,7 +315,7 @@ final class LexerTest extends TestCase
 
     public function testDotDotNumberSequence(): void
     {
-        $tokens = new Lexer('SELECT 1.2.3')->tokens();
+        $tokens = $this->tokenize('SELECT 1.2.3');
         self::assertCount(3, $tokens);
         self::assertSame(TokenKind::Real, $tokens[1]->kind);
         self::assertSame('1.2', $tokens[1]->text);
@@ -318,7 +325,7 @@ final class LexerTest extends TestCase
 
     public function testKeywordMixedCase(): void
     {
-        $tokens = new Lexer('SeLeCt 1')->tokens();
+        $tokens = $this->tokenize('SeLeCt 1');
         self::assertSame(TokenKind::Select, $tokens[0]->kind);
         self::assertSame('SeLeCt', $tokens[0]->text);
     }
@@ -880,7 +887,7 @@ final class LexerTest extends TestCase
     #[DataProvider('keywords')]
     public function testKeyword(string $word, TokenKind $class): void
     {
-        $tokens = new Lexer($word)->tokens();
+        $tokens = $this->tokenize($word);
         self::assertCount(1, $tokens);
         self::assertSame($class, $tokens[0]->kind);
         self::assertSame($word, $tokens[0]->text);
@@ -966,7 +973,7 @@ final class LexerTest extends TestCase
         TokenKind $class,
         string $text,
     ): void {
-        $tokens = new Lexer($sql)->tokens();
+        $tokens = $this->tokenize($sql);
         self::assertSame($class, $tokens[$i]->kind);
         self::assertSame($text, $tokens[$i]?->text);
     }
