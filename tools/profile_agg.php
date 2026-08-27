@@ -3,19 +3,29 @@
 declare(strict_types=1);
 
 /**
- * Aggregate the newest xdebug cachegrind profile and print the hottest
- * functions. Usage: php tools/profile_agg.php [dir]
+ * Aggregate the newest xdebug cachegrind profile and print the time
+ * spent in each method. Usage: php tools/profile_agg.php [dir]
  *
  * dir defaults to .profile/. Understands the xdebug 3.x numeric-ID
  * cachegrind format, gzip-compressed or plain.
  *
- * Report percentages and call counts, not absolute time: on some PHP
- * builds the profiler's line-time clock undercounts (a known 1-second
- * busy loop recorded 0.34s here), so only the relative distribution is
- * trustworthy. For real throughput use `just bench`.
+ * The xdebug line-time clock on this PHP build is not trustworthy in
+ * absolute terms, so the report expresses time as % of the profiled
+ * run and scales it to the wall time the profiled rounds actually took
+ * (recorded in .profile/meta.json by tools/profile.php). Compare
+ * machines / commits with `just bench`, not with these numbers.
+ *
+ * Columns:
+ *   total%  time spent in the method INCLUDING time in the methods it
+ *           calls (its whole subtree), as % of the profiled run
+ *   self%   time spent executing the method's own lines only
+ *   ms      total% scaled to the measured wall time of the profiled
+ *           rounds (under xdebug, so inflated vs production)
+ *   calls   how often the method was entered
  */
 
 $dir = $argv[1] ?? __DIR__ . '/../.profile';
+$maxRows = (int) ($argv[2] ?? 60);
 
 $files = array_merge(
     glob(\rtrim($dir, '/') . '/cachegrind.out.*') ?: [],
@@ -48,8 +58,9 @@ if ($fh === false) {
 
 $flMap = [];
 $fnMap = [];
-$selfTime = []; // [fl][fn] => nanoseconds
-$calls = []; // [cfl][cfn] => count of calls
+$selfTime = [];        // [fl][fn] => line-time units
+$callsIn = [];         // [fl][fn] => number of times the method was entered
+$edges = [];           // [fl][fn][cfl][cfn] => how often the caller called the callee
 $curFl = null;
 $curFn = null;
 $cfl = null;
@@ -81,7 +92,9 @@ while (($line = fgets($fh)) !== false) {
     } elseif (str_starts_with($line, 'calls=')) {
         $n = (int) substr($line, 6, 20);
         if ($curFl !== null && $curFn !== null && $cfl !== null && $cfn !== null) {
-            $calls[$cfl][$cfn] = ($calls[$cfl][$cfn] ?? 0) + $n;
+            $callsIn[$cfl][$cfn] = ($callsIn[$cfl][$cfn] ?? 0) + $n;
+            $edges[$curFl][$curFn][$cfl][$cfn] =
+                ($edges[$curFl][$curFn][$cfl][$cfn] ?? 0) + $n;
         }
     } else {
         $parts = preg_split('/\s+/', rtrim($line));
@@ -104,12 +117,81 @@ if ($grand === 0) {
     exit(1);
 }
 
+// wall time of the profiled rounds, recorded by tools/profile.php
+$wallMs = 0.0;
+$metaFile = \rtrim($dir, '/') . '/meta.json';
+if (\is_file($metaFile)) {
+    $meta = \json_decode((string) file_get_contents($metaFile), true);
+    $wallMs = (float) ($meta['wallMs'] ?? 0.0);
+}
+
+/**
+ * Total time of a method: its own self time plus, for every call edge,
+ * the callee's average per-call time. Memoized; recursive edges
+ * (parser descent) contribute self time only, which slightly
+ * undercounts deep recursion and is fine for a hot-spot report.
+ */
+$done = [];
+$visiting = [];
+
+function totalOf(
+    string $fl,
+    string $fn,
+    array $selfTime,
+    array $edges,
+    array $callsIn,
+    array &$done,
+    array &$visiting,
+): float {
+    $key = $fl . '|' . $fn;
+    if (isset($done[$key])) {
+        return $done[$key];
+    }
+    if (isset($visiting[$key])) {
+        return (float) ($selfTime[$fl][$fn] ?? 0);
+    }
+
+    $visiting[$key] = true;
+    $total = (float) ($selfTime[$fl][$fn] ?? 0);
+
+    foreach (($edges[$fl][$fn] ?? []) as $cfl => $byCfn) {
+        foreach ($byCfn as $cfn => $n) {
+            $entered = (int) ($callsIn[$cfl][$cfn] ?? 0);
+            if ($entered <= 0) {
+                continue;
+            }
+            $total += $n * (totalOf((string) $cfl, (string) $cfn, $selfTime, $edges, $callsIn, $done, $visiting) / $entered);
+        }
+    }
+
+    unset($visiting[$key]);
+    $done[$key] = $total;
+
+    return $total;
+}
+
+$rows = [];
+foreach ($selfTime as $fl => $fns) {
+    foreach ($fns as $fn => $ns) {
+        $rows[] = [
+            'key' => (string) $fl . '|' . (string) $fn,
+            'fl' => (string) $fl,
+            'fn' => (string) $fn,
+            'self' => (int) $ns,
+            'calls' => (int) ($callsIn[(string) $fl][(string) $fn] ?? 0),
+            'total' => totalOf((string) $fl, (string) $fn, $selfTime, $edges, $callsIn, $done, $visiting),
+        ];
+    }
+}
+usort($rows, static fn(array $a, array $b): int =>
+    (int) ($b['total'] - $a['total'])
+);
+
 $root = \dirname(__DIR__) . '/';
 
 function label(string $fl, string $fn, array $flMap, array $fnMap, string $root): string
 {
-    $path = $flMap[$fl] ?? $fl;
-    $path = str_replace($root, '', $path);
+    $path = str_replace($root, '', $flMap[$fl] ?? $fl);
     $name = $fnMap[$fn] ?? $fn;
 
     if (str_contains($name, '->')) {
@@ -122,26 +204,37 @@ function label(string $fl, string $fn, array $flMap, array $fnMap, string $root)
 }
 
 echo "Profile: {$file}\n";
-echo "Total profiled time: " . number_format($grand) . " line-time units\n";
-echo "(absolute time from this xdebug/PHP clock is unreliable; read the % )\n\n";
-
-echo "=== TOP 25 BY SELF TIME ===\n";
-echo str_pad('%', 8) . '  ' . str_pad('calls', 10) . "  function\n";
-
-$rows = [];
-foreach ($selfTime as $fl => $fns) {
-    foreach ($fns as $fn => $ns) {
-        $rows[$fl . '|' . $fn] = [$fl, $fn, $ns];
-    }
+if ($wallMs > 0) {
+    echo \sprintf("Wall time of profiled rounds: %.0f ms\n", $wallMs);
 }
-usort($rows, static fn(array $a, array $b): int => $b[2] <=> $a[2]);
-foreach (array_slice($rows, 0, 25) as [$fl, $fn, $ns]) {
+echo "Total profiled line-time: " . number_format($grand) . " units\n";
+echo "(units are not wall time on this build; read % and ms, compare commits with `just bench`)\n\n";
+
+echo "=== TIME PER METHOD ===\n";
+echo "total% = time in the method including the methods it calls\n";
+echo str_pad('total%', 9)
+    . str_pad('self%', 8)
+    . str_pad('ms', 9)
+    . str_pad('calls', 11)
+    . "method\n";
+
+$shown = 0;
+foreach ($rows as $row) {
+    $totalPct = $row['total'] / $grand * 100;
+    if ($totalPct < 0.1 || $shown >= $maxRows) {
+        break;
+    }
+    $selfPct = $row['self'] / $grand * 100;
+    $ms = $wallMs > 0 ? $row['total'] / $grand * $wallMs : 0.0;
     printf(
-        "%7.1f%%  %10d  %s\n",
-        $ns / $grand * 100,
-        $calls[$fl][$fn] ?? 0,
-        label((string) $fl, (string) $fn, $flMap, $fnMap, $root),
+        "%8.1f%% %7.1f%% %8.0f %11d %s\n",
+        $totalPct,
+        $selfPct,
+        $ms,
+        $row['calls'],
+        label($row['fl'], $row['fn'], $flMap, $fnMap, $root),
     );
+    $shown++;
 }
 
 $fileTime = [];
@@ -149,7 +242,7 @@ foreach ($selfTime as $fl => $fns) {
     $fileTime[$fl] = ($fileTime[$fl] ?? 0) + array_sum($fns);
 }
 
-echo "\n=== BY FILE ===\n";
+echo "\n=== BY FILE (self time) ===\n";
 arsort($fileTime);
 $topFiles = array_slice($fileTime, 0, 10, true);
 foreach ($topFiles as $fl => $ns) {
