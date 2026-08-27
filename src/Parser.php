@@ -1615,7 +1615,7 @@ final class Parser
             if (
                 $token !== null
                 && $token->kind === TokenKind::Identifier
-                && \strtoupper($token->text) === 'STRICT'
+                && $token->word() === 'strict'
             ) {
                 $this->advance();
                 $options[] = 'strict';
@@ -1627,7 +1627,7 @@ final class Parser
                 if (
                     $rowid === null
                     || $rowid->kind !== TokenKind::Identifier
-                    || \strtoupper($rowid->text) !== 'ROWID'
+                    || $rowid->word() !== 'rowid'
                 ) {
                     throw $this->error('expected ROWID after WITHOUT', $rowid);
                 }
@@ -1906,8 +1906,7 @@ final class Parser
 
     /**
      * Parses `DEFAULT` with one of: a parenthesized expression, a signed
-     * term, a term, or a bare word (becoming a StringLiteral, true/false
-     * becoming IntegerLiteral 1/0).
+     * term, a term, or a bare word (becoming a StringLiteral).
      *
      * @throws ParseError
      */
@@ -1917,8 +1916,7 @@ final class Parser
 
         $value = $this->parseUnary();
 
-        // A bare word (single-part path, unquoted) is a string value —
-        // true/false become the integers 1/0.
+        // A bare word (single-part path, unquoted) is a string value.
         $bare = null;
 
         if ($value instanceof DotPath && \count($value->parts) === 1) {
@@ -1930,27 +1928,11 @@ final class Parser
         }
 
         if ($bare !== null) {
-            $word = \strtolower($bare->text);
-
-            if ($word === 'true') {
-                $value = new IntegerLiteral(
-                    value: '1',
-                    start: $bare->start,
-                    end: $bare->end,
-                );
-            } elseif ($word === 'false') {
-                $value = new IntegerLiteral(
-                    value: '0',
-                    start: $bare->start,
-                    end: $bare->end,
-                );
-            } else {
-                $value = new StringLiteral(
-                    value: $bare->text,
-                    start: $bare->start,
-                    end: $bare->end,
-                );
-            }
+            $value = new StringLiteral(
+                value: $bare->text,
+                start: $bare->start,
+                end: $bare->end,
+            );
         }
 
         return new DefaultConstraint(
@@ -1999,16 +1981,20 @@ final class Parser
         $stored = false;
         $token = $this->peek();
 
-        if ($token !== null && $token->kind === TokenKind::Identifier) {
-            $word = \strtoupper($token->text);
-
-            if ($word === 'STORED') {
+        if (
+            $token !== null
+            && (
+                $token->kind === TokenKind::Virtual
+                || $token->kind === TokenKind::Identifier
+            )
+        ) {
+            if ($token->kind === TokenKind::Virtual) {
+                $this->advance();
+                $last = $token;
+            } elseif ($token->word() === 'stored') {
                 $this->advance();
                 $last = $token;
                 $stored = true;
-            } elseif ($word === 'VIRTUAL') {
-                $this->advance();
-                $last = $token;
             } else {
                 throw $this->error('error in generated column', $token);
             }
@@ -2980,7 +2966,6 @@ final class Parser
             || $token?->kind === TokenKind::Minus
             || $token?->kind === TokenKind::Integer
             || $token?->kind === TokenKind::Real
-            || $token?->kind === TokenKind::NumberWithSeparators
         ) {
             $expr = $this->parseUnary();
 
@@ -3975,15 +3960,11 @@ final class Parser
             );
         }
 
-        if ($token->kind === TokenKind::NumberWithSeparators) {
-            return $this->parseNumberWithSeparators();
-        }
-
         if ($token->kind === TokenKind::Blob) {
             $this->advance();
 
             return new BlobLiteral(
-                hex: \substr($token->text, 2, -1),
+                hex: $token->blobHex(),
                 start: $token->start,
                 end: $token->end,
             );
@@ -4030,10 +4011,10 @@ final class Parser
         if ($token->kind->isCtimeKeyword()) {
             $this->advance();
 
-            $kind = match (\strtolower($token->text)) {
-                'current_date' => CurrentTimeKind::Date,
-                'current_time' => CurrentTimeKind::Time,
-                'current_timestamp' => CurrentTimeKind::Timestamp,
+            $kind = match ($token->kind) {
+                TokenKind::CurrentDate => CurrentTimeKind::Date,
+                TokenKind::CurrentTime => CurrentTimeKind::Time,
+                TokenKind::CurrentTimestamp => CurrentTimeKind::Timestamp,
                 default => throw $this->error(
                     'unknown CURRENT keyword',
                     $token,
@@ -4050,7 +4031,7 @@ final class Parser
         if ($token->kind === TokenKind::Variable) {
             $this->advance();
             $prefix = $token->text[0];
-            $name = \substr($token->text, 1);
+            $name = $token->varName();
             $key = $prefix . $name;
 
             // bare ? parameters are positional: each occurrence is new
@@ -4077,13 +4058,13 @@ final class Parser
 
         if ($this->isExprName($token)) {
             if ($token->kind === TokenKind::Identifier) {
-                $lower = \strtolower($token->text);
+                $word = $token->word();
 
-                if ($lower === 'true' || $lower === 'false') {
+                if ($word === 'true' || $word === 'false') {
                     $this->advance();
 
                     return new IntegerLiteral(
-                        value: $lower === 'true' ? '1' : '0',
+                        value: $word === 'true' ? '1' : '0',
                         start: $token->start,
                         end: $token->end,
                     );
@@ -4221,10 +4202,9 @@ final class Parser
     private function parseStringLiteral(): StringLiteral
     {
         $token = $this->advance();
-        $value = \str_replace("''", "'", \substr($token->text, 1, -1));
 
         return new StringLiteral(
-            value: $value,
+            value: $token->unquoted(),
             start: $token->start,
             end: $token->end,
         );
@@ -4836,27 +4816,18 @@ final class Parser
         $token = $this->peek();
 
         if ($token?->kind->isJoinKeyword()) {
-            $word = \strtoupper($token->text);
             $this->advance();
 
-            if ($word === 'CROSS') {
-                $type = JoinType::Cross;
-            } elseif ($word === 'NATURAL') {
-                $type = JoinType::Natural;
-            } elseif ($word === 'LEFT') {
-                $type = JoinType::Left;
-            } elseif ($word === 'RIGHT') {
-                $type = JoinType::Right;
-            } elseif ($word === 'FULL') {
-                $type = JoinType::Full;
-            }
+            $type = match ($token->kind) {
+                TokenKind::Cross => JoinType::Cross,
+                TokenKind::Natural => JoinType::Natural,
+                TokenKind::Left => JoinType::Left,
+                TokenKind::Right => JoinType::Right,
+                TokenKind::Full => JoinType::Full,
+                default => JoinType::Inner,
+            };
 
-            $outer = $this->peek();
-
-            if (
-                $outer?->kind->isJoinKeyword()
-                && \strtoupper($outer->text) === 'OUTER'
-            ) {
+            if ($this->peek()?->kind === TokenKind::Outer) {
                 $this->advance();
             }
         }
@@ -5120,7 +5091,7 @@ final class Parser
 
     /**
      * Integer literal, or a float when the lexer split a trailing dot
-     * ('1.', '1.e5').
+     * ('1.').
      *
      * @throws ParseError
      */
@@ -5133,70 +5104,19 @@ final class Parser
         if ($next !== null && $next->kind === TokenKind::Dot) {
             $this->advance();
             $this->advance();
-            $text = $token->text . '.';
-            $end = $next->end;
-
-            $after = $this->peek();
-
-            if (
-                $after !== null
-                && $after->kind === TokenKind::Identifier
-                && \preg_match('/^[eE][+-]?[0-9]+$/', $after->text) === 1
-            ) {
-                $this->advance();
-                $text .= $after->text;
-                $end = $after->end;
-            }
 
             return new FloatLiteral(
-                value: $text,
+                value: \substr(
+                    $this->sql,
+                    $token->start,
+                    $next->end - $token->start,
+                ),
                 start: $token->start,
-                end: $end,
+                end: $next->end,
             );
         }
 
         return $this->parseIntegerLiteral($token);
-    }
-
-    /**
-     * Underscore-bearing number: every underscore must sit between two
-     * digits, then the underscores are stripped and the value dispatched
-     * as hex/decimal integer or float.
-     *
-     * @throws ParseError
-     */
-    private function parseNumberWithSeparators(): AbstractExpr
-    {
-        $token = $this->advance();
-        $text = $token->text;
-
-        if (\preg_match('/^_|_$|__|_[._eE+\-]|[._eE+\-]_/', $text) === 1) {
-            throw $this->error('malformed number', $token);
-        }
-
-        $text = \str_replace('_', '', $text);
-
-        if (\preg_match('/^0[xX][0-9A-Fa-f]+$/', $text) === 1) {
-            return new IntegerLiteral(
-                value: (string) \hexdec($text),
-                start: $token->start,
-                end: $token->end,
-            );
-        }
-
-        if (\strpbrk($text, '.eE') !== false) {
-            return new FloatLiteral(
-                value: $text,
-                start: $token->start,
-                end: $token->end,
-            );
-        }
-
-        return new IntegerLiteral(
-            value: $text,
-            start: $token->start,
-            end: $token->end,
-        );
     }
 
     /**
@@ -5208,14 +5128,8 @@ final class Parser
     ): IntegerLiteral {
         $this->advance();
 
-        $value = $token->text;
-
-        if (\preg_match('/^0[xX][0-9A-Fa-f]+$/', $value) === 1) {
-            $value = (string) \hexdec($value);
-        }
-
         return new IntegerLiteral(
-            value: $value,
+            value: $token->text,
             start: $token->start,
             end: $token->end,
         );
@@ -5347,17 +5261,18 @@ final class Parser
             return false;
         }
 
-        $word = \strtoupper($token->text);
-
-        if ($word === 'CROSS' || $word === 'NATURAL') {
+        if (
+            $token->kind === TokenKind::Cross
+            || $token->kind === TokenKind::Natural
+        ) {
             return $this->peekAt(1)?->kind === TokenKind::Join;
         }
 
         if (
-            $word === 'LEFT'
-            || $word === 'RIGHT'
-            || $word === 'FULL'
-            || $word === 'INNER'
+            $token->kind === TokenKind::Left
+            || $token->kind === TokenKind::Right
+            || $token->kind === TokenKind::Full
+            || $token->kind === TokenKind::Inner
         ) {
             $next = $this->peekAt(1);
 
@@ -5365,12 +5280,9 @@ final class Parser
                 return true;
             }
 
-            $outer = $this->peekAt(2);
-
             return (
-                $next?->kind->isJoinKeyword()
-                && \strtoupper($next->text) === 'OUTER'
-                && $outer?->kind === TokenKind::Join
+                $next?->kind === TokenKind::Outer
+                && $this->peekAt(2)?->kind === TokenKind::Join
             );
         }
 
@@ -5395,18 +5307,13 @@ final class Parser
         $this->advance();
 
         $quoted =
-            $token?->kind === TokenKind::DoubleQuoted
-            || $token?->kind === TokenKind::Backquoted
-            || $token?->kind === TokenKind::Bracket
-            || $token?->kind === TokenKind::StringLiteral;
-        $text = $token->text;
-
-        if ($quoted) {
-            $text = \str_replace("''", "'", \substr($text, 1, -1));
-        }
+            $token->kind === TokenKind::DoubleQuoted
+            || $token->kind === TokenKind::Backquoted
+            || $token->kind === TokenKind::Bracket
+            || $token->kind === TokenKind::StringLiteral;
 
         return new Name(
-            text: $text,
+            text: $quoted ? $token->unquoted() : $token->text,
             quoted: $quoted,
             start: $token->start,
             end: $token->end,

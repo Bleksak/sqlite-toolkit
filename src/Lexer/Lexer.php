@@ -327,7 +327,7 @@ final readonly class Lexer implements LexerInterface
                     $digit
                     || $next === '_'
                     || $next === ''
-                    || $exp && $this->expHasDigit($sql, $len, $pos + 1)
+                    || $exp && $this->expHasDigit($sql, $len, $pos + 2)
                 ) {
                     $sawDot = true;
                     $pos++;
@@ -380,16 +380,25 @@ final readonly class Lexer implements LexerInterface
         }
 
         $text = \substr($sql, $start, $pos - $start);
+
         if (\str_contains($text, '_')) {
+            if (\preg_match('/^_|_$|__|_[._eE+\-]|[._eE+\-]_/', $text) === 1) {
+                throw new ParseError('malformed number', $start, $text);
+            }
+
+            $text = \str_replace('_', '', $text);
+        }
+
+        if ($sawHex) {
             return new Token(
-                TokenKind::NumberWithSeparators,
-                $text,
+                TokenKind::Integer,
+                (string) \hexdec($text),
                 $start,
                 $pos,
             );
         }
 
-        if ($sawHex || !$sawDot && !$sawExp) {
+        if (!$sawDot && !$sawExp) {
             return new Token(TokenKind::Integer, $text, $start, $pos);
         }
 
@@ -404,12 +413,9 @@ final readonly class Lexer implements LexerInterface
                 $pos++;
             }
 
-            return new Token(
-                TokenKind::Variable,
-                \substr($sql, $start, $pos - $start),
-                $start,
-                $pos,
-            );
+            $text = \substr($sql, $start, $pos - $start);
+
+            return new Token(TokenKind::Variable, $text, $start, $pos);
         }
 
         $pos = $start + 1;
@@ -453,12 +459,9 @@ final readonly class Lexer implements LexerInterface
             }
         }
 
-        return new Token(
-            TokenKind::Variable,
-            \substr($sql, $start, $pos - $start),
-            $start,
-            $pos,
-        );
+        $text = \substr($sql, $start, $pos - $start);
+
+        return new Token(TokenKind::Variable, $text, $start, $pos);
     }
 
     private function scanQuoted(string $sql, int $len, int $start): Token

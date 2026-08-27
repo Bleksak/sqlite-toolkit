@@ -168,7 +168,6 @@ enum TokenKind: string
     case Bracket = 'bracket';
     case Integer = 'integer';
     case Real = 'real';
-    case NumberWithSeparators = 'number_with_separators';
     case StringLiteral = 'string_literal';
     case Blob = 'blob';
     case Variable = 'variable';

@@ -174,6 +174,37 @@ final readonly class Token
         public int $end,
     ) {}
 
+    /** The name of a quoted token, unescaped (doubled quotes collapsed). */
+    public function unquoted(): string
+    {
+        $inner = \substr($this->text, 1, -1);
+
+        return match ($this->kind) {
+            TokenKind::StringLiteral => \str_replace("''", "'", $inner),
+            TokenKind::DoubleQuoted => \str_replace('""', '"', $inner),
+            TokenKind::Backquoted => \str_replace('``', '`', $inner),
+            default => $inner,
+        };
+    }
+
+    /** Hex body of a Blob token, without the X'' wrapper. */
+    public function blobHex(): string
+    {
+        return \substr($this->text, 2, -1);
+    }
+
+    /** Name of a Variable token, without the prefix character. */
+    public function varName(): string
+    {
+        return \substr($this->text, 1);
+    }
+
+    /** Lowercased text of a word token. */
+    public function word(): string
+    {
+        return \strtolower($this->text);
+    }
+
     public static function isIdentStart(string $c): bool
     {
         return (

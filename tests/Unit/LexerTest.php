@@ -29,33 +29,23 @@ final class LexerTest extends TestCase
     {
         yield 'separator' => [
             'SELECT 1_0',
-            TokenKind::NumberWithSeparators,
-            '1_0',
+            TokenKind::Integer,
+            '10',
         ];
         yield 'many separators' => [
             'SELECT 1_0_0_0',
-            TokenKind::NumberWithSeparators,
-            '1_0_0_0',
+            TokenKind::Integer,
+            '1000',
         ];
         yield 'separator and dot' => [
             'SELECT 1_0_0.2',
-            TokenKind::NumberWithSeparators,
-            '1_0_0.2',
-        ];
-        yield 'double separator' => [
-            'SELECT 1__0',
-            TokenKind::NumberWithSeparators,
-            '1__0',
-        ];
-        yield 'separator in exponent' => [
-            'SELECT 1_0e_5',
-            TokenKind::NumberWithSeparators,
-            '1_0e_5',
+            TokenKind::Real,
+            '100.2',
         ];
         yield 'separator and exponent' => [
             'SELECT 1_0e2',
-            TokenKind::NumberWithSeparators,
-            '1_0e2',
+            TokenKind::Real,
+            '10e2',
         ];
         yield 'trailing dot' => ['SELECT 1.0', TokenKind::Real, '1.0'];
         yield 'dot' => ['SELECT 1.2', TokenKind::Real, '1.2'];
@@ -63,11 +53,17 @@ final class LexerTest extends TestCase
         yield 'negative exponent' => ['SELECT 1e-2', TokenKind::Real, '1e-2'];
         yield 'leading dot' => ['SELECT .5', TokenKind::Real, '.5'];
         yield 'trailing dot at end' => ['SELECT 1.', TokenKind::Real, '1.'];
-        yield 'hex integer' => ['SELECT 0x1F', TokenKind::Integer, '0x1F'];
+        yield 'dot exponent' => ['SELECT 1.e5', TokenKind::Real, '1.e5'];
+        yield 'dot exponent signed' => [
+            'SELECT 1.e+5',
+            TokenKind::Real,
+            '1.e+5',
+        ];
+        yield 'hex integer' => ['SELECT 0x1F', TokenKind::Integer, '31'];
         yield 'hex separator' => [
             'SELECT 0x1_F',
-            TokenKind::NumberWithSeparators,
-            '0x1_F',
+            TokenKind::Integer,
+            '31',
         ];
     }
 
@@ -280,6 +276,10 @@ final class LexerTest extends TestCase
         yield 'dollar paren only' => ['SELECT $(1)'];
         yield 'blob odd length' => ["X'FFF'"];
         yield 'blob unterminated' => ["X'FF"];
+        yield 'double separator' => ['SELECT 1__0'];
+        yield 'separator after dot' => ['SELECT 1._0'];
+        yield 'separator before e' => ['SELECT 1_e5'];
+        yield 'separator in exponent' => ['SELECT 1_0e_5'];
     }
 
     #[DataProvider('errors')]
