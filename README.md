@@ -15,10 +15,16 @@ Setup time (≈1.7 s) is excluded; all times are best-of-rounds.
 | Workload (identical 10,000-statement script) | Time | Throughput |
 |---|---|---|
 | SQLite 3.53.4 — `prepare()` only (parse + compile, no execution, no AST) | 54 ms | 185k stmt/s |
-| **This project — parse into a full AST** | **494 ms** | **20.2k stmt/s** |
+| **This project — parse into a full AST** | **466 ms** | **21.4k stmt/s** |
 | SQLite 3.53.4 — `exec()` (parse + compile + execute) | 1,113 ms | 9k stmt/s |
 
 Peak memory: 184 MB; retained ASTs per 10,000-statement run: 61 MB.
+
+Measured with opcache on, as PHP runs wherever it is deployed; without it
+the parser row is 502 ms. The JIT makes no difference either way — tracing
+and function mode both measure the same as opcache alone, this being
+object allocation and hash lookups rather than the arithmetic a JIT has
+anything to say about.
 
 The parser row was re-measured after the parser became a state machine.
 It is slower than the recursive-descent parser it replaced and uses less

@@ -17,5 +17,9 @@ test:
     vendor/bin/phpunit
 
 # Run the benchmark (not a test). Usage: just bench [rounds]
+# opcache on, because that is how PHP runs anywhere it is deployed and
+# it is worth 7% here. The JIT is not: tracing and function mode both
+# measured the same as opcache alone, this being allocation and hash
+# lookups rather than the arithmetic a JIT can do anything with.
 bench rounds = "15":
-    php -d xdebug.mode=off tools/bench.php {{rounds}}
+    php -d xdebug.mode=off -d opcache.enable_cli=1 tools/bench.php {{rounds}}
