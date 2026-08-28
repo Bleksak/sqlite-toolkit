@@ -9,7 +9,7 @@ use Bleksak\SqliteParser\Lexer\Token;
 
 /**
  * @api SELECT, select-list items, and a bare FROM table have been
- * consumed; the trailing semicolon is optional.
+ * consumed; the table alias or the trailing semicolon is expected.
  */
 final class SelectFromTable extends AbstractSelectItem
 {
@@ -19,13 +19,33 @@ final class SelectFromTable extends AbstractSelectItem
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
+            TokenKind::As => new SelectFromTableAs(
+                $this->start,
+                $token->end,
+                $this->fromTable,
+                $this->distinct,
+            ),
             TokenKind::Semicolon => new SelectFromTableSemicolon(
                 $this->start,
                 $this->end,
                 $this->fromTable,
                 $this->distinct,
+                null,
             ),
-            default => throw StateMachine::unexpected($token),
+            default => $token->kind->isName()
+                ? $this->aliased($token)
+                : throw StateMachine::unexpected($token),
         };
+    }
+
+    private function aliased(Token $token): SelectFromTableAliased
+    {
+        return new SelectFromTableAliased(
+            $this->start,
+            $token->end,
+            $this->fromTable,
+            $this->distinct,
+            $token,
+        );
     }
 }
