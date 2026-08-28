@@ -17,6 +17,12 @@ final readonly class DeleteTargetHost implements TargetTableHostInterface
     ) {}
 
     #[\Override]
+    public function allowsIndexHint(): bool
+    {
+        return !$this->context->inTrigger;
+    }
+
+    #[\Override]
     public function completeTargetTable(TargetTableContext $target): StateInterface
     {
         $this->context->target = $target;

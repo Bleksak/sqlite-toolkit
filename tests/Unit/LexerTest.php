@@ -328,12 +328,21 @@ final class LexerTest extends TestCase
         self::assertSame(9, $tokens[1]?->end);
     }
 
-    public function testDotNotFollowedByDigitIsDotToken(): void
+    public function testDotAfterDigitsBelongsToTheNumber(): void
     {
-        $tokens = $this->tokenize('SELECT 1.x');
-        self::assertSame(TokenKind::Integer, $tokens[1]->kind);
-        self::assertSame(TokenKind::Dot, $tokens[2]->kind);
-        self::assertSame(TokenKind::Identifier, $tokens[3]->kind);
+        // The dot is part of the number whatever follows it, so "1.x"
+        // is one illegal token rather than 1, "." and x. The engine
+        // agrees: it reports unrecognized token: "1.x".
+        $this->expectException(ParseError::class);
+        $this->tokenize('SELECT 1.x');
+    }
+
+    public function testTrailingDotBeforeAComma(): void
+    {
+        $tokens = $this->tokenize('SELECT 1., 2');
+        self::assertSame(TokenKind::Real, $tokens[1]->kind);
+        self::assertSame('1.', $tokens[1]->text);
+        self::assertSame(TokenKind::Comma, $tokens[2]->kind);
     }
 
     public function testDotDotNumberSequence(): void

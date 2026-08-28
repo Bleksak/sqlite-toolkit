@@ -44,6 +44,8 @@ final class InsertContext
         public array $ctes = [],
         /** Whether that WITH was recursive. */
         public bool $recursive = false,
+        /** Whether the statement is inside a trigger body. */
+        public bool $inTrigger = false,
     ) {}
 
     public function toInsert(int $end): Insert

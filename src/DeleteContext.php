@@ -33,6 +33,8 @@ final class DeleteContext
         public array $ctes = [],
         /** Whether that WITH was recursive. */
         public bool $recursive = false,
+        /** Whether the statement is inside a trigger body. */
+        public bool $inTrigger = false,
     ) {}
 
     public function toDelete(int $end): Delete

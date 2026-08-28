@@ -14,4 +14,10 @@ interface TargetTableHostInterface
 {
     /** The state the machine is in once the target is complete. */
     public function completeTargetTable(TargetTableContext $target): StateInterface;
+
+    /**
+     * Whether an INDEXED BY or NOT INDEXED hint is allowed here. It is
+     * not inside a trigger body, where the reference rejects it.
+     */
+    public function allowsIndexHint(): bool;
 }

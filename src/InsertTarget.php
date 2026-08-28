@@ -41,10 +41,9 @@ final class InsertTarget implements StateInterface
                 new InsertSelectHost($this->context),
                 $this->context->numbering,
             )->next($token, $temporaryAst),
-            TokenKind::Default => new InsertDefault(
-                $this->context,
-                $token->start,
-            ),
+            TokenKind::Default => $this->context->inTrigger
+                ? throw StateMachine::unexpected($token)
+                : new InsertDefault($this->context, $token->start),
             default => throw StateMachine::unexpected($token),
         };
     }

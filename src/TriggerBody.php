@@ -34,7 +34,7 @@ final class TriggerBody implements StateInterface
         return new TriggerStatement(
             $this->trigger,
             $this->end,
-            new EmptyQuery(),
+            new TriggerStatementStart($this->trigger, $this->end),
         )->next($token, $temporaryAst);
     }
 

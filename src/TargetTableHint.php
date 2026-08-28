@@ -22,10 +22,24 @@ final class TargetTableHint
         TargetTableContext $target,
         Token $token,
     ): ?StateInterface {
-        return match ($token->kind) {
-            TokenKind::Indexed => new TargetTableIndexed($host, $target),
-            TokenKind::Not => new TargetTableNotIndexed($host, $target),
-            default => null,
-        };
+        if (
+            $token->kind !== TokenKind::Indexed
+            && $token->kind !== TokenKind::Not
+        ) {
+            return null;
+        }
+
+        if (!$host->allowsIndexHint()) {
+            throw new ParseError(
+                'the INDEXED BY clause is not allowed on UPDATE or DELETE'
+                . ' statements in triggers',
+                $token->start,
+                $token->text,
+            );
+        }
+
+        return $token->kind === TokenKind::Indexed
+            ? new TargetTableIndexed($host, $target)
+            : new TargetTableNotIndexed($host, $target);
     }
 }

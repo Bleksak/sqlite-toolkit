@@ -34,6 +34,18 @@ final class ExpressionInTable implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
+        if ($token->kind === TokenKind::LeftParen) {
+            return ExpressionInFunctionHost::begin(
+                $this->stack,
+                $this->host,
+                $this->left,
+                $this->not,
+                $this->table,
+                null,
+                $token,
+            );
+        }
+
         if ($token->kind === TokenKind::Dot) {
             return new ExpressionInTableDot(
                 $this->stack,

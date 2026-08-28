@@ -323,24 +323,17 @@ final readonly class Lexer implements LexerInterface
                 $pos++;
             }
 
+            // A dot after digits always belongs to the number, whatever
+            // follows it: "1." is a float, and "1.2.3" is two of them.
+            // A dangling exponent after it is caught below.
             if ($pos < $len && $sql[$pos] === '.') {
-                $next = ($pos + 1) < $len ? $sql[$pos + 1] : '';
-                $digit = \ctype_digit($next);
-                $exp = $next === 'e' || $next === 'E';
-                if (
-                    $digit
-                    || $next === '_'
-                    || $next === ''
-                    || $exp && $this->expHasDigit($sql, $len, $pos + 2)
+                $sawDot = true;
+                $pos++;
+                while (
+                    $pos < $len
+                    && (\ctype_digit($sql[$pos]) || $sql[$pos] === '_')
                 ) {
-                    $sawDot = true;
                     $pos++;
-                    while (
-                        $pos < $len
-                        && (\ctype_digit($sql[$pos]) || $sql[$pos] === '_')
-                    ) {
-                        $pos++;
-                    }
                 }
             }
         }

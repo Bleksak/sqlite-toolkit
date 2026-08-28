@@ -43,6 +43,8 @@ final class UpdateContext
         public array $ctes = [],
         /** Whether that WITH was recursive. */
         public bool $recursive = false,
+        /** Whether the statement is inside a trigger body. */
+        public bool $inTrigger = false,
     ) {}
 
     public function toUpdate(int $end): Update
