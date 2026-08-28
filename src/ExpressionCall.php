@@ -20,10 +20,10 @@ final class ExpressionCall
     /** The call being read. */
     public static function of(ExpressionStack $stack): CallContext
     {
-        $call = $stack->currentFrame()->call;
-        \assert($call !== null);
-
-        return $call;
+        return Invariant::present(
+            $stack->currentFrame()->call,
+            'the call being read',
+        );
     }
 
     /**
@@ -34,12 +34,19 @@ final class ExpressionCall
         ExpressionStack $stack,
         ExpressionHostInterface $host,
         Token $token,
-    ): ExpressionCallClosed {
+    ): StateInterface {
         $frame = $stack->closeFrame(empty: true);
 
-        $call = ExpressionFrameBuilder::of($frame, $token->end);
-        \assert($call instanceof Call);
+        $call = Invariant::instanceOf(
+            ExpressionFrameBuilder::of($frame, $token->end),
+            Call::class,
+            'a closed call frame',
+        );
 
-        return new ExpressionCallClosed($stack, $host, $call);
+        // A table-valued function ends here; a call in an expression
+        // may still take FILTER and OVER.
+        return $host instanceof CallHostInterface
+            ? $host->completeCall($call)
+            : new ExpressionCallClosed($stack, $host, $call);
     }
 }

@@ -63,8 +63,9 @@ final class ColumnDefContext
         $last = \array_pop($this->constraints);
 
         if (!$last instanceof ForeignKeyColumnConstraint) {
-            \assert($last !== null);
-            $this->constraints[] = $last;
+            if ($last !== null) {
+                $this->constraints[] = $last;
+            }
 
             return;
         }
@@ -85,8 +86,7 @@ final class ColumnDefContext
 
     public function toColumnDef(int $end): ColumnDef
     {
-        $type = $this->type;
-        \assert($type !== null);
+        $type = Invariant::present($this->type, 'the column type');
 
         return new ColumnDef(
             name: $this->name,

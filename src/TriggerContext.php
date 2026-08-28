@@ -41,9 +41,8 @@ final class TriggerContext
 
     public function toCreateTrigger(int $end): CreateTrigger
     {
-        $event = $this->event;
-        $onTable = $this->onTable;
-        \assert($event !== null && $onTable !== null);
+        $event = Invariant::present($this->event, 'the trigger event');
+        $onTable = Invariant::present($this->onTable, 'the trigger table');
 
         return new CreateTrigger(
             db: $this->create->db,

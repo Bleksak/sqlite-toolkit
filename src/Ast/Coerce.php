@@ -45,7 +45,14 @@ final class Coerce
     private static function exprFromSql(string $sql): AbstractExpr
     {
         $expr = new Parser()->parse($sql);
-        \assert($expr instanceof AbstractExpr);
+
+        if (!$expr instanceof AbstractExpr) {
+            throw new \InvalidArgumentException(\sprintf(
+                'expected an expression, got a %s: %s',
+                $expr::class,
+                $sql,
+            ));
+        }
 
         return $expr;
     }
@@ -175,7 +182,14 @@ final class Coerce
         }
 
         $statement = new Parser()->parse($value);
-        \assert($statement instanceof StatementInterface);
+
+        if (!$statement instanceof StatementInterface) {
+            throw new \InvalidArgumentException(\sprintf(
+                'expected a statement, got a %s: %s',
+                $statement::class,
+                $value,
+            ));
+        }
 
         return $statement;
     }

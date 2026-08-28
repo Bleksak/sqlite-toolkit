@@ -22,8 +22,10 @@ final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        $limit = $this->context->limit;
-        \assert($limit !== null);
+        $limit = Invariant::present(
+            $this->context->limit,
+            'the limit expression',
+        );
 
         $this->context->limit = new LimitContext($limit->count, $expr);
 

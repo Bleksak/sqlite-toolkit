@@ -39,8 +39,7 @@ final class DeleteContext
 
     public function toDelete(int $end): Delete
     {
-        $target = $this->target;
-        \assert($target !== null);
+        $target = Invariant::present($this->target, 'the DELETE target');
 
         return new Delete(
             ctes: $this->ctes,

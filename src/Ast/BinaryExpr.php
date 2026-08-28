@@ -33,33 +33,33 @@ final readonly class BinaryExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function precedence(): int
+    public function precedence(): Precedence
     {
         return match ($this->op) {
-            BinaryOperator::Or => Precedence::OR,
-            BinaryOperator::And => Precedence::AND,
+            BinaryOperator::Or => Precedence::Or,
+            BinaryOperator::And => Precedence::And,
             BinaryOperator::Equal,
             BinaryOperator::NotEqual,
-                => Precedence::EQUALITY,
+                => Precedence::Equality,
             BinaryOperator::Less,
             BinaryOperator::LessEqual,
             BinaryOperator::Greater,
             BinaryOperator::GreaterEqual,
-                => Precedence::COMPARISON,
+                => Precedence::Comparison,
             BinaryOperator::BitAnd,
             BinaryOperator::BitOr,
             BinaryOperator::ShiftLeft,
             BinaryOperator::ShiftRight,
-                => Precedence::BITWISE,
-            BinaryOperator::Plus, BinaryOperator::Minus => Precedence::ADDITIVE,
+                => Precedence::Bitwise,
+            BinaryOperator::Plus, BinaryOperator::Minus => Precedence::Additive,
             BinaryOperator::Multiply,
             BinaryOperator::Divide,
             BinaryOperator::Modulo,
-                => Precedence::MULTIPLICATIVE,
+                => Precedence::Multiplicative,
             BinaryOperator::Concat,
             BinaryOperator::Arrow,
             BinaryOperator::ArrowArrow,
-                => Precedence::CONCAT,
+                => Precedence::Concat,
         };
     }
 

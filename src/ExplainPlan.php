@@ -25,10 +25,15 @@ final class ExplainPlan implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        return new ExplainStatement($this->start, true, new EmptyQuery())->next(
-            $token,
-            $temporaryAst,
-        );
+        // EXPLAIN takes a statement, never a bare expression: the
+        // engine rejects "EXPLAIN 1 + 1" as a syntax error.
+        $statement = StatementStart::of($token);
+
+        if ($statement === null) {
+            throw StateMachine::unexpected($token);
+        }
+
+        return new ExplainStatement($this->start, true, $statement);
     }
 
     #[\Override]

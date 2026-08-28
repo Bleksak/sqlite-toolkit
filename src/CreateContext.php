@@ -37,9 +37,6 @@ final class CreateContext
     /** The name, which is set by the time any body is read. */
     public function name(): Name
     {
-        $name = $this->name;
-        \assert($name !== null);
-
-        return $name;
+        return Invariant::present($this->name, 'the CREATE name');
     }
 }

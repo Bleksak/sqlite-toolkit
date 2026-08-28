@@ -28,9 +28,9 @@ final readonly class CollateExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function precedence(): int
+    public function precedence(): Precedence
     {
-        return Precedence::COLLATE;
+        return Precedence::Collate;
     }
 
     #[\Override]

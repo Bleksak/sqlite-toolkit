@@ -207,7 +207,9 @@ final class ExpressionOperator implements StateInterface
         $closed = ExpressionFrameBuilder::of($frame, $token->end);
 
         if ($closed instanceof Call) {
-            return new ExpressionCallClosed($this->stack, $this->host, $closed);
+            return $this->host instanceof CallHostInterface
+                ? $this->host->completeCall($closed)
+                : new ExpressionCallClosed($this->stack, $this->host, $closed);
         }
 
         $this->stack->pushOperand($closed);
@@ -221,77 +223,77 @@ final class ExpressionOperator implements StateInterface
         return match ($token->kind) {
             TokenKind::Or => new PendingBinary(
                 BinaryOperator::Or,
-                Precedence::OR,
+                Precedence::Or,
             ),
             TokenKind::Equal => new PendingBinary(
                 BinaryOperator::Equal,
-                Precedence::EQUALITY,
+                Precedence::Equality,
             ),
             TokenKind::NotEqual => new PendingBinary(
                 BinaryOperator::NotEqual,
-                Precedence::EQUALITY,
+                Precedence::Equality,
             ),
             TokenKind::LessThan => new PendingBinary(
                 BinaryOperator::Less,
-                Precedence::COMPARISON,
+                Precedence::Comparison,
             ),
             TokenKind::LessEqual => new PendingBinary(
                 BinaryOperator::LessEqual,
-                Precedence::COMPARISON,
+                Precedence::Comparison,
             ),
             TokenKind::GreaterThan => new PendingBinary(
                 BinaryOperator::Greater,
-                Precedence::COMPARISON,
+                Precedence::Comparison,
             ),
             TokenKind::GreaterEqual => new PendingBinary(
                 BinaryOperator::GreaterEqual,
-                Precedence::COMPARISON,
+                Precedence::Comparison,
             ),
             TokenKind::BitAnd => new PendingBinary(
                 BinaryOperator::BitAnd,
-                Precedence::BITWISE,
+                Precedence::Bitwise,
             ),
             TokenKind::BitOr => new PendingBinary(
                 BinaryOperator::BitOr,
-                Precedence::BITWISE,
+                Precedence::Bitwise,
             ),
             TokenKind::LeftShift => new PendingBinary(
                 BinaryOperator::ShiftLeft,
-                Precedence::BITWISE,
+                Precedence::Bitwise,
             ),
             TokenKind::RightShift => new PendingBinary(
                 BinaryOperator::ShiftRight,
-                Precedence::BITWISE,
+                Precedence::Bitwise,
             ),
             TokenKind::Plus => new PendingBinary(
                 BinaryOperator::Plus,
-                Precedence::ADDITIVE,
+                Precedence::Additive,
             ),
             TokenKind::Minus => new PendingBinary(
                 BinaryOperator::Minus,
-                Precedence::ADDITIVE,
+                Precedence::Additive,
             ),
             TokenKind::Star => new PendingBinary(
                 BinaryOperator::Multiply,
-                Precedence::MULTIPLICATIVE,
+                Precedence::Multiplicative,
             ),
             TokenKind::Slash => new PendingBinary(
                 BinaryOperator::Divide,
-                Precedence::MULTIPLICATIVE,
+                Precedence::Multiplicative,
             ),
             TokenKind::Percent => new PendingBinary(
                 BinaryOperator::Modulo,
-                Precedence::MULTIPLICATIVE,
+                Precedence::Multiplicative,
             ),
             TokenKind::Concat => new PendingBinary(
                 BinaryOperator::Concat,
-                Precedence::CONCAT,
+                Precedence::Concat,
             ),
             TokenKind::Pointer => new PendingBinary(
                 $token->text === '->>'
                     ? BinaryOperator::ArrowArrow
                     : BinaryOperator::Arrow,
-                Precedence::CONCAT,
+                Precedence::Concat,
             ),
             default => null,
         };

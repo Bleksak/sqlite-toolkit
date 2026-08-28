@@ -49,8 +49,7 @@ final class FromUsingName extends AbstractFromTerm
             throw StateMachine::unexpected($token);
         }
 
-        $join = $this->pending->join;
-        \assert($join !== null);
+        $join = Invariant::present($this->pending->join, 'the join');
 
         return new FromJoined(
             $this->host,

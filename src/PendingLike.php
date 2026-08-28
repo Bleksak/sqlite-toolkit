@@ -30,9 +30,9 @@ final readonly class PendingLike implements PendingOperatorInterface
     }
 
     #[\Override]
-    public function precedence(): int
+    public function precedence(): Precedence
     {
-        return Precedence::EQUALITY;
+        return Precedence::Equality;
     }
 
     #[\Override]

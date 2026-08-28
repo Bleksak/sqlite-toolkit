@@ -22,24 +22,23 @@ final class ExpressionFrameBuilder
     public static function of(ExpressionFrame $frame, int $end): AbstractExpr
     {
         if ($frame->kind === ExpressionFrameKind::InList) {
-            \assert($frame->inLeft !== null);
+            $left = Invariant::present($frame->inLeft, 'the IN operand');
 
             return new InExpr(
-                expr: $frame->inLeft,
+                expr: $left,
                 rhs: new InList(
                     items: $frame->items,
                     start: $frame->start,
                     end: $end,
                 ),
                 not: $frame->inNot,
-                start: $frame->inLeft->start,
+                start: $left->start,
                 end: $end,
             );
         }
 
         if ($frame->kind === ExpressionFrameKind::CallArguments) {
-            $call = $frame->call;
-            \assert($call !== null);
+            $call = Invariant::present($frame->call, 'the call being read');
 
             return new Call(
                 name: ExpressionPath::name($call->name),

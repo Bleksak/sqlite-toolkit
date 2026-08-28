@@ -14,27 +14,37 @@ namespace Bleksak\SqliteParser\Ast;
  *
  * @api
  */
-final class Precedence
+enum Precedence: int
 {
-    public const int OR = 1;
-    public const int AND = 2;
-    public const int NOT = 3;
+    case Or = 1;
+    case And = 2;
+    case Not = 3;
     /** = == != <>, IS, LIKE family, BETWEEN, IN, ISNULL, NOTNULL. */
-    public const int EQUALITY = 4;
+    case Equality = 4;
     /** < > <= >= */
-    public const int COMPARISON = 5;
-    public const int ESCAPE = 6;
+    case Comparison = 5;
+    case Escape = 6;
     /** & | << >> */
-    public const int BITWISE = 7;
-    public const int ADDITIVE = 8;
-    public const int MULTIPLICATIVE = 9;
+    case Bitwise = 7;
+    case Additive = 8;
+    case Multiplicative = 9;
     /** || -> ->> */
-    public const int CONCAT = 10;
-    public const int COLLATE = 11;
+    case Concat = 10;
+    case Collate = 11;
     /** ~ and unary - + */
-    public const int UNARY = 12;
+    case Unary = 12;
     /** Literals, names, calls, and anything already parenthesized. */
-    public const int PRIMARY = 13;
+    case Primary = 13;
 
-    private function __construct() {}
+    /** Whether this level binds at least as tightly as $other. */
+    public function bindsAtLeastAs(self $other): bool
+    {
+        return $this->value >= $other->value;
+    }
+
+    /** Whether this level binds more tightly than $other. */
+    public function bindsTighterThan(self $other): bool
+    {
+        return $this->value > $other->value;
+    }
 }

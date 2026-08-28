@@ -23,11 +23,11 @@ final readonly class PendingUnary implements PendingOperatorInterface
     ) {}
 
     #[\Override]
-    public function precedence(): int
+    public function precedence(): Precedence
     {
         return $this->op === UnaryOperator::Not
-            ? Precedence::NOT
-            : Precedence::UNARY;
+            ? Precedence::Not
+            : Precedence::Unary;
     }
 
     #[\Override]

@@ -30,11 +30,15 @@ final class ExplainStart implements StateInterface
             return new ExplainQuery($this->start, $token->end);
         }
 
-        return new ExplainStatement(
-            $this->start,
-            false,
-            new EmptyQuery(),
-        )->next($token, $temporaryAst);
+        // EXPLAIN takes a statement, never a bare expression: the
+        // engine rejects "EXPLAIN 1 + 1" as a syntax error.
+        $statement = StatementStart::of($token);
+
+        if ($statement === null) {
+            throw StateMachine::unexpected($token);
+        }
+
+        return new ExplainStatement($this->start, false, $statement);
     }
 
     #[\Override]

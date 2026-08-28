@@ -31,8 +31,7 @@ final class AlterContext
         AlterActionInterface $action,
         int $end,
     ): AlterTable {
-        $table = $this->table;
-        \assert($table !== null);
+        $table = Invariant::present($this->table, 'the ALTER TABLE table');
 
         return new AlterTable(
             table: $table,

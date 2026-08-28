@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer;
 
+use Bleksak\SqliteParser\Invariant;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\ParseError;
 
@@ -31,10 +32,10 @@ final class TokenStream
             return;
         }
 
-        $token = $this->source->current();
-        \assert($token instanceof Token);
-
-        $this->buffer[] = $token;
+        $this->buffer[] = Invariant::present(
+            $this->source->current(),
+            'the first token of a valid source',
+        );
     }
 
     /** The token at the cursor, or null at the end of the input. */

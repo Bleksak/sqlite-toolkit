@@ -28,8 +28,7 @@ final readonly class FromOnHost implements ExpressionHostInterface
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        $join = $this->pending->join;
-        \assert($join !== null);
+        $join = Invariant::present($this->pending->join, 'the join');
 
         return new FromJoined(
             $this->host,

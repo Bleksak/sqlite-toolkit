@@ -32,9 +32,9 @@ final readonly class InExpr extends AbstractExpr
     }
 
     #[\Override]
-    public function precedence(): int
+    public function precedence(): Precedence
     {
-        return Precedence::EQUALITY;
+        return Precedence::Equality;
     }
 
     #[\Override]

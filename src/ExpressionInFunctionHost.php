@@ -17,7 +17,7 @@ use Bleksak\SqliteParser\Lexer\Token;
  *
  * @internal
  */
-final readonly class ExpressionInFunctionHost implements ExpressionHostInterface
+final readonly class ExpressionInFunctionHost implements CallHostInterface
 {
     public function __construct(
         /** The stacks of the expression the IN is part of. */
@@ -37,23 +37,31 @@ final readonly class ExpressionInFunctionHost implements ExpressionHostInterface
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        \assert($expr instanceof Call);
+        // An argument expression cannot end while the list is open,
+        // so the call machinery always closes this host instead.
+        throw new \LogicException(
+            'unreachable: an IN table function ends at its parenthesis',
+        );
+    }
 
+    #[\Override]
+    public function completeCall(Call $call): StateInterface
+    {
         $this->stack->pushOperand(new InExpr(
             expr: $this->left,
             rhs: new InTable(
                 name: ExpressionPath::name($this->table),
                 db: $this->db === null ? null : ExpressionPath::name($this->db),
-                funcArgs: $expr->args,
+                funcArgs: $call->args,
                 start: $this->db->start ?? $this->table->start,
-                end: $expr->end,
+                end: $call->end,
             ),
             not: $this->not,
             start: $this->left->start,
-            end: $expr->end,
+            end: $call->end,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $expr->end);
+        return new ExpressionOperator($this->stack, $this->host, $call->end);
     }
 
     /** Begins the argument list, the opening parenthesis consumed. */

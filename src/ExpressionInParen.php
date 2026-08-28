@@ -47,13 +47,13 @@ final class ExpressionInParen implements StateInterface
 
         if ($token->kind === TokenKind::Select) {
             $frame = $this->stack->currentFrame();
-            \assert($frame->inLeft !== null);
+            $left = Invariant::present($frame->inLeft, 'the IN operand');
 
             return NestedSelect::begin(
                 new ExpressionInSelectHost(
                     $this->stack,
                     $this->host,
-                    $frame->inLeft,
+                    $left,
                     $frame->inNot,
                 ),
                 $this->stack->numbering,

@@ -54,8 +54,10 @@ final class ParameterNumbering
             return $index;
         }
 
-        if (\array_key_exists($name, $this->named)) {
-            return $this->named[$name];
+        $seen = $this->named[$name] ?? null;
+
+        if ($seen !== null) {
+            return $seen;
         }
 
         $index = ++$this->largest;

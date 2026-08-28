@@ -15,9 +15,9 @@ abstract readonly class AbstractExpr extends AbstractAstNode
      * The binding level of this expression's own operator. Literals,
      * names, calls and anything self-delimiting bind tightest.
      */
-    public function precedence(): int
+    public function precedence(): Precedence
     {
-        return Precedence::PRIMARY;
+        return Precedence::Primary;
     }
 
     /**
@@ -37,8 +37,8 @@ abstract readonly class AbstractExpr extends AbstractAstNode
         $text = $operand->toQuery($indent);
 
         $needed = $right
-            ? $operand->precedence() <= $this->precedence()
-            : $operand->precedence() < $this->precedence();
+            ? !$operand->precedence()->bindsTighterThan($this->precedence())
+            : !$operand->precedence()->bindsAtLeastAs($this->precedence());
 
         return $needed || $this->wouldGlue($operand)
             ? $this->parens($text, $indent)

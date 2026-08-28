@@ -36,8 +36,10 @@ final class CteBodyClose implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        $name = $this->context->name;
-        \assert($name !== null);
+        $name = Invariant::present(
+            $this->context->name,
+            'the common table expression name',
+        );
 
         return new CteDefined(
             $this->context->withDefinition(new Cte(

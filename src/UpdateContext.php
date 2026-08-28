@@ -49,8 +49,7 @@ final class UpdateContext
 
     public function toUpdate(int $end): Update
     {
-        $target = $this->target;
-        \assert($target !== null);
+        $target = Invariant::present($this->target, 'the UPDATE target');
 
         $from = [];
 

@@ -106,7 +106,7 @@ final class ExpressionStack
      */
     public function pushPostfixIs(IsMode $mode, int $end): void
     {
-        $this->foldTighterThan(Precedence::EQUALITY, false);
+        $this->foldTighterThan(Precedence::Equality, false);
 
         $operand = $this->popOperand();
 
@@ -122,7 +122,7 @@ final class ExpressionStack
     /** Applies COLLATE to the operand on top. */
     public function pushCollate(Name $collation): void
     {
-        $this->foldTighterThan(Precedence::COLLATE, false);
+        $this->foldTighterThan(Precedence::Collate, false);
 
         $operand = $this->popOperand();
 
@@ -141,7 +141,7 @@ final class ExpressionStack
      */
     public function pushAnd(): bool
     {
-        $this->foldTighterThan(Precedence::EQUALITY, true);
+        $this->foldTighterThan(Precedence::Equality, true);
 
         $top = $this->topOperator();
 
@@ -153,7 +153,7 @@ final class ExpressionStack
 
         $this->pushOperator(new PendingBinary(
             \Bleksak\SqliteParser\Ast\Enum\BinaryOperator::And,
-            Precedence::AND,
+            Precedence::And,
         ));
 
         return false;
@@ -166,7 +166,7 @@ final class ExpressionStack
      */
     public function pushEscape(): bool
     {
-        $this->foldTighterThan(Precedence::ESCAPE, true);
+        $this->foldTighterThan(Precedence::Escape, true);
 
         $top = $this->topOperator();
 
@@ -185,7 +185,7 @@ final class ExpressionStack
      */
     public function takeLeftOperand(): AbstractExpr
     {
-        $this->foldTighterThan(Precedence::EQUALITY, false);
+        $this->foldTighterThan(Precedence::Equality, false);
 
         return $this->popOperand();
     }
@@ -236,8 +236,10 @@ final class ExpressionStack
      */
     public function closeFrame(bool $empty = false): ExpressionFrame
     {
-        $frame = \array_pop($this->frames);
-        \assert($frame !== null);
+        $frame = Invariant::present(
+            \array_pop($this->frames),
+            'the parenthesis being closed',
+        );
 
         if (!$empty) {
             $frame->items[] = $this->finish();
@@ -289,18 +291,17 @@ final class ExpressionStack
      * unless the arriving operator associates to the right.
      */
     private function foldTighterThan(
-        int $precedence,
+        Precedence $precedence,
         bool $rightAssociative,
     ): void {
         while ($this->operators !== []) {
-            $top = $this->operators[$this->topIndex()];
-            $topPrecedence = $top->precedence();
+            $top = $this->operators[$this->topIndex()]->precedence();
 
-            if ($topPrecedence < $precedence) {
+            if (!$top->bindsAtLeastAs($precedence)) {
                 return;
             }
 
-            if ($topPrecedence === $precedence && $rightAssociative) {
+            if ($top === $precedence && $rightAssociative) {
                 return;
             }
 
@@ -311,8 +312,10 @@ final class ExpressionStack
     /** Folds the operator on top into its operands. */
     private function foldOnce(): void
     {
-        $operator = \array_pop($this->operators);
-        \assert($operator !== null);
+        $operator = Invariant::present(
+            \array_pop($this->operators),
+            'the operator being folded',
+        );
 
         if ($operator instanceof PendingUnary) {
             $operand = $this->popOperand();
@@ -339,27 +342,45 @@ final class ExpressionStack
             return;
         }
 
-        \assert($operator instanceof PendingBinary
-        || $operator instanceof PendingIs);
+        if ($operator instanceof PendingIs) {
+            $this->foldIs($operator);
 
+            return;
+        }
+
+        $this->foldBinary(Invariant::instanceOf(
+            $operator,
+            PendingBinary::class,
+            'the operator being folded',
+        ));
+    }
+
+    private function foldIs(PendingIs $operator): void
+    {
         $right = $this->popOperand();
         $left = $this->popOperand();
 
-        $this->operands[] = $operator instanceof PendingIs
-            ? new IsExpr(
-                left: $left,
-                right: $right,
-                mode: $operator->mode,
-                start: $left->start,
-                end: $right->end,
-            )
-            : new BinaryExpr(
-                op: $operator->op,
-                left: $left,
-                right: $right,
-                start: $left->start,
-                end: $right->end,
-            );
+        $this->operands[] = new IsExpr(
+            left: $left,
+            right: $right,
+            mode: $operator->mode,
+            start: $left->start,
+            end: $right->end,
+        );
+    }
+
+    private function foldBinary(PendingBinary $operator): void
+    {
+        $right = $this->popOperand();
+        $left = $this->popOperand();
+
+        $this->operands[] = new BinaryExpr(
+            op: $operator->op,
+            left: $left,
+            right: $right,
+            start: $left->start,
+            end: $right->end,
+        );
     }
 
     private function foldBetween(PendingBetween $operator): void
@@ -412,9 +433,9 @@ final class ExpressionStack
 
     private function popOperand(): AbstractExpr
     {
-        $operand = \array_pop($this->operands);
-        \assert($operand !== null);
-
-        return $operand;
+        return Invariant::present(
+            \array_pop($this->operands),
+            'the operand being folded',
+        );
     }
 }

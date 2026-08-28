@@ -73,8 +73,10 @@ final class SelectContext
      */
     public function aliasLastItem(Name $alias): void
     {
-        $last = \array_pop($this->items);
-        \assert($last !== null);
+        $last = Invariant::present(
+            \array_pop($this->items),
+            'the select item being aliased',
+        );
 
         $this->items[] = new SelectItem(
             expr: $last->expr,

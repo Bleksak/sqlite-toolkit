@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
+use Bleksak\SqliteParser\Ast\Precedence;
 
 /**
  * A plain binary operator awaiting its right operand. Every binary
@@ -16,11 +17,11 @@ final readonly class PendingBinary implements PendingOperatorInterface
 {
     public function __construct(
         public BinaryOperator $op,
-        private int $precedence,
+        private Precedence $precedence,
     ) {}
 
     #[\Override]
-    public function precedence(): int
+    public function precedence(): Precedence
     {
         return $this->precedence;
     }

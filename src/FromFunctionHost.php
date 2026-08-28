@@ -15,7 +15,7 @@ use Bleksak\SqliteParser\Lexer\Token;
  *
  * @internal
  */
-final readonly class FromFunctionHost implements ExpressionHostInterface
+final readonly class FromFunctionHost implements CallHostInterface
 {
     /** @param list<FromTermContext> $terms */
     public function __construct(
@@ -36,10 +36,16 @@ final readonly class FromFunctionHost implements ExpressionHostInterface
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        if (!$expr instanceof Call) {
-            throw StateMachine::incomplete($expr->end);
-        }
+        // An argument expression cannot end while the list is open,
+        // so the call machinery always closes this host instead.
+        throw new \LogicException(
+            'unreachable: a FROM table function ends at its parenthesis',
+        );
+    }
 
+    #[\Override]
+    public function completeCall(Call $call): StateInterface
+    {
         return FromSourceComplete::of(
             $this->host,
             $this->terms,
@@ -48,8 +54,8 @@ final readonly class FromFunctionHost implements ExpressionHostInterface
             FromSourceFactory::function(
                 $this->name,
                 $this->db,
-                $expr->args,
-                $expr->end,
+                $call->args,
+                $call->end,
             ),
         );
     }

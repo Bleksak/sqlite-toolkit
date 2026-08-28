@@ -50,9 +50,8 @@ final class InsertContext
 
     public function toInsert(int $end): Insert
     {
-        $target = $this->target;
-        $source = $this->source;
-        \assert($target !== null && $source !== null);
+        $target = Invariant::present($this->target, 'the INSERT target');
+        $source = Invariant::present($this->source, 'the INSERT source');
 
         return new Insert(
             ctes: $this->ctes,

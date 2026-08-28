@@ -202,7 +202,7 @@ enum TokenKind: string
     /** Whether this case is a SQLite keyword (one of the 148). */
     public function isKeyword(): bool
     {
-        return isset(Token::KEYWORDS[$this->value]);
+        return (Token::KEYWORDS[$this->value] ?? null) !== null;
     }
 
     /**
