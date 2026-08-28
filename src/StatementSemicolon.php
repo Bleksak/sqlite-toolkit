@@ -12,7 +12,7 @@ use Bleksak\SqliteParser\Lexer\Token;
  * @api The trailing semicolon of a statement has been consumed; only
  * the end of input is expected. One parse reads one statement.
  */
-final class StatementSemicolon implements StateInterface
+final class StatementSemicolon implements StatementEndInterface
 {
     public function __construct(
         /** The finished statement. */

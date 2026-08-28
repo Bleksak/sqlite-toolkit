@@ -4293,6 +4293,52 @@ final class ParseQueryTest extends TestCase
         new Parser()->parse($sql);
     }
 
+    public function testParsesAScriptOfStatements(): void
+    {
+        $script = new Parser()->parseScript(
+            'CREATE TABLE t (a INT); INSERT INTO t (a) VALUES (1); SELECT a FROM t',
+        );
+
+        self::assertCount(3, $script);
+        self::assertCreateTable($script[0]);
+        self::assertInsert($script[1]);
+        self::assertSelect($script[2]);
+    }
+
+    public function testAScriptSkipsEmptyStatements(): void
+    {
+        $script = new Parser()->parseScript(';; SELECT 1;; SELECT 2 ;;');
+
+        self::assertCount(2, $script);
+    }
+
+    public function testAScriptKeepsATriggerBodyWhole(): void
+    {
+        // The semicolons inside BEGIN … END terminate the body's own
+        // statements, not the CREATE TRIGGER around them.
+        $script = new Parser()->parseScript(
+            'CREATE TRIGGER g AFTER INSERT ON t BEGIN'
+            . ' UPDATE t SET a = 1; DELETE FROM t; END;'
+            . ' SELECT 1;',
+        );
+
+        self::assertCount(2, $script);
+        $trigger = self::assertCreateTrigger($script[0]);
+        self::assertCount(2, $trigger->body);
+        self::assertSelect($script[1]);
+    }
+
+    public function testAnEmptyScriptHasNoStatements(): void
+    {
+        self::assertSame([], new Parser()->parseScript('  '));
+    }
+
+    public function testAScriptRejectsABareExpression(): void
+    {
+        $this->expectException(ParseError::class);
+        new Parser()->parseScript('1 + 1');
+    }
+
     private static function assertSelect(StatementInterface $s): Select
     {
         self::assertInstanceOf(Select::class, $s);
