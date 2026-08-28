@@ -27,6 +27,11 @@ final class SelectCoreStart implements StateInterface
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
+            TokenKind::All => new SelectAllStart($this->start, $token->end),
+            TokenKind::Distinct => new SelectDistinctStart(
+                $this->start,
+                $token->end,
+            ),
             TokenKind::Integer,
             TokenKind::True,
             TokenKind::False,

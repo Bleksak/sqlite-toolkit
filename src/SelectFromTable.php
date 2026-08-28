@@ -23,6 +23,7 @@ final class SelectFromTable extends AbstractSelectItem
                 $this->start,
                 $this->end,
                 $this->fromTable,
+                $this->distinct,
             ),
             default => throw StateMachine::unexpected($token),
         };

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -19,6 +20,8 @@ final class SelectFrom implements StateInterface
         public int $start,
         /** Offset just after FROM. */
         public int $end,
+        /** The ALL/DISTINCT modifier of the select. */
+        public Distinct $distinct,
     ) {}
 
     #[\Override]
@@ -30,7 +33,12 @@ final class SelectFrom implements StateInterface
             TokenKind::Identifier,
             TokenKind::True,
             TokenKind::False,
-                => new SelectFromTable($this->start, $token->end, $token),
+                => new SelectFromTable(
+                $this->start,
+                $token->end,
+                $token,
+                $this->distinct,
+            ),
             default => throw StateMachine::unexpected($token),
         };
     }

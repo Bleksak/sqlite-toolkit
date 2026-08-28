@@ -24,11 +24,18 @@ final class SelectItemIdentifier extends AbstractSelectItem
             TokenKind::Comma => new SelectItemIdentifierComma(
                 $this->start,
                 $token->end,
+                $this->distinct,
             ),
-            TokenKind::From => new SelectFrom($this->start, $token->end),
+            TokenKind::From => new SelectFrom(
+                $this->start,
+                $token->end,
+                $this->distinct,
+            ),
             TokenKind::Semicolon => new SelectItemIdentifierSemicolon(
                 $this->start,
                 $this->end,
+                null,
+                $this->distinct,
             ),
             default => throw StateMachine::unexpected($token),
         };

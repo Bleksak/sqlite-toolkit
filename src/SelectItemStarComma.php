@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -19,6 +20,8 @@ final class SelectItemStarComma implements StateInterface
         public int $start,
         /** Offset just after the comma. */
         public int $end,
+        /** The ALL/DISTINCT modifier of the select. */
+        public Distinct $distinct,
     ) {}
 
     #[\Override]
@@ -49,7 +52,12 @@ final class SelectItemStarComma implements StateInterface
     ): SelectItemInteger {
         $temporaryAst->children[] = $token;
 
-        return new SelectItemInteger($this->start, $token->end);
+        return new SelectItemInteger(
+            $this->start,
+            $token->end,
+            null,
+            $this->distinct,
+        );
     }
 
     private function identifier(
@@ -58,7 +66,12 @@ final class SelectItemStarComma implements StateInterface
     ): SelectItemIdentifier {
         $temporaryAst->children[] = $token;
 
-        return new SelectItemIdentifier($this->start, $token->end);
+        return new SelectItemIdentifier(
+            $this->start,
+            $token->end,
+            null,
+            $this->distinct,
+        );
     }
 
     private function star(
@@ -67,6 +80,11 @@ final class SelectItemStarComma implements StateInterface
     ): SelectItemStar {
         $temporaryAst->children[] = $token;
 
-        return new SelectItemStar($this->start, $token->end);
+        return new SelectItemStar(
+            $this->start,
+            $token->end,
+            null,
+            $this->distinct,
+        );
     }
 }

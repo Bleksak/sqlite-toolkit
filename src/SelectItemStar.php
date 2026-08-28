@@ -23,11 +23,18 @@ final class SelectItemStar extends AbstractSelectItem
             TokenKind::Comma => new SelectItemStarComma(
                 $this->start,
                 $token->end,
+                $this->distinct,
             ),
-            TokenKind::From => new SelectFrom($this->start, $token->end),
+            TokenKind::From => new SelectFrom(
+                $this->start,
+                $token->end,
+                $this->distinct,
+            ),
             TokenKind::Semicolon => new SelectItemStarSemicolon(
                 $this->start,
                 $this->end,
+                null,
+                $this->distinct,
             ),
             default => throw StateMachine::unexpected($token),
         };

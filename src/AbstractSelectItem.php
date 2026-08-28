@@ -20,8 +20,9 @@ use Bleksak\SqliteParser\Lexer\Token;
 /**
  * A SELECT whose select-list items are all stars, integer literals
  * (a TRUE/FALSE boolean literal is one of them) or identifiers, in
- * any order, with at most one bare FROM table; the statement is
- * complete and build() assembles it.
+ * any order, with an optional ALL/DISTINCT modifier and at most one
+ * bare FROM table; the statement is complete and build() assembles
+ * it.
  *
  * @internal
  */
@@ -34,6 +35,8 @@ abstract class AbstractSelectItem implements StateInterface
         public int $end,
         /** The table-name token of a bare FROM clause, if any. */
         public ?Token $fromTable = null,
+        /** The ALL/DISTINCT modifier of the select. */
+        public Distinct $distinct = Distinct::None,
     ) {}
 
     #[\Override]
@@ -58,7 +61,7 @@ abstract class AbstractSelectItem implements StateInterface
             : [self::fromTerm($this->fromTable)];
 
         $body = new SingleSelect(
-            distinct: Distinct::None,
+            distinct: $this->distinct,
             items: $items,
             from: $from,
             where: null,
