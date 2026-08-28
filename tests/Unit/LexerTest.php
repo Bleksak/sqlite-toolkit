@@ -120,6 +120,29 @@ final class LexerTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
+     */
+    public static function booleanKinds(): iterable
+    {
+        yield 'lower' => ['SELECT true', TokenKind::True, 'true'];
+        yield 'upper' => ['SELECT FALSE', TokenKind::False, 'FALSE'];
+        yield 'mixed case' => ['SELECT TrUe', TokenKind::True, 'TrUe'];
+    }
+
+    #[DataProvider('booleanKinds')]
+    public function testBooleanKinds(
+        string $sql,
+        TokenKind $class,
+        string $text,
+    ): void {
+        $tokens = $this->tokenize($sql);
+        self::assertCount(2, $tokens);
+        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame($class, $tokens[1]->kind);
+        self::assertSame($text, $tokens[1]->text);
+    }
+
+    /**
      * @return iterable<string, array{0: string, 1: int}>
      */
     public static function skippedText(): iterable

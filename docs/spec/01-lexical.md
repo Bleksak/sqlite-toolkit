@@ -132,9 +132,12 @@ words cannot start an expression.
 * A never-name keyword that is not an operator there is a syntax
 error: `SELECT set FROM t`, `SELECT escape FROM t`,
 `SELECT 1 AS distinct` fail.
-* `TRUE` / `FALSE` are not keywords: in expression position they are
-boolean literals (1 / 0) that beat any column of the same name; they
-remain legal names in alias / column-name positions.
+* `TRUE` / `FALSE` are not among the 148 keywords, but the lexer
+emits dedicated `True` / `False` token kinds for them (case-
+sensitively matched as words, like every keyword). In expression
+position they are boolean literals (1 / 0) that beat any column of
+the same name; in alias / column-name / table-name positions they
+remain legal names.
 
 Implementation consequence (see [08-parser-design.md](08-parser-design.md)):
 `Parser::isName()` accepts any identifier (quoted or not), a string

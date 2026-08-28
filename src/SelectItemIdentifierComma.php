@@ -27,7 +27,10 @@ final class SelectItemIdentifierComma implements StateInterface
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
-            TokenKind::Integer => $this->integer($token, $temporaryAst),
+            TokenKind::Integer,
+            TokenKind::True,
+            TokenKind::False,
+                => $this->integer($token, $temporaryAst),
             TokenKind::Identifier => $this->identifier($token, $temporaryAst),
             default => throw StateMachine::unexpected($token),
         };

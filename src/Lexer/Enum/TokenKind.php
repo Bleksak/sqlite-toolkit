@@ -65,6 +65,7 @@ enum TokenKind: string
     case Exists = 'exists';
     case Explain = 'explain';
     case Fail = 'fail';
+    case False = 'false';
     case Filter = 'filter';
     case First = 'first';
     case Following = 'following';
@@ -145,6 +146,7 @@ enum TokenKind: string
     case To = 'to';
     case Transaction = 'transaction';
     case Trigger = 'trigger';
+    case True = 'true';
     case Unbounded = 'unbounded';
     case Union = 'union';
     case Unique = 'unique';

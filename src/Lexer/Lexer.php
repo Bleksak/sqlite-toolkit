@@ -78,9 +78,12 @@ final readonly class Lexer implements LexerInterface
                 $start = $pos;
                 $end = Token::scanEnd($sql, $len, $pos + 1);
                 $text = \substr($sql, $start, $end - $start);
-                $kind =
-                    Token::KEYWORDS[\strtolower($text)]
-                        ?? TokenKind::Identifier;
+                $word = \strtolower($text);
+                $kind = match ($word) {
+                    'true' => TokenKind::True,
+                    'false' => TokenKind::False,
+                    default => Token::KEYWORDS[$word] ?? TokenKind::Identifier,
+                };
 
                 if (
                     $kind->isContextSensitive()

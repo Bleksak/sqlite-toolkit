@@ -17,9 +17,10 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * A SELECT whose select-list items are all integer literals or
- * identifiers, in any order, with at most one bare FROM table; the
- * statement is complete and build() assembles it.
+ * A SELECT whose select-list items are all integer literals (a
+ * TRUE/FALSE boolean literal is one of them) or identifiers, in any
+ * order, with at most one bare FROM table; the statement is complete
+ * and build() assembles it.
  *
  * @internal
  */
@@ -81,6 +82,7 @@ abstract class AbstractSelectItem implements StateInterface
     /**
      * The expression a select-list item token builds. The calling
      * state guarantees the token is one of its accepted item kinds.
+     * TRUE/FALSE are boolean literals: 1 / 0.
      */
     private static function itemExpr(Token $token): AbstractExpr
     {
@@ -90,38 +92,26 @@ abstract class AbstractSelectItem implements StateInterface
                 start: $token->start,
                 end: $token->end,
             ),
-            TokenKind::Identifier => self::identifierExpr($token),
-            default => throw new \LogicException(\sprintf(
-                'unreachable: item token %s',
-                $token->kind->value,
-            )),
-        };
-    }
-
-    /**
-     * In expression position true/false are boolean literals (1 / 0)
-     * that beat any column of the same name (spec 01-lexical); any
-     * other identifier is a Name.
-     */
-    private static function identifierExpr(Token $token): AbstractExpr
-    {
-        return match ($token->word()) {
-            'true' => new IntegerLiteral(
+            TokenKind::True => new IntegerLiteral(
                 value: '1',
                 start: $token->start,
                 end: $token->end,
             ),
-            'false' => new IntegerLiteral(
+            TokenKind::False => new IntegerLiteral(
                 value: '0',
                 start: $token->start,
                 end: $token->end,
             ),
-            default => new Name(
+            TokenKind::Identifier => new Name(
                 text: $token->text,
                 quoted: false,
                 start: $token->start,
                 end: $token->end,
             ),
+            default => throw new \LogicException(\sprintf(
+                'unreachable: item token %s',
+                $token->kind->value,
+            )),
         };
     }
 

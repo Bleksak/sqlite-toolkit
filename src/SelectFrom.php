@@ -27,11 +27,10 @@ final class SelectFrom implements StateInterface
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
-            TokenKind::Identifier => new SelectFromTable(
-                $this->start,
-                $token->end,
-                $token,
-            ),
+            TokenKind::Identifier,
+            TokenKind::True,
+            TokenKind::False,
+                => new SelectFromTable($this->start, $token->end, $token),
             default => throw StateMachine::unexpected($token),
         };
     }
