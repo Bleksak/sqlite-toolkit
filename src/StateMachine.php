@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -13,22 +12,19 @@ use Bleksak\SqliteParser\Lexer\Token;
  *
  * The Parser asks the token stream for tokens and feeds each one to
  * accept(). The machine keeps $currentState — the state object that
- * holds the accumulated parse — and $tempAst, a stack of in-flight
- * partial results. When the stream is exhausted, build() finalizes
- * the parse and returns the AST.
+ * holds the accumulated parse — and $tempAst, the root of the
+ * in-progress AST tree. When the stream is exhausted, build()
+ * finalizes the tree and returns the AST.
  */
 final class StateMachine
 {
     private StateInterface $currentState;
 
     /**
-     * The in-flight partial results: tokens and completed fragments
-     * that the current construct attaches as it builds. The top of
-     * the stack is the fragment currently in flight.
-     *
-     * @var list<Token|AbstractAstNode>
+     * The root of the in-progress AST tree — the actual shape being
+     * built. Null while the query is empty (nothing to build).
      */
-    private array $tempAst = [];
+    private ?TempAstNode $tempAst = null;
 
     public function __construct()
     {
