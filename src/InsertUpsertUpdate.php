@@ -5,24 +5,21 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api A tuple assignment’s column list is closed; "=" is expected.
+ * @api DO UPDATE has been consumed; SET is expected.
  */
-final class UpdateSetTupleClose implements StateInterface
+final class InsertUpsertUpdate implements StateInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
-        public UpdateContext $context,
+        /** The clauses of the INSERT read so far. */
+        public InsertContext $context,
+        /** The upsert clause read so far. */
+        public UpsertContext $upsert,
         /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the set item starts. */
-        public int $itemStart,
-        /** @var list<Name> The columns being assigned. */
-        public array $columns,
     ) {}
 
     #[\Override]
@@ -30,15 +27,15 @@ final class UpdateSetTupleClose implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if ($token->kind !== TokenKind::Equal) {
+        if ($token->kind !== TokenKind::Set) {
             throw StateMachine::unexpected($token);
         }
 
-        return UpdateSetValueHost::begin(
-            $this->context,
-            $this->itemStart,
-            $this->columns,
+        return new SetListStart(
+            new UpsertSetHost($this->context, $this->upsert, $token->end),
+            $this->context->numbering,
             $token->end,
+            [],
         );
     }
 

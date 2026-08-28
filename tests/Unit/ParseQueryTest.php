@@ -1872,10 +1872,8 @@ final class ParseQueryTest extends TestCase
                 $target = $upsert->target;
                 self::assertNotNull($target);
                 self::assertCount(1, $target);
-                self::assertInstanceOf(DotPath::class, $target[0]->expr);
-                $path = $target[0]->expr;
-                self::assertCount(1, $path->parts);
-                self::assertSame('a', $path->parts[0]->text);
+                $column = self::lit($target[0]->expr, Name::class);
+                self::assertSame('a', $column->text);
                 self::assertNull($upsert->targetWhere);
                 self::assertInstanceOf(DoNothing::class, $upsert->action);
             },

@@ -10,11 +10,11 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api A set item is complete; the comma before the next one, FROM,
- * WHERE, RETURNING, the trailing semicolon, or the end of input is
+ * @api The SET list of an UPDATE has been consumed; FROM, WHERE,
+ * RETURNING, the trailing semicolon, or the end of input is
  * expected.
  */
-final class UpdateSetItem extends AbstractStatement
+final class UpdateSetComplete extends AbstractStatement
 {
     public function __construct(
         /** The clauses of the UPDATE read so far. */
@@ -29,7 +29,6 @@ final class UpdateSetItem extends AbstractStatement
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
-            TokenKind::Comma => new UpdateSet($this->context, $token->end),
             TokenKind::From => new FromStart(
                 new UpdateFromHost($this->context),
                 [],

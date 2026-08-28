@@ -6,21 +6,25 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api A column of a tuple assignment has been consumed; the comma
- * before the next one or the closing parenthesis is expected.
+ * @api The column of a set item has been consumed; "=" is expected.
  */
-final class UpdateSetTupleColumn implements StateInterface
+final class SetListColumn implements StateInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
-        public UpdateContext $context,
+        /** Where the finished list goes. */
+        public SetListHostInterface $host,
+        /** Numbers the bound parameters of the statement. */
+        public ParameterNumbering $numbering,
         /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the set item starts. */
+        /** @var list<SetItem> The items completed so far. */
+        public array $sets,
+        /** Offset where this item starts. */
         public int $itemStart,
         /** @var list<Name> The columns being assigned. */
         public array $columns,
@@ -31,24 +35,17 @@ final class UpdateSetTupleColumn implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if ($token->kind === TokenKind::Comma) {
-            return new UpdateSetTuple(
-                $this->context,
-                $token->end,
-                $this->itemStart,
-                $this->columns,
-            );
-        }
-
-        if ($token->kind !== TokenKind::RightParen) {
+        if ($token->kind !== TokenKind::Equal) {
             throw StateMachine::unexpected($token);
         }
 
-        return new UpdateSetTupleClose(
-            $this->context,
-            $token->end,
+        return SetListValueHost::begin(
+            $this->host,
+            $this->numbering,
+            $this->sets,
             $this->itemStart,
             $this->columns,
+            $token->end,
         );
     }
 

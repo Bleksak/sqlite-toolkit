@@ -9,14 +9,17 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SET, or the comma after a set item, has been consumed; the next
- * item is expected: a column name or a parenthesized column list.
+ * @api The ON of an upsert clause has been consumed; CONFLICT is
+ * expected. An ON after a join belongs to the join, so this state is
+ * reached only at the top level of the INSERT.
  */
-final class UpdateSet implements StateInterface
+final class InsertOn implements StateInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
-        public UpdateContext $context,
+        /** The clauses of the INSERT read so far. */
+        public InsertContext $context,
+        /** Offset of the ON keyword. */
+        public int $start,
         /** Offset just after the last consumed token. */
         public int $end,
     ) {}
@@ -26,24 +29,14 @@ final class UpdateSet implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if ($token->kind === TokenKind::LeftParen) {
-            return new UpdateSetTuple(
-                $this->context,
-                $token->end,
-                $token->start,
-                [],
-            );
-        }
-
-        if (!$token->kind->isName()) {
+        if ($token->kind !== TokenKind::Conflict) {
             throw StateMachine::unexpected($token);
         }
 
-        return new UpdateSetColumn(
+        return new InsertOnConflict(
             $this->context,
+            new UpsertContext($this->start),
             $token->end,
-            $token->start,
-            [ExpressionPath::name($token)],
         );
     }
 

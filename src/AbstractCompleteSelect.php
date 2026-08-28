@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Select;
@@ -27,7 +28,19 @@ abstract class AbstractCompleteSelect implements StateInterface
     ) {}
 
     #[\Override]
-    final public function build(TemporaryAstNode $temporaryAst): Select
+    final public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    {
+        $host = $this->context->host;
+
+        // A nested select ends where its input ends too, not only at a
+        // token the enclosing statement takes over on.
+        return $host === null
+            ? $this->buildSelect()
+            : $host->completeSelect($this->buildSelect())->build($temporaryAst);
+    }
+
+    /** The Select this state has read. */
+    final public function buildSelect(): Select
     {
         $compound = $this->context->compound;
 
@@ -123,7 +136,7 @@ abstract class AbstractCompleteSelect implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        return $host->completeSelect($this->build($temporaryAst))->next(
+        return $host->completeSelect($this->buildSelect())->next(
             $token,
             $temporaryAst,
         );

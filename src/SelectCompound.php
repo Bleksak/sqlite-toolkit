@@ -46,6 +46,16 @@ final class SelectCompound implements StateInterface
             );
         }
 
+        if ($token->kind === TokenKind::Values) {
+            return ValuesQueryHost::begin(
+                $this->numbering,
+                $token->start,
+                $token->end,
+                $this->compound,
+                $this->host,
+            );
+        }
+
         if ($token->kind !== TokenKind::Select) {
             throw StateMachine::unexpected($token);
         }

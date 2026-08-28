@@ -30,7 +30,12 @@ final class UpdateTarget implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        return new UpdateSet($this->context, $token->end);
+        return new SetListStart(
+            new UpdateSetHost($this->context),
+            $this->context->numbering,
+            $token->end,
+            [],
+        );
     }
 
     #[\Override]

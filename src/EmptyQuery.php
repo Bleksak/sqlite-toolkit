@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\ConflictPolicy;
+use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -46,6 +48,19 @@ final class EmptyQuery implements StateInterface
             TokenKind::Explain => new ExplainStart($token->start, $token->end),
             TokenKind::Drop => new DropStart($token->start, $token->end),
             TokenKind::Pragma => new PragmaStart($token->start, $token->end),
+            TokenKind::Values => ValuesQueryHost::begin(
+                new ParameterNumbering(),
+                $token->start,
+                $token->end,
+            ),
+            TokenKind::Insert => new InsertStart(
+                new InsertContext($token->start),
+                $token->end,
+            ),
+            TokenKind::Replace => new ReplaceStart(
+                self::replaceContext($token),
+                $token->end,
+            ),
             TokenKind::Update => new UpdateStart(
                 new UpdateContext($token->start),
                 $token->end,
@@ -70,5 +85,18 @@ final class EmptyQuery implements StateInterface
     public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
     {
         throw StateMachine::incomplete(0);
+    }
+
+    /** REPLACE is INSERT with the replace conflict policy. */
+    private static function replaceContext(Token $token): InsertContext
+    {
+        $context = new InsertContext($token->start);
+        $context->policy = new ConflictPolicy(
+            kind: ConflictPolicyKind::Replace,
+            start: $token->start,
+            end: $token->end,
+        );
+
+        return $context;
     }
 }

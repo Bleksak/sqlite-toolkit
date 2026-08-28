@@ -5,24 +5,20 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api The column of a set item has been consumed; "=" is expected.
+ * @api INSERT has been consumed; the OR conflict policy or INTO is
+ * expected.
  */
-final class UpdateSetColumn implements StateInterface
+final class InsertStart implements StateInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
-        public UpdateContext $context,
+        /** The clauses of the INSERT read so far. */
+        public InsertContext $context,
         /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the set item starts. */
-        public int $itemStart,
-        /** @var list<Name> The columns being assigned. */
-        public array $columns,
     ) {}
 
     #[\Override]
@@ -30,14 +26,16 @@ final class UpdateSetColumn implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if ($token->kind !== TokenKind::Equal) {
+        if ($token->kind === TokenKind::Or) {
+            return new InsertOr($this->context, $token->end);
+        }
+
+        if ($token->kind !== TokenKind::Into) {
             throw StateMachine::unexpected($token);
         }
 
-        return UpdateSetValueHost::begin(
-            $this->context,
-            $this->itemStart,
-            $this->columns,
+        return new TargetTableStart(
+            new InsertTargetHost($this->context),
             $token->end,
         );
     }

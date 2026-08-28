@@ -5,24 +5,20 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api The opening parenthesis of a tuple assignment has been
- * consumed; the next column name is expected.
+ * @api REPLACE has been consumed; INTO is expected. REPLACE is INSERT
+ * with the replace conflict policy.
  */
-final class UpdateSetTuple implements StateInterface
+final class ReplaceStart implements StateInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
-        public UpdateContext $context,
+        /** The clauses of the INSERT read so far. */
+        public InsertContext $context,
         /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the set item starts. */
-        public int $itemStart,
-        /** @var list<Name> The columns being assigned. */
-        public array $columns,
     ) {}
 
     #[\Override]
@@ -30,15 +26,13 @@ final class UpdateSetTuple implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if (!$token->kind->isName()) {
+        if ($token->kind !== TokenKind::Into) {
             throw StateMachine::unexpected($token);
         }
 
-        return new UpdateSetTupleColumn(
-            $this->context,
+        return new TargetTableStart(
+            new InsertTargetHost($this->context),
             $token->end,
-            $this->itemStart,
-            [...$this->columns, ExpressionPath::name($token)],
         );
     }
 
