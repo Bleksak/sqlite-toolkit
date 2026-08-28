@@ -217,6 +217,32 @@ final class ParseQueryTest extends TestCase
                 );
             },
         ];
+        yield 'table alias' => [
+            'SELECT a FROM t x',
+            static function (StatementInterface $s): void {
+                $term = self::from($s)[0];
+                self::assertSame('t', $term->source->name?->text);
+                self::assertSame('x', $term->alias?->text);
+                self::assertFalse($term->alias?->quoted);
+            },
+        ];
+        yield 'table alias with as' => [
+            'SELECT a FROM t AS x',
+            static function (StatementInterface $s): void {
+                $term = self::from($s)[0];
+                self::assertSame('t', $term->source->name?->text);
+                self::assertSame('x', $term->alias?->text);
+            },
+        ];
+        yield 'table alias multiple items' => [
+            'SELECT a, b FROM t x',
+            static function (StatementInterface $s): void {
+                self::assertCount(2, self::single($s)->items);
+                $term = self::from($s)[0];
+                self::assertSame('t', $term->source->name?->text);
+                self::assertSame('x', $term->alias?->text);
+            },
+        ];
         yield 'aliases' => [
             "SELECT 1 AS x, 2 y, 3 AS 'z' FROM t",
             static function (StatementInterface $s): void {
@@ -3494,6 +3520,9 @@ final class ParseQueryTest extends TestCase
             'SELECT * FROM a NATURAL JOIN b ON 1',
         ];
         yield 'group by without expression' => ['SELECT a FROM t GROUP BY'];
+        yield 'table alias double' => ['SELECT a FROM t x y'];
+        yield 'table alias as dangling' => ['SELECT a FROM t AS'];
+        yield 'table alias never-name' => ['SELECT a FROM t AS distinct'];
         yield 'insert without source' => ['INSERT INTO t'];
         yield 'insert with bad upsert action' => [
             'INSERT INTO t VALUES (1) ON CONFLICT (a) DO FOO',
