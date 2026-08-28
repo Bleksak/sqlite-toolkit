@@ -2351,10 +2351,9 @@ final class ParseQueryTest extends TestCase
                 self::assertSame('t', $del->table->text);
                 self::assertTrue($del->table->quoted);
                 $left = self::bin($del->where)->left;
-                $path = self::lit($left, DotPath::class);
-                self::assertCount(1, $path->parts);
-                self::assertSame('a', $path->parts[0]->text);
-                self::assertTrue($path->parts[0]->quoted);
+                $column = self::lit($left, Name::class);
+                self::assertSame('a', $column->text);
+                self::assertTrue($column->quoted);
             },
         ];
         yield 'delete indexed by' => [

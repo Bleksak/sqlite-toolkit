@@ -29,6 +29,14 @@ final class FromSourceComplete extends AbstractFromTerm
             );
         }
 
+        // The index hint comes before a bare-word alias: INDEXED is a
+        // legal name, but right after a table it always starts a hint.
+        $tail = FromTermTail::next($this, $token);
+
+        if ($tail !== null) {
+            return $tail;
+        }
+
         if ($token->kind->isName() && !$token->kind->isJoinKeyword()) {
             return new FromAliased(
                 $this->host,
@@ -38,12 +46,7 @@ final class FromSourceComplete extends AbstractFromTerm
             );
         }
 
-        return (
-            FromTermTail::next($this, $token) ?? $this->joinOrEnd(
-                $token,
-                $temporaryAst,
-            )
-        );
+        return $this->joinOrEnd($token, $temporaryAst);
     }
 
     /**

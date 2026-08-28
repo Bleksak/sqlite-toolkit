@@ -46,6 +46,14 @@ final class EmptyQuery implements StateInterface
             TokenKind::Explain => new ExplainStart($token->start, $token->end),
             TokenKind::Drop => new DropStart($token->start, $token->end),
             TokenKind::Pragma => new PragmaStart($token->start, $token->end),
+            TokenKind::Update => new UpdateStart(
+                new UpdateContext($token->start),
+                $token->end,
+            ),
+            TokenKind::Delete => new DeleteStart(
+                new DeleteContext($token->start),
+                $token->end,
+            ),
             default => null,
         };
 
