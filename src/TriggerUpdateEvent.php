@@ -29,10 +29,8 @@ final class TriggerUpdateEvent implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Of) {
             return new TriggerUpdateOf(
                 $this->trigger,
@@ -49,14 +47,11 @@ final class TriggerUpdateEvent implements StateInterface
             end: $this->end,
         );
 
-        return new TriggerOn($this->trigger, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+        return new TriggerOn($this->trigger, $this->end)->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

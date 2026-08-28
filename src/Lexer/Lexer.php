@@ -9,6 +9,25 @@ use Bleksak\SqliteParser\ParseError;
 
 final readonly class Lexer implements LexerInterface
 {
+    /**
+     * Every word the scanner recognises: the keywords, plus the two
+     * boolean literals, which SQLite does not count as keywords but
+     * which do lex to a kind of their own. One table so that a word
+     * costs one lookup — asking a match first and the keyword table
+     * after hashed the same string twice.
+     *
+     * The keys are the kinds' own values, so a spelling is written in
+     * exactly one place; a constant expression is folded at compile
+     * time, so naming them here costs nothing at run time.
+     *
+     * @var array<string, TokenKind>
+     */
+    private const array WORDS = Token::KEYWORDS
+        + [
+            TokenKind::True->value => TokenKind::True,
+            TokenKind::False->value => TokenKind::False,
+        ];
+
     public function __construct(
         private string $sql,
     ) {}
@@ -78,20 +97,25 @@ final readonly class Lexer implements LexerInterface
                 $end = Token::scanEnd($sql, $pos + 1);
                 $text = \substr($sql, $start, $end - $start);
                 $word = \strtolower($text);
-                $kind = match ($word) {
-                    'true' => TokenKind::True,
-                    'false' => TokenKind::False,
-                    // Keywords only in specific positions; anywhere
-                    // else they are ordinary names.
-                    'window', 'over', 'filter' => $this->contextKeyword(
-                        $word,
+                $kind = self::WORDS[$word] ?? TokenKind::Identifier;
+
+                // A few words are keywords only in one position;
+                // anywhere else they are ordinary names.
+                if (
+                    $kind === TokenKind::Window
+                    || $kind === TokenKind::Over
+                    || $kind === TokenKind::Filter
+                ) {
+                    $kind = $this->isContextKeyword(
+                        $kind,
                         $prev,
                         $sql,
                         $len,
                         $end,
-                    ),
-                    default => Token::KEYWORDS[$word] ?? TokenKind::Identifier,
-                };
+                    )
+                        ? $kind
+                        : TokenKind::Identifier;
+                }
 
                 $token = new Token($kind, $text, $start, $end);
 
@@ -182,20 +206,6 @@ final readonly class Lexer implements LexerInterface
      * The kind of WINDOW, OVER or FILTER here: the keyword where its
      * context allows it, an ordinary identifier everywhere else.
      */
-    private function contextKeyword(
-        string $word,
-        ?Token $prev,
-        string $sql,
-        int $len,
-        int $pos,
-    ): TokenKind {
-        $kind = Token::KEYWORDS[$word];
-
-        return $this->isContextKeyword($kind, $prev, $sql, $len, $pos)
-            ? $kind
-            : TokenKind::Identifier;
-    }
-
     private function isContextKeyword(
         TokenKind $kind,
         ?Token $prev,
@@ -203,18 +213,23 @@ final readonly class Lexer implements LexerInterface
         int $len,
         int $pos,
     ): bool {
+        // FILTER and OVER follow a call's closing parenthesis.
         if ($kind === TokenKind::Filter) {
-            [$next] = $this->peekKind($sql, $len, $pos);
-
-            return $prev?->kind === TokenKind::RightParen && $next === 'lparen';
+            return (
+                $prev?->kind === TokenKind::RightParen
+                && $this->peek($sql, $len, $pos)->kind === TokenKind::LeftParen
+            );
         }
 
         if ($kind === TokenKind::Over) {
-            [$next] = $this->peekKind($sql, $len, $pos);
+            $next = $this->peek($sql, $len, $pos)->kind;
 
             return (
                 $prev?->kind === TokenKind::RightParen
-                && ($next === 'lparen' || $next === 'id')
+                && (
+                    $next === TokenKind::LeftParen
+                    || $next === TokenKind::Identifier
+                )
             );
         }
 
@@ -222,27 +237,29 @@ final readonly class Lexer implements LexerInterface
             return false;
         }
 
-        [$next, $p] = $this->peekKind($sql, $len, $pos);
-        if ($next !== 'id') {
+        // WINDOW names a definition: "WINDOW <name> AS".
+        $name = $this->peek($sql, $len, $pos);
+
+        if ($name->kind !== TokenKind::Identifier) {
             return false;
         }
 
-        [$next2] = $this->peekKind($sql, $len, $p);
-
-        return $next2 === 'kw:as';
+        return $this->peek($sql, $len, $name->end)->kind === TokenKind::As;
     }
 
-    /** @return array{0: string, 1: int} */
-    private function peekKind(string $sql, int $len, int $pos): array
+    /** Looks at the next token without consuming it. */
+    private function peek(string $sql, int $len, int $pos): Peek
     {
         $pos = $this->skipTrivia($sql, $len, $pos);
+
         if ($pos >= $len) {
-            return ['eof', $pos];
+            return new Peek(null, $pos);
         }
 
         $c = $sql[$pos];
+
         if ($c === '(') {
-            return ['lparen', $pos];
+            return new Peek(TokenKind::LeftParen, $pos);
         }
 
         if (Token::isIdentStart($c)) {
@@ -250,20 +267,19 @@ final readonly class Lexer implements LexerInterface
                 ($c === 'X' || $c === 'x')
                 && ($pos + 1) < $len
                 && $sql[$pos + 1] === "'";
+
             if (!$blob) {
                 $end = Token::scanEnd($sql, $pos + 1);
                 $word = \strtolower(\substr($sql, $pos, $end - $pos));
 
-                return [
-                    (Token::KEYWORDS[$word] ?? null) === null
-                        ? 'id'
-                        : 'kw:' . $word,
+                return new Peek(
+                    Token::KEYWORDS[$word] ?? TokenKind::Identifier,
                     $end,
-                ];
+                );
             }
         }
 
-        return ['other', $pos];
+        return new Peek(null, $pos);
     }
 
     private function skipTrivia(string $sql, int $len, int $pos): int

@@ -33,10 +33,8 @@ final class CreateIndexComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Where && $this->where === null) {
             return new ExpressionOperand(
                 new ExpressionStack($this->context->numbering),
@@ -61,7 +59,7 @@ final class CreateIndexComplete extends AbstractStatement
     {
         return new CreateIndex(
             db: $this->context->db,
-            name: $this->context->name(),
+            name: $this->context->name,
             unique: $this->context->unique,
             ifNotExists: $this->context->ifNotExists,
             table: $this->table,

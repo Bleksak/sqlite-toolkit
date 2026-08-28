@@ -21,9 +21,19 @@ final class TriggerContext
 {
     public ?TriggerTiming $timing = null;
 
-    public ?TriggerEvent $event = null;
+    /**
+     * The event the trigger fires on. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public TriggerEvent $event;
 
-    public ?Name $onTable = null;
+    /**
+     * The table the trigger watches. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public Name $onTable;
 
     public ?Name $onTableDb = null;
 
@@ -42,17 +52,14 @@ final class TriggerContext
 
     public function toCreateTrigger(int $end): CreateTrigger
     {
-        $event = Invariant::present($this->event, 'the trigger event');
-        $onTable = Invariant::present($this->onTable, 'the trigger table');
-
         return new CreateTrigger(
             db: $this->create->db,
-            name: $this->create->name(),
+            name: $this->create->name,
             temp: $this->create->temp,
             ifNotExists: $this->create->ifNotExists,
             timing: $this->timing,
-            event: $event,
-            onTable: $onTable,
+            event: $this->event,
+            onTable: $this->onTable,
             onTableDb: $this->onTableDb,
             forEachRow: $this->forEachRow,
             when: $this->when,

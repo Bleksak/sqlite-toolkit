@@ -31,21 +31,19 @@ final class TableCheckComplete implements
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::On) {
             return new ConflictClauseOn($this, $token->end);
         }
 
-        return $this->settled(null, $this->end)->next($token, $temporaryAst);
+        return $this->settled(null, $this->end)->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->settled(null, $this->end)->build($temporaryAst);
+        return $this->settled(null, $this->end)->build();
     }
 
     #[\Override]

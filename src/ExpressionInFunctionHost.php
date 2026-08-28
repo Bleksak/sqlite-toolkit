@@ -76,15 +76,10 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
     ): ExpressionCallOpen {
         $inner = new ExpressionStack($stack->numbering);
 
-        $inner->openFrame(
-            $paren->start,
-            ExpressionFrameKind::CallArguments,
-            call: new CallContext($table),
-        );
-
         return new ExpressionCallOpen(
             $inner,
             new self($stack, $host, $left, $not, $table, $db),
+            $inner->openCallFrame($paren->start, new CallContext($table)),
             $paren->end,
         );
     }

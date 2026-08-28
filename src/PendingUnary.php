@@ -6,6 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Precedence;
+use Bleksak\SqliteParser\Ast\UnaryExpr;
 
 /**
  * A prefix operator awaiting its operand. NOT binds at its own level;
@@ -34,5 +35,18 @@ final readonly class PendingUnary implements PendingOperatorInterface
     public function rightAssociative(): bool
     {
         return true;
+    }
+
+    #[\Override]
+    public function fold(ExpressionStack $stack): void
+    {
+        $operand = $stack->popOperand();
+
+        $stack->pushOperand(new UnaryExpr(
+            op: $this->op,
+            operand: $operand,
+            start: $this->start,
+            end: $operand->end,
+        ));
     }
 }

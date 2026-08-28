@@ -21,38 +21,40 @@ final class ExpressionFrameBuilder
 
     public static function of(ExpressionFrame $frame, int $end): AbstractExpr
     {
-        if ($frame->kind === ExpressionFrameKind::InList) {
-            $left = Invariant::present($frame->inLeft, 'the IN operand');
+        if ($frame instanceof CallFrame) {
+            return self::call($frame, $end);
+        }
 
+        if ($frame instanceof InListFrame) {
             return new InExpr(
-                expr: $left,
+                expr: $frame->left,
                 rhs: new InList(
                     items: $frame->items,
                     start: $frame->start,
                     end: $end,
                 ),
-                not: $frame->inNot,
-                start: $left->start,
-                end: $end,
-            );
-        }
-
-        if ($frame->kind === ExpressionFrameKind::CallArguments) {
-            $call = Invariant::present($frame->call, 'the call being read');
-
-            return new Call(
-                name: ExpressionPath::name($call->name),
-                args: $frame->items,
-                star: $call->star,
-                distinct: $call->distinct,
-                orderBy: $call->orderBy,
-                filter: null,
-                window: null,
-                start: $call->name->start,
+                not: $frame->not,
+                start: $frame->left->start,
                 end: $end,
             );
         }
 
         return ExpressionStack::grouped($frame->items, $frame->start, $end);
+    }
+
+    /** The Call a closed argument list builds. */
+    public static function call(CallFrame $frame, int $end): Call
+    {
+        return new Call(
+            name: ExpressionPath::name($frame->call->name),
+            args: $frame->items,
+            star: $frame->call->star,
+            distinct: $frame->call->distinct,
+            orderBy: $frame->call->orderBy,
+            filter: null,
+            window: null,
+            start: $frame->call->name->start,
+            end: $end,
+        );
     }
 }

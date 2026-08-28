@@ -22,10 +22,8 @@ final class InsertTarget implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::LeftParen) {
             return new InsertColumns($this->context, $token->end);
         }
@@ -40,7 +38,7 @@ final class InsertTarget implements StateInterface
             TokenKind::Select => NestedSelect::begin(
                 new InsertSelectHost($this->context),
                 $this->context->numbering,
-            )->next($token, $temporaryAst),
+            )->next($token),
             TokenKind::Default => $this->context->inTrigger
                 ? throw StateMachine::unexpected($token)
                 : new InsertDefault($this->context, $token->start),
@@ -49,7 +47,7 @@ final class InsertTarget implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

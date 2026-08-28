@@ -19,7 +19,6 @@ final class CreateBody
     public static function of(
         CreateContext $context,
         Token $token,
-        TemporaryAstNode $temporaryAst,
     ): StateInterface {
         $state = match ($context->kind) {
             CreateKind::Table => new CreateTableStart($context, $token->start),
@@ -35,6 +34,6 @@ final class CreateBody
             ),
         };
 
-        return $state->next($token, $temporaryAst);
+        return $state->next($token);
     }
 }

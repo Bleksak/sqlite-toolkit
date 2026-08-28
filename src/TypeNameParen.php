@@ -15,10 +15,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TypeNameParen extends AbstractTypeName
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::Plus => new TypeNameSign(
                 $this->host,
@@ -39,7 +37,7 @@ final class TypeNameParen extends AbstractTypeName
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->type->end);
     }

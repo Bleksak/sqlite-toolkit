@@ -17,7 +17,7 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 abstract class AbstractStatement implements StateInterface
 {
     #[\Override]
-    final public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    final public function build(): AbstractAstNode
     {
         return $this->statement();
     }

@@ -20,4 +20,11 @@ interface PendingOperatorInterface
 
     /** Whether an operator of equal precedence binds to the right. */
     public function rightAssociative(): bool;
+
+    /**
+     * Folds this operator into the operands waiting on $stack: takes
+     * as many as it needs and pushes back what they build. Each
+     * operator knows its own arity, so the stack does not have to ask.
+     */
+    public function fold(ExpressionStack $stack): void;
 }

@@ -25,17 +25,15 @@ abstract class AbstractTargetTable implements StateInterface
     ) {}
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->finished()->build($temporaryAst);
+        return $this->finished()->build();
     }
 
     /** The state after $token, which is not part of the target. */
-    final protected function endOfTarget(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
-        return $this->finished()->next($token, $temporaryAst);
+    final protected function endOfTarget(Token $token): StateInterface
+    {
+        return $this->finished()->next($token);
     }
 
     private function finished(): StateInterface

@@ -23,22 +23,19 @@ final class SelectCoreStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::All => $this->modifier(Distinct::All, $token),
             TokenKind::Distinct => $this->modifier(Distinct::Distinct, $token),
             default => SelectItemHost::begin($this->context, $this->end)->next(
                 $token,
-                $temporaryAst,
             ),
         };
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

@@ -24,10 +24,8 @@ final class UpdateSetComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::From => new FromStart(
                 new UpdateFromHost($this->context),

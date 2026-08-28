@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
@@ -31,10 +30,8 @@ final class ExpressionOperator implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         $binary = self::binaryOperator($token);
 
         if ($binary !== null) {
@@ -73,25 +70,25 @@ final class ExpressionOperator implements StateInterface
             TokenKind::Regexp => $this->like(LikeOp::Regexp, $token, false),
             TokenKind::Match => $this->like(LikeOp::Match, $token, false),
             TokenKind::Escape => $this->escape($token),
-            TokenKind::Order => $this->order($token, $temporaryAst),
-            TokenKind::Comma => $this->comma($token, $temporaryAst),
-            TokenKind::RightParen => $this->close($token, $temporaryAst),
+            TokenKind::Order => $this->order($token),
+            TokenKind::Comma => $this->comma($token),
+            TokenKind::RightParen => $this->close($token),
             default => $this->stack->inFrame()
                 // An expression cannot end while a parenthesis is
                 // still open.
                 ? throw StateMachine::unexpected($token)
-                : $this->finish()->next($token, $temporaryAst),
+                : $this->finish()->next($token),
         };
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         if ($this->stack->inFrame()) {
             throw StateMachine::incomplete($this->end);
         }
 
-        return $this->finish()->build($temporaryAst);
+        return $this->finish()->build();
     }
 
     /** Pushes a BETWEEN, negated or not; its lower bound follows. */
@@ -157,34 +154,36 @@ final class ExpressionOperator implements StateInterface
      * aggregate's sort list; anywhere else it is the select's ORDER
      * BY, which ends the expression.
      */
-    private function order(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
-        if (
-            !$this->stack->inFrame()
-            || $this->stack->currentFrame()->kind
-                !== ExpressionFrameKind::CallArguments
-        ) {
-            return $this->finish()->next($token, $temporaryAst);
+    private function order(Token $token): StateInterface
+    {
+        $frame = $this->stack->inFrame() ? $this->stack->currentFrame() : null;
+
+        if (!$frame instanceof CallFrame) {
+            return $this->finish()->next($token);
         }
 
         $this->stack->separateItem();
 
-        return new ExpressionCallOrder($this->stack, $this->host, $token->end);
+        return new ExpressionCallOrder(
+            $this->stack,
+            $this->host,
+            $frame,
+            $token->end,
+        );
     }
 
-    private function comma(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    private function comma(Token $token): StateInterface
+    {
         if (!$this->stack->inFrame()) {
-            return $this->finish()->next($token, $temporaryAst);
+            return $this->finish()->next($token);
         }
 
-        $call = $this->stack->currentFrame()->call;
+        $frame = $this->stack->currentFrame();
 
-        if ($call?->distinct === Distinct::Distinct) {
+        if (
+            $frame instanceof CallFrame
+            && $frame->call->distinct === Distinct::Distinct
+        ) {
             // A DISTINCT aggregate takes exactly one argument; the
             // engine rejects a second one for every function.
             throw StateMachine::unexpected($token);
@@ -195,24 +194,31 @@ final class ExpressionOperator implements StateInterface
         return new ExpressionOperand($this->stack, $this->host, $token->end);
     }
 
-    private function close(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    private function close(Token $token): StateInterface
+    {
         if (!$this->stack->inFrame()) {
-            return $this->finish()->next($token, $temporaryAst);
+            return $this->finish()->next($token);
         }
 
-        $frame = $this->stack->closeFrame();
-        $closed = ExpressionFrameBuilder::of($frame, $token->end);
+        $frame = $this->stack->currentFrame();
 
-        if ($closed instanceof Call) {
-            return $this->host instanceof CallHostInterface
-                ? $this->host->completeCall($closed)
-                : new ExpressionCallClosed($this->stack, $this->host, $closed);
+        if ($frame instanceof CallFrame) {
+            $this->stack->closeFrame();
+
+            return ExpressionCall::closed(
+                $this->stack,
+                $this->host,
+                $frame,
+                $token,
+            );
         }
 
-        $this->stack->pushOperand($closed);
+        $this->stack->closeFrame();
+
+        $this->stack->pushOperand(ExpressionFrameBuilder::of(
+            $frame,
+            $token->end,
+        ));
 
         return new self($this->stack, $this->host, $token->end);
     }
@@ -290,7 +296,7 @@ final class ExpressionOperator implements StateInterface
                 Precedence::Concat,
             ),
             TokenKind::Pointer => new PendingBinary(
-                $token->text === '->>'
+                $token->text === BinaryOperator::ArrowArrow->value
                     ? BinaryOperator::ArrowArrow
                     : BinaryOperator::Arrow,
                 Precedence::Concat,

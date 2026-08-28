@@ -26,17 +26,15 @@ final class TriggerStatement implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
-        $inner = $this->inner->next($token, $temporaryAst);
+    public function next(Token $token): StateInterface
+    {
+        $inner = $this->inner->next($token);
 
         if ($token->kind !== TokenKind::Semicolon) {
             return new self($this->trigger, $token->end, $inner);
         }
 
-        $statement = $inner->build($temporaryAst);
+        $statement = $inner->build();
 
         if (!$statement instanceof StatementInterface) {
             throw new \LogicException(
@@ -50,7 +48,7 @@ final class TriggerStatement implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\BetweenExpr;
-use Bleksak\SqliteParser\Ast\BinaryExpr;
 use Bleksak\SqliteParser\Ast\CollateExpr;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Ast\IsExpr;
-use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Precedence;
-use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\Vector;
 
 /**
@@ -190,26 +186,37 @@ final class ExpressionStack
         return $this->popOperand();
     }
 
-    /** Opens a parenthesis. */
-    public function openFrame(
-        int $start,
-        ExpressionFrameKind $kind = ExpressionFrameKind::Group,
-        ?AbstractExpr $inLeft = null,
-        bool $inNot = false,
-        ?CallContext $call = null,
-    ): void {
-        $this->frames[] = new ExpressionFrame(
-            operands: $this->operands,
-            operators: $this->operators,
-            start: $start,
-            kind: $kind,
-            inLeft: $inLeft,
-            inNot: $inNot,
-            call: $call,
+    /** Opens a parenthesis: grouping, or a row value. */
+    public function openFrame(int $start): ExpressionFrame
+    {
+        return $this->pushFrame(
+            new ExpressionFrame($this->operands, $this->operators, $start),
         );
+    }
 
-        $this->operands = [];
-        $this->operators = [];
+    /** Opens the argument list of a call. */
+    public function openCallFrame(int $start, CallContext $call): CallFrame
+    {
+        return $this->pushFrame(
+            new CallFrame($this->operands, $this->operators, $start, $call),
+        );
+    }
+
+    /** Opens the right-hand side of an IN. */
+    public function openInListFrame(
+        int $start,
+        AbstractExpr $left,
+        bool $not,
+    ): InListFrame {
+        return $this->pushFrame(
+            new InListFrame(
+                $this->operands,
+                $this->operators,
+                $start,
+                $left,
+                $not,
+            ),
+        );
     }
 
     /**
@@ -236,10 +243,9 @@ final class ExpressionStack
      */
     public function closeFrame(bool $empty = false): ExpressionFrame
     {
-        $frame = Invariant::present(
-            \array_pop($this->frames),
-            'the parenthesis being closed',
-        );
+        $frame = $this->frames[\count($this->frames) - 1];
+
+        \array_pop($this->frames);
 
         if (!$empty) {
             $frame->items[] = $this->finish();
@@ -310,116 +316,37 @@ final class ExpressionStack
     }
 
     /** Folds the operator on top into its operands. */
+    /** Folds the operator on top into its operands. */
     private function foldOnce(): void
     {
-        $operator = Invariant::present(
-            \array_pop($this->operators),
-            'the operator being folded',
-        );
+        $operator = $this->operators[$this->topIndex()];
 
-        if ($operator instanceof PendingUnary) {
-            $operand = $this->popOperand();
+        \array_pop($this->operators);
 
-            $this->operands[] = new UnaryExpr(
-                op: $operator->op,
-                operand: $operand,
-                start: $operator->start,
-                end: $operand->end,
-            );
-
-            return;
-        }
-
-        if ($operator instanceof PendingBetween) {
-            $this->foldBetween($operator);
-
-            return;
-        }
-
-        if ($operator instanceof PendingLike) {
-            $this->foldLike($operator);
-
-            return;
-        }
-
-        if ($operator instanceof PendingIs) {
-            $this->foldIs($operator);
-
-            return;
-        }
-
-        $this->foldBinary(Invariant::instanceOf(
-            $operator,
-            PendingBinary::class,
-            'the operator being folded',
-        ));
+        $operator->fold($this);
     }
 
-    private function foldIs(PendingIs $operator): void
-    {
-        $right = $this->popOperand();
-        $left = $this->popOperand();
-
-        $this->operands[] = new IsExpr(
-            left: $left,
-            right: $right,
-            mode: $operator->mode,
-            start: $left->start,
-            end: $right->end,
-        );
-    }
-
-    private function foldBinary(PendingBinary $operator): void
-    {
-        $right = $this->popOperand();
-        $left = $this->popOperand();
-
-        $this->operands[] = new BinaryExpr(
-            op: $operator->op,
-            left: $left,
-            right: $right,
-            start: $left->start,
-            end: $right->end,
-        );
-    }
-
-    private function foldBetween(PendingBetween $operator): void
-    {
-        $high = $this->popOperand();
-        $low = $this->popOperand();
-        $expr = $this->popOperand();
-
-        $this->operands[] = new BetweenExpr(
-            expr: $expr,
-            low: $low,
-            high: $high,
-            not: $operator->not,
-            start: $expr->start,
-            end: $high->end,
-        );
-    }
-
-    private function foldLike(PendingLike $operator): void
-    {
-        $escape = $operator->escaping ? $this->popOperand() : null;
-        $right = $this->popOperand();
-        $left = $this->popOperand();
-
-        $this->operands[] = new LikeExpr(
-            left: $left,
-            right: $right,
-            op: $operator->op,
-            not: $operator->not,
-            escape: $escape,
-            start: $left->start,
-            end: $escape->end ?? $right->end,
-        );
-    }
-
-    /** The index of the operator on top; the stack is not empty. */
     private function topIndex(): int
     {
         return \count($this->operators) - 1;
+    }
+
+    /**
+     * Puts the enclosing stacks aside and starts the frame fresh.
+     *
+     * @template T of ExpressionFrame
+     *
+     * @param T $frame
+     *
+     * @return T
+     */
+    private function pushFrame(ExpressionFrame $frame): ExpressionFrame
+    {
+        $this->frames[] = $frame;
+        $this->operands = [];
+        $this->operators = [];
+
+        return $frame;
     }
 
     private function topOperator(): ?PendingOperatorInterface
@@ -431,11 +358,13 @@ final class ExpressionStack
         return $this->operators[$this->topIndex()];
     }
 
-    private function popOperand(): AbstractExpr
+    /** Takes the operand on top; an operator folding itself needs it. */
+    public function popOperand(): AbstractExpr
     {
-        return Invariant::present(
-            \array_pop($this->operands),
-            'the operand being folded',
-        );
+        $operand = $this->operands[\count($this->operands) - 1];
+
+        \array_pop($this->operands);
+
+        return $operand;
     }
 }

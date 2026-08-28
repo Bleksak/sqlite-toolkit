@@ -15,10 +15,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TypeNameWords extends AbstractTypeName
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::LeftParen) {
             return new TypeNameParen($this->host, $this->type);
         }
@@ -27,7 +25,7 @@ final class TypeNameWords extends AbstractTypeName
             !$token->kind->isName()
             || ColumnConstraint::startsWithName($token->kind)
         ) {
-            return $this->endOfType($token, $temporaryAst);
+            return $this->endOfType($token);
         }
 
         return new self($this->host, $this->type->withWord($token));

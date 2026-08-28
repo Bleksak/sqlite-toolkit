@@ -19,23 +19,28 @@ final class ExpressionCallSorted implements StateInterface
         public ExpressionStack $stack,
         /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
+        /** The argument list being read. */
+        public CallFrame $frame,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::RightParen) {
             throw StateMachine::unexpected($token);
         }
 
-        return ExpressionCall::close($this->stack, $this->host, $token);
+        return ExpressionCall::close(
+            $this->stack,
+            $this->host,
+            $this->frame,
+            $token,
+        );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->stack->currentFrame()->start);
+        throw StateMachine::incomplete($this->frame->start);
     }
 }

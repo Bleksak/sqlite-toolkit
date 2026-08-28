@@ -48,7 +48,7 @@ final class FromTermTail
         AbstractFromTerm $state,
         Token $token,
     ): StateInterface {
-        self::rejectNatural($state, $token);
+        $join = self::joined($state, $token);
 
         return new ExpressionOperand(
             new ExpressionStack($state->numbering),
@@ -56,6 +56,7 @@ final class FromTermTail
                 $state->host,
                 $state->terms,
                 $state->pending,
+                $join,
                 $state->numbering,
             ),
             $token->end,
@@ -66,23 +67,36 @@ final class FromTermTail
         AbstractFromTerm $state,
         Token $token,
     ): StateInterface {
-        self::rejectNatural($state, $token);
-
         return new FromUsing(
             $state->host,
             $state->terms,
             $state->pending,
+            self::joined($state, $token),
             $state->numbering,
         );
     }
 
-    /** A NATURAL join carries its own condition and takes no other. */
-    private static function rejectNatural(
+    /**
+     * The join an ON or USING belongs to. There has to be one: a
+     * condition on the first from-term joins nothing, and a NATURAL
+     * join carries its own and takes no other.
+     */
+    private static function joined(
         AbstractFromTerm $state,
         Token $token,
-    ): void {
-        if ($state->pending->join?->natural !== true) {
-            return;
+    ): JoinContext {
+        $join = $state->pending->join;
+
+        if ($join === null) {
+            throw new ParseError(
+                \sprintf('a JOIN clause is required before %s', $token->text),
+                $token->start,
+                $token->text,
+            );
+        }
+
+        if (!$join->natural) {
+            return $join;
         }
 
         throw new ParseError(

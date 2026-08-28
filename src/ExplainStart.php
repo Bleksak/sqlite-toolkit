@@ -22,10 +22,8 @@ final class ExplainStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Query) {
             return new ExplainQuery($this->start, $token->end);
         }
@@ -42,7 +40,7 @@ final class ExplainStart implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

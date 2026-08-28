@@ -30,9 +30,9 @@ abstract class AbstractReturningItem implements StateInterface
     ) {}
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->finished()->build($temporaryAst);
+        return $this->finished()->build();
     }
 
     /** The item with an alias put on it. */
@@ -51,10 +51,8 @@ abstract class AbstractReturningItem implements StateInterface
      * The state after $token, which is neither an alias nor the comma
      * before the next item, so it ends the list.
      */
-    final protected function endOfList(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    final protected function endOfList(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Comma) {
             return ReturningItemHost::begin(
                 $this->host,
@@ -64,7 +62,7 @@ abstract class AbstractReturningItem implements StateInterface
             );
         }
 
-        return $this->finished()->next($token, $temporaryAst);
+        return $this->finished()->next($token);
     }
 
     private function finished(): StateInterface

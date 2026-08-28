@@ -23,6 +23,8 @@ final class FromUsingName extends AbstractFromTerm
         FromListHostInterface $host,
         array $terms,
         FromTermContext $pending,
+        /** The join the condition belongs to. */
+        public JoinContext $join,
         ParameterNumbering $numbering,
         /** The column names read so far. */
         public array $columns,
@@ -31,15 +33,14 @@ final class FromUsingName extends AbstractFromTerm
     }
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Comma) {
             return new FromUsingOpen(
                 $this->host,
                 $this->terms,
                 $this->pending,
+                $this->join,
                 $this->numbering,
                 $this->columns,
             );
@@ -49,13 +50,11 @@ final class FromUsingName extends AbstractFromTerm
             throw StateMachine::unexpected($token);
         }
 
-        $join = Invariant::present($this->pending->join, 'the join');
-
         return new FromJoined(
             $this->host,
             $this->terms,
             $this->pending->withJoin(
-                $join->withUsing($this->columns),
+                $this->join->withUsing($this->columns),
                 $token->end,
             ),
             $this->numbering,
@@ -63,7 +62,7 @@ final class FromUsingName extends AbstractFromTerm
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->pending->end);
     }

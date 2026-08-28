@@ -19,7 +19,12 @@ use Bleksak\SqliteParser\Ast\TypeName;
  */
 final class ColumnDefContext
 {
-    public ?TypeName $type = null;
+    /**
+     * The declared type. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public TypeName $type;
 
     /** @var list<ColumnConstraintInterface> */
     public array $constraints = [];
@@ -86,11 +91,9 @@ final class ColumnDefContext
 
     public function toColumnDef(int $end): ColumnDef
     {
-        $type = Invariant::present($this->type, 'the column type');
-
         return new ColumnDef(
             name: $this->name,
-            type: $type,
+            type: $this->type,
             constraints: $this->constraints,
             start: $this->name->start,
             end: $end,

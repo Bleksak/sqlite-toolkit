@@ -13,10 +13,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TypeNameClosed extends AbstractTypeName
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
-        return $this->endOfType($token, $temporaryAst);
+    public function next(Token $token): StateInterface
+    {
+        return $this->endOfType($token);
     }
 }

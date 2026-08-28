@@ -23,10 +23,8 @@ final class CreateTriggerStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         $trigger = new TriggerContext($this->context);
 
         if ($token->kind === TokenKind::Before) {
@@ -45,14 +43,11 @@ final class CreateTriggerStart implements StateInterface
             return new TriggerInstead($trigger, $token->end);
         }
 
-        return new TriggerEventStart($trigger, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+        return new TriggerEventStart($trigger, $this->end)->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

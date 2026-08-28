@@ -14,11 +14,21 @@ use Bleksak\SqliteParser\Lexer\Token;
  */
 final class FromUsing extends AbstractFromTerm
 {
+    /** @param list<FromTermContext> $terms */
+    public function __construct(
+        FromListHostInterface $host,
+        array $terms,
+        FromTermContext $pending,
+        /** The join the condition belongs to. */
+        public JoinContext $join,
+        ParameterNumbering $numbering,
+    ) {
+        parent::__construct($host, $terms, $pending, $numbering);
+    }
+
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::LeftParen) {
             throw StateMachine::unexpected($token);
         }
@@ -27,13 +37,14 @@ final class FromUsing extends AbstractFromTerm
             $this->host,
             $this->terms,
             $this->pending,
+            $this->join,
             $this->numbering,
             [],
         );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->pending->end);
     }

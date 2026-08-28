@@ -15,10 +15,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TargetTableNamed extends AbstractTargetTable
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Dot && $this->target->db === null) {
             return new TargetTableDot($this->host, $this->target);
         }
@@ -40,6 +38,6 @@ final class TargetTableNamed extends AbstractTargetTable
             );
         }
 
-        return $this->endOfTarget($token, $temporaryAst);
+        return $this->endOfTarget($token);
     }
 }

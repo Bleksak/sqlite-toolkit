@@ -29,10 +29,8 @@ final class InsertUpsertDone extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::On && $this->targeted) {
             return new InsertOn($this->context, $token->start, $token->end);
         }

@@ -13,15 +13,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class FromHinted extends AbstractFromTerm
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
-        return (
-            FromTermTail::next($this, $token) ?? $this->joinOrEnd(
-                $token,
-                $temporaryAst,
-            )
-        );
+    public function next(Token $token): StateInterface
+    {
+        return FromTermTail::next($this, $token) ?? $this->joinOrEnd($token);
     }
 }

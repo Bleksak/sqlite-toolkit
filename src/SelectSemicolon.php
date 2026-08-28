@@ -14,10 +14,8 @@ final class SelectSemicolon extends AbstractCompleteSelect implements
     StatementEndInterface
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         throw StateMachine::unexpected($token);
     }
 }

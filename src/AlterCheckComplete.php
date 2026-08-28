@@ -36,10 +36,8 @@ final class AlterCheckComplete extends AbstractStatement implements
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::On) {
             return new ConflictClauseOn($this, $token->end);
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\Precedence;
 
 /**
@@ -39,5 +40,22 @@ final readonly class PendingBetween implements PendingOperatorInterface
     public function rightAssociative(): bool
     {
         return false;
+    }
+
+    #[\Override]
+    public function fold(ExpressionStack $stack): void
+    {
+        $high = $stack->popOperand();
+        $low = $stack->popOperand();
+        $expr = $stack->popOperand();
+
+        $stack->pushOperand(new BetweenExpr(
+            expr: $expr,
+            low: $low,
+            high: $high,
+            not: $this->not,
+            start: $expr->start,
+            end: $high->end,
+        ));
     }
 }

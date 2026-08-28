@@ -19,22 +19,22 @@ final class CteColumnsClosed implements StateInterface
         public CteContext $context,
         /** Offset just after the last consumed token. */
         public int $end,
+        /** The definition being read. */
+        public CteDefinitionContext $definition,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::As) {
             throw StateMachine::unexpected($token);
         }
 
-        return new CteAs($this->context, $token->end);
+        return new CteAs($this->context, $token->end, $this->definition);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

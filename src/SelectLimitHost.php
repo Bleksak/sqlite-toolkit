@@ -23,6 +23,6 @@ final readonly class SelectLimitHost implements ExpressionHostInterface
     {
         $this->context->limit = new LimitContext($expr);
 
-        return new SelectLimitCount($this->context, $expr->end);
+        return new SelectLimitCount($this->context, $expr->end, $expr);
     }
 }

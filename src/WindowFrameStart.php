@@ -22,10 +22,8 @@ final class WindowFrameStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Between) {
             return new WindowFrameBound($this->host, $this->spec, true, false);
         }
@@ -35,11 +33,11 @@ final class WindowFrameStart implements StateInterface
             $this->spec,
             false,
             false,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->spec->start);
     }

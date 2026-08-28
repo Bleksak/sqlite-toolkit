@@ -20,25 +20,26 @@ final class CteNotMaterialized implements StateInterface
         public CteContext $context,
         /** Offset just after the last consumed token. */
         public int $end,
+        /** The definition being read. */
+        public CteDefinitionContext $definition,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::Materialized) {
             throw StateMachine::unexpected($token);
         }
 
         return new CteMaterializedHint(
-            $this->context->withMaterialized(CteMaterialized::No),
+            $this->context,
             $token->end,
+            $this->definition->withMaterialized(CteMaterialized::No),
         );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

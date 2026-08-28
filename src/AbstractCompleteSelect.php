@@ -28,7 +28,7 @@ abstract class AbstractCompleteSelect implements StateInterface
     ) {}
 
     #[\Override]
-    final public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    final public function build(): AbstractAstNode
     {
         $host = $this->context->host;
 
@@ -36,7 +36,7 @@ abstract class AbstractCompleteSelect implements StateInterface
         // token the enclosing statement takes over on.
         return $host === null
             ? $this->buildSelect()
-            : $host->completeSelect($this->buildSelect())->build($temporaryAst);
+            : $host->completeSelect($this->buildSelect())->build();
     }
 
     /** The Select this state has read. */
@@ -126,20 +126,15 @@ abstract class AbstractCompleteSelect implements StateInterface
      * At the top level that is a syntax error; nested, it is the
      * token that ends the select, and the enclosing host consumes it.
      */
-    final protected function endOfSelect(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    final protected function endOfSelect(Token $token): StateInterface
+    {
         $host = $this->context->host;
 
         if ($host === null) {
             throw StateMachine::unexpected($token);
         }
 
-        return $host->completeSelect($this->buildSelect())->next(
-            $token,
-            $temporaryAst,
-        );
+        return $host->completeSelect($this->buildSelect())->next($token);
     }
 
     /** The Limit a completed LIMIT clause builds. */

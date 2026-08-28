@@ -28,10 +28,8 @@ final class CreateTableAsSelect extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::Semicolon) {
             throw StateMachine::unexpected($token);
         }
@@ -43,7 +41,7 @@ final class CreateTableAsSelect extends AbstractStatement
     public function statement(): AbstractAstNode&StatementInterface
     {
         return new CreateTable(
-            name: $this->context->name(),
+            name: $this->context->name,
             db: $this->context->db,
             temp: $this->context->temp,
             ifNotExists: $this->context->ifNotExists,

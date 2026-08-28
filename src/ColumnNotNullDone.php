@@ -30,10 +30,8 @@ final class ColumnNotNullDone implements
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::On) {
             return new ConflictClauseOn($this, $token->end);
         }
@@ -44,17 +42,17 @@ final class ColumnNotNullDone implements
             $this->host,
             $this->column,
             $this->end,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         $this->column->add($this->constraint(null, $this->end));
 
         return $this->host
             ->completeColumnDef($this->column, $this->end)
-            ->build($temporaryAst);
+            ->build();
     }
 
     #[\Override]

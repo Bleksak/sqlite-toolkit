@@ -14,17 +14,10 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SelectLimitAndOffset extends AbstractCompleteSelect
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::Semicolon) {
-            return (
-                $this->compound($token) ?? $this->endOfSelect(
-                    $token,
-                    $temporaryAst,
-                )
-            );
+            return $this->compound($token) ?? $this->endOfSelect($token);
         }
 
         return new SelectSemicolon($this->context, $this->end);

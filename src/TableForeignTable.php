@@ -27,10 +27,8 @@ final class TableForeignTable implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return new ReferencesStart(
             new TableReferencesHost(
                 $this->body,
@@ -39,11 +37,11 @@ final class TableForeignTable implements StateInterface
             ),
             $this->end,
             $this->constraintStart,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

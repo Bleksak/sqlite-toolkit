@@ -44,7 +44,7 @@ final class CreateTableContext
         int $end,
     ): CreateTable {
         return new CreateTable(
-            name: $this->create->name(),
+            name: $this->create->name,
             db: $this->create->db,
             temp: $this->create->temp,
             ifNotExists: $this->create->ifNotExists,

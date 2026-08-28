@@ -26,10 +26,8 @@ final class WindowFrameBound implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Unbounded) {
             return new WindowFrameUnbounded(
                 $this->host,
@@ -58,11 +56,11 @@ final class WindowFrameBound implements StateInterface
                 $this->second,
             ),
             $this->spec->start,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->spec->start);
     }

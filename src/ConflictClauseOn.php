@@ -22,10 +22,8 @@ final class ConflictClauseOn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::Conflict) {
             throw StateMachine::unexpected($token);
         }
@@ -34,7 +32,7 @@ final class ConflictClauseOn implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

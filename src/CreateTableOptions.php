@@ -25,10 +25,8 @@ final class CreateTableOptions extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Semicolon) {
             return $this->semicolon();
         }
@@ -43,10 +41,7 @@ final class CreateTableOptions extends AbstractStatement
             throw StateMachine::unexpected($token);
         }
 
-        return new CreateTableOption($this->body, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+        return new CreateTableOption($this->body, $this->end)->next($token);
     }
 
     #[\Override]

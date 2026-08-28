@@ -26,21 +26,19 @@ final class ExplainStatement implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return new self(
             $this->start,
             $this->queryPlan,
-            $this->inner->next($token, $temporaryAst),
+            $this->inner->next($token),
         );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        $statement = $this->inner->build($temporaryAst);
+        $statement = $this->inner->build();
 
         if (!$statement instanceof StatementInterface) {
             throw new \LogicException(

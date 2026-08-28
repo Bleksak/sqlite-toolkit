@@ -32,10 +32,8 @@ final class FromParen implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Select) {
             return NestedSelect::begin(
                 new FromSubqueryHost(
@@ -46,7 +44,7 @@ final class FromParen implements StateInterface
                     $this->start,
                 ),
                 $this->numbering,
-            )->next($token, $temporaryAst);
+            )->next($token);
         }
 
         return new FromStart(
@@ -61,11 +59,11 @@ final class FromParen implements StateInterface
             $this->numbering,
             null,
             $this->end,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

@@ -20,7 +20,12 @@ final class UpdateContext
 {
     public ?ConflictPolicy $policy = null;
 
-    public ?TargetTableContext $target = null;
+    /**
+     * The table being updated. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public TargetTableContext $target;
 
     /** @var list<SetItem> */
     public array $sets = [];
@@ -49,8 +54,6 @@ final class UpdateContext
 
     public function toUpdate(int $end): Update
     {
-        $target = Invariant::present($this->target, 'the UPDATE target');
-
         $from = [];
 
         foreach ($this->from as $term) {
@@ -59,11 +62,11 @@ final class UpdateContext
 
         return new Update(
             ctes: $this->ctes,
-            table: $target->table,
-            db: $target->db,
-            alias: $target->alias,
+            table: $this->target->table,
+            db: $this->target->db,
+            alias: $this->target->alias,
             policy: $this->policy,
-            indexHint: $target->indexHint,
+            indexHint: $this->target->indexHint,
             sets: $this->sets,
             from: $from,
             where: $this->where,

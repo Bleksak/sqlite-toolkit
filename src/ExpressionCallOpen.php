@@ -22,19 +22,20 @@ final class ExpressionCallOpen implements StateInterface
         public ExpressionStack $stack,
         /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
+        /** The argument list being read. */
+        public CallFrame $frame,
         /** Offset just after the opening parenthesis. */
         public int $end,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::RightParen => ExpressionCall::close(
                 $this->stack,
                 $this->host,
+                $this->frame,
                 $token,
             ),
             TokenKind::Star => $this->star($token),
@@ -43,33 +44,39 @@ final class ExpressionCallOpen implements StateInterface
             TokenKind::Order => new ExpressionCallOrder(
                 $this->stack,
                 $this->host,
+                $this->frame,
                 $token->end,
             ),
             default => new ExpressionOperand(
                 $this->stack,
                 $this->host,
                 $this->end,
-            )->next($token, $temporaryAst),
+            )->next($token),
         };
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }
 
     private function star(Token $token): ExpressionCallStar
     {
-        ExpressionCall::of($this->stack)->star = true;
+        $this->frame->call->star = true;
 
-        return new ExpressionCallStar($this->stack, $this->host, $token->end);
+        return new ExpressionCallStar(
+            $this->stack,
+            $this->host,
+            $this->frame,
+            $token->end,
+        );
     }
 
     private function modifier(Distinct $distinct, Token $token): self
     {
-        ExpressionCall::of($this->stack)->distinct = $distinct;
+        $this->frame->call->distinct = $distinct;
 
-        return new self($this->stack, $this->host, $token->end);
+        return new self($this->stack, $this->host, $this->frame, $token->end);
     }
 }

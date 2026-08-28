@@ -16,13 +16,19 @@ final readonly class ExpressionCallSortHost implements SortListHostInterface
         public ExpressionStack $stack,
         /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
+        /** The argument list being read. */
+        public CallFrame $frame,
     ) {}
 
     #[\Override]
     public function completeSortList(array $items): StateInterface
     {
-        ExpressionCall::of($this->stack)->orderBy = $items;
+        $this->frame->call->orderBy = $items;
 
-        return new ExpressionCallSorted($this->stack, $this->host);
+        return new ExpressionCallSorted(
+            $this->stack,
+            $this->host,
+            $this->frame,
+        );
     }
 }

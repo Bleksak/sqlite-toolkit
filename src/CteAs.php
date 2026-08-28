@@ -20,22 +20,27 @@ final class CteAs implements StateInterface
         public CteContext $context,
         /** Offset just after the last consumed token. */
         public int $end,
+        /** The definition being read. */
+        public CteDefinitionContext $definition,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Materialized) {
             return new CteMaterializedHint(
-                $this->context->withMaterialized(CteMaterialized::Yes),
+                $this->context,
                 $token->end,
+                $this->definition->withMaterialized(CteMaterialized::Yes),
             );
         }
 
         if ($token->kind === TokenKind::Not) {
-            return new CteNotMaterialized($this->context, $token->end);
+            return new CteNotMaterialized(
+                $this->context,
+                $token->end,
+                $this->definition,
+            );
         }
 
         if ($token->kind !== TokenKind::LeftParen) {
@@ -43,13 +48,13 @@ final class CteAs implements StateInterface
         }
 
         return NestedSelect::begin(
-            new CteBodyHost($this->context, $token->start),
+            new CteBodyHost($this->context, $token->start, $this->definition),
             $this->context->numbering,
         );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

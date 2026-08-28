@@ -31,10 +31,8 @@ final class WindowFrameExpressionBound implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         $kind = match ($token->kind) {
             TokenKind::Preceding => FrameBoundKind::ExprPreceding,
             TokenKind::Following => FrameBoundKind::ExprFollowing,
@@ -56,7 +54,7 @@ final class WindowFrameExpressionBound implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->spec->start);
     }

@@ -33,10 +33,8 @@ final class AlterColumnNullComplete extends AbstractStatement implements
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::On && $this->notNull) {
             return new ConflictClauseOn($this, $token->end);
         }

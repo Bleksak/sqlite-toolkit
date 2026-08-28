@@ -14,22 +14,19 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class EmptyQuery implements StateInterface
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         // Not a statement: the input is a bare expression, which the
         // query builders parse to turn SQL fragments into nodes.
         return (
             StatementStart::of($token) ?? BareExpressionHost::begin()->next(
                 $token,
-                $temporaryAst,
             )
         );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete(0);
     }

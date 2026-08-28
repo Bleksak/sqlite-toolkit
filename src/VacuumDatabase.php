@@ -27,10 +27,8 @@ final class VacuumDatabase extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Into) {
             return VacuumIntoHost::begin($this->start, $this->db, $token->end);
         }

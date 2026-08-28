@@ -14,10 +14,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SortItemOrdered extends AbstractSortItem
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Nulls) {
             return new SortItemNulls(
                 $this->host,
@@ -27,6 +25,6 @@ final class SortItemOrdered extends AbstractSortItem
             );
         }
 
-        return $this->endOfList($token, $temporaryAst);
+        return $this->endOfList($token);
     }
 }

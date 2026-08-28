@@ -21,15 +21,15 @@ final class ExpressionInParen implements StateInterface
         public ExpressionStack $stack,
         /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
+        /** The right-hand side being read. */
+        public InListFrame $frame,
         /** Offset just after the opening parenthesis. */
         public int $end,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::RightParen) {
             $frame = $this->stack->closeFrame(empty: true);
 
@@ -46,29 +46,26 @@ final class ExpressionInParen implements StateInterface
         }
 
         if ($token->kind === TokenKind::Select) {
-            $frame = $this->stack->currentFrame();
-            $left = Invariant::present($frame->inLeft, 'the IN operand');
-
             return NestedSelect::begin(
                 new ExpressionInSelectHost(
                     $this->stack,
                     $this->host,
-                    $left,
-                    $frame->inNot,
+                    $this->frame->left,
+                    $this->frame->not,
                 ),
                 $this->stack->numbering,
-            )->next($token, $temporaryAst);
+            )->next($token);
         }
 
         return new ExpressionOperand(
             $this->stack,
             $this->host,
             $this->end,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

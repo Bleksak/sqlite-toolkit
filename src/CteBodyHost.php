@@ -18,6 +18,8 @@ final readonly class CteBodyHost implements SelectHostInterface
         public CteContext $context,
         /** Offset of the opening parenthesis. */
         public int $parenStart,
+        /** The definition being read. */
+        public CteDefinitionContext $definition,
     ) {}
 
     #[\Override]
@@ -27,6 +29,7 @@ final readonly class CteBodyHost implements SelectHostInterface
             $this->context,
             $select->end,
             $this->parenStart,
+            $this->definition,
             $select,
         );
     }

@@ -30,10 +30,8 @@ final class FromName implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Dot) {
             return new FromNameDot(
                 $this->host,
@@ -57,13 +55,13 @@ final class FromName implements StateInterface
             );
         }
 
-        return $this->settled()->next($token, $temporaryAst);
+        return $this->settled()->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->settled()->build($temporaryAst);
+        return $this->settled()->build();
     }
 
     /** The term-complete state this plain table reaches. */

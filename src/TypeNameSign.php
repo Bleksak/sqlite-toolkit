@@ -24,10 +24,8 @@ final class TypeNameSign extends AbstractTypeName
     }
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if (
             $token->kind !== TokenKind::Integer
             && $token->kind !== TokenKind::Real
@@ -47,7 +45,7 @@ final class TypeNameSign extends AbstractTypeName
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->type->end);
     }

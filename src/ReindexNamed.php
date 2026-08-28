@@ -29,10 +29,8 @@ final class ReindexNamed extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Dot && $this->db === null) {
             return new ReindexDot($this->start, $token->end, $this->name);
         }

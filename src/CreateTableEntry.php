@@ -23,10 +23,8 @@ final class CreateTableEntry implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Comma) {
             return new CreateTableColumns($this->body, $token->end);
         }
@@ -34,7 +32,6 @@ final class CreateTableEntry implements StateInterface
         if ($token->kind !== TokenKind::RightParen) {
             return new CreateTableColumns($this->body, $this->end)->next(
                 $token,
-                $temporaryAst,
             );
         }
 
@@ -42,7 +39,7 @@ final class CreateTableEntry implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

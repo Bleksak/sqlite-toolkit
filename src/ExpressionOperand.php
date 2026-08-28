@@ -29,10 +29,8 @@ final class ExpressionOperand implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if (ExpressionTerm::isTerm($token->kind)) {
             $this->stack->pushOperand(ExpressionTerm::of(
                 $token,
@@ -62,7 +60,7 @@ final class ExpressionOperand implements StateInterface
             TokenKind::Select => NestedSelect::begin(
                 new ExpressionSubqueryHost($this->stack, $this->host),
                 $this->stack->numbering,
-            )->next($token, $temporaryAst),
+            )->next($token),
             TokenKind::Cast => new ExpressionCast(
                 $this->stack,
                 $this->host,
@@ -81,7 +79,7 @@ final class ExpressionOperand implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

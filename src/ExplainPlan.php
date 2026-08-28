@@ -21,10 +21,8 @@ final class ExplainPlan implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         // EXPLAIN takes a statement, never a bare expression: the
         // engine rejects "EXPLAIN 1 + 1" as a syntax error.
         $statement = StatementStart::of($token);
@@ -37,7 +35,7 @@ final class ExplainPlan implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

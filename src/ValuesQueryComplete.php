@@ -33,10 +33,8 @@ final class ValuesQueryComplete implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         $op = match ($token->kind) {
             TokenKind::Union => CompoundOp::Union,
             TokenKind::Except => CompoundOp::Except,
@@ -62,22 +60,17 @@ final class ValuesQueryComplete implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        return $this->host->completeSelect($this->select())->next(
-            $token,
-            $temporaryAst,
-        );
+        return $this->host->completeSelect($this->select())->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         if ($this->host === null) {
             return $this->select();
         }
 
-        return $this->host
-            ->completeSelect($this->select())
-            ->build($temporaryAst);
+        return $this->host->completeSelect($this->select())->build();
     }
 
     /** The chain with this body joined to it. */

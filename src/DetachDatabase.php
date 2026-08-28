@@ -21,18 +21,13 @@ final class DetachDatabase implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
-        return DetachHost::begin($this->start, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+    public function next(Token $token): StateInterface
+    {
+        return DetachHost::begin($this->start, $this->end)->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

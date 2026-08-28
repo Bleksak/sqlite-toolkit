@@ -23,10 +23,8 @@ final class WindowFrameExclude implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::No) {
             return new WindowFrameExcludeNo($this->host, $this->spec);
         }
@@ -45,7 +43,7 @@ final class WindowFrameExclude implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->spec->start);
     }

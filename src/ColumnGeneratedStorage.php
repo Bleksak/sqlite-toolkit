@@ -7,6 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\GeneratedColumnConstraint;
+use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
@@ -31,14 +32,14 @@ final class ColumnGeneratedStorage implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind->isName()) {
             $word = $token->word();
 
-            if ($word !== 'stored' && $word !== 'virtual') {
+            // STORED is not a SQLite keyword, so it has no token kind
+            // of its own; VIRTUAL does.
+            if ($word !== 'stored' && $word !== TokenKind::Virtual->value) {
                 throw new ParseError(
                     'error in generated column',
                     $token->start,
@@ -61,17 +62,17 @@ final class ColumnGeneratedStorage implements StateInterface
             $this->host,
             $this->column,
             $this->end,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         $this->add(false, $this->end);
 
         return $this->host
             ->completeColumnDef($this->column, $this->end)
-            ->build($temporaryAst);
+            ->build();
     }
 
     private function add(bool $stored, int $end): void

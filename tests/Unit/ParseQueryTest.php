@@ -4215,6 +4215,10 @@ final class ParseQueryTest extends TestCase
         yield 'delete or conflict' => ['DELETE OR ABORT FROM t'];
         yield 'delete with from clause' => ['DELETE FROM t FROM u'];
         yield 'delete with limit' => ['DELETE FROM t LIMIT 1'];
+        // A condition on the first from-term joins nothing; the engine
+        // says so in as many words.
+        yield 'on without a join' => ['SELECT * FROM a ON 1'];
+        yield 'using without a join' => ['SELECT * FROM a USING (x)'];
         yield 'begin bad mode' => ['BEGIN FOO;'];
         yield 'savepoint without name' => ['SAVEPOINT;'];
         yield 'release without name' => ['RELEASE;'];

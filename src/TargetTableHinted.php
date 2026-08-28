@@ -13,10 +13,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TargetTableHinted extends AbstractTargetTable
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
-        return $this->endOfTarget($token, $temporaryAst);
+    public function next(Token $token): StateInterface
+    {
+        return $this->endOfTarget($token);
     }
 }

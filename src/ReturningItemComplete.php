@@ -14,10 +14,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class ReturningItemComplete extends AbstractReturningItem
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::As) {
             return new ReturningItemAs(
                 $this->host,
@@ -36,6 +34,6 @@ final class ReturningItemComplete extends AbstractReturningItem
             );
         }
 
-        return $this->endOfList($token, $temporaryAst);
+        return $this->endOfList($token);
     }
 }

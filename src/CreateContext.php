@@ -23,7 +23,12 @@ final class CreateContext
 
     public ?Name $db = null;
 
-    public ?Name $name = null;
+    /**
+     * The name of the object being created. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public Name $name;
 
     public function __construct(
         /** Offset of the CREATE keyword. */
@@ -33,10 +38,4 @@ final class CreateContext
         /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering = new ParameterNumbering(),
     ) {}
-
-    /** The name, which is set by the time any body is read. */
-    public function name(): Name
-    {
-        return Invariant::present($this->name, 'the CREATE name');
-    }
 }

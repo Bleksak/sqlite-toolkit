@@ -23,10 +23,8 @@ final class DeleteWhereComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::Returning => ReturningItemHost::begin(
                 new DeleteReturningHost($this->context),

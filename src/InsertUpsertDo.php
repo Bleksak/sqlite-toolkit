@@ -26,10 +26,8 @@ final class InsertUpsertDo implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Nothing) {
             $this->context->upserts[] = new Upsert(
                 target: $this->upsert->target,
@@ -58,7 +56,7 @@ final class InsertUpsertDo implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

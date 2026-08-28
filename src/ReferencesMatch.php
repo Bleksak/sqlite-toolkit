@@ -23,10 +23,8 @@ final class ReferencesMatch implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if (!$token->kind->isName()) {
             throw StateMachine::unexpected($token);
         }
@@ -39,7 +37,7 @@ final class ReferencesMatch implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

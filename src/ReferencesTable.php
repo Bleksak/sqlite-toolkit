@@ -24,10 +24,8 @@ final class ReferencesTable implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::LeftParen => new ReferencesColumns(
                 $this->host,
@@ -45,18 +43,15 @@ final class ReferencesTable implements StateInterface
                 $token->end,
                 $this->key,
             ),
-            default => $this->host->completeReferences(
-                $this->key,
-                $this->end,
-            )->next($token, $temporaryAst),
+            default => $this->host
+                ->completeReferences($this->key, $this->end)
+                ->next($token),
         };
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->host
-            ->completeReferences($this->key, $this->end)
-            ->build($temporaryAst);
+        return $this->host->completeReferences($this->key, $this->end)->build();
     }
 }

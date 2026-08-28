@@ -16,10 +16,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class FromSourceComplete extends AbstractFromTerm
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::As) {
             return new FromAs(
                 $this->host,
@@ -46,7 +44,7 @@ final class FromSourceComplete extends AbstractFromTerm
             );
         }
 
-        return $this->joinOrEnd($token, $temporaryAst);
+        return $this->joinOrEnd($token);
     }
 
     /**

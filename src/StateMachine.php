@@ -12,25 +12,16 @@ use Bleksak\SqliteParser\Lexer\Token;
  *
  * The Parser asks the token stream for tokens and feeds each one to
  * accept(). The machine keeps $currentState — the state object that
- * holds the accumulated parse — and $temporaryAst, the root of the
- * in-progress AST tree. When the stream is exhausted, build()
- * finalizes the tree and returns the AST.
+ * holds the accumulated parse. When the stream is exhausted, build()
+ * finalizes it and returns the AST.
  */
 final class StateMachine
 {
     private StateInterface $currentState;
 
-    /**
-     * The root of the in-progress AST tree — the actual shape being
-     * built. Empty (no children) while the query is empty (nothing
-     * to build).
-     */
-    private TemporaryAstNode $temporaryAst;
-
     public function __construct()
     {
         $this->currentState = new EmptyQuery();
-        $this->temporaryAst = new TemporaryAstNode();
     }
 
     /**
@@ -41,10 +32,7 @@ final class StateMachine
      */
     public function accept(Token $token): void
     {
-        $this->currentState = $this->currentState->next(
-            $token,
-            $this->temporaryAst,
-        );
+        $this->currentState = $this->currentState->next($token);
     }
 
     /**
@@ -74,7 +62,7 @@ final class StateMachine
      */
     public function build(): AbstractAstNode
     {
-        return $this->currentState->build($this->temporaryAst);
+        return $this->currentState->build();
     }
 
     /** The error for a token that is not accepted in this state. */

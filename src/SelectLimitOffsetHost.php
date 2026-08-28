@@ -17,17 +17,14 @@ final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
     public function __construct(
         /** The clauses of the select, with the limit expression in. */
         public SelectContext $context,
+        /** The limit expression the offset belongs to. */
+        public AbstractExpr $count,
     ) {}
 
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        $limit = Invariant::present(
-            $this->context->limit,
-            'the limit expression',
-        );
-
-        $this->context->limit = new LimitContext($limit->count, $expr);
+        $this->context->limit = new LimitContext($this->count, $expr);
 
         return new SelectLimitAndOffset($this->context, $expr->end);
     }
@@ -35,11 +32,12 @@ final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
     /** Begins the offset expression. */
     public static function begin(
         SelectContext $context,
+        AbstractExpr $count,
         int $end,
     ): ExpressionOperand {
         return new ExpressionOperand(
             new ExpressionStack($context->numbering),
-            new self($context),
+            new self($context, $count),
             $end,
         );
     }

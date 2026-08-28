@@ -14,15 +14,13 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TypeNameStart extends AbstractTypeName
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if (
             !$token->kind->isName()
             || ColumnConstraint::startsWithName($token->kind)
         ) {
-            return $this->endOfType($token, $temporaryAst);
+            return $this->endOfType($token);
         }
 
         return new TypeNameWords($this->host, $this->type->withWord($token));

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer;
 
-use Bleksak\SqliteParser\Invariant;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\ParseError;
 
@@ -27,15 +26,13 @@ final class TokenStream
     ) {
         // Start the source up to the first yield so pull() can always
         // advance with next(); an unwound generator would skip its
-        // first token on the first next() call.
-        if (!$this->source->valid()) {
-            return;
-        }
+        // first token on the first next() call. current() is null when
+        // the source is already exhausted.
+        $token = $this->source->current();
 
-        $this->buffer[] = Invariant::present(
-            $this->source->current(),
-            'the first token of a valid source',
-        );
+        if ($token !== null) {
+            $this->buffer[] = $token;
+        }
     }
 
     /** The token at the cursor, or null at the end of the input. */

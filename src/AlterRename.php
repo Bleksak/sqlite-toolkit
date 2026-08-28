@@ -22,10 +22,8 @@ final class AlterRename implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::To) {
             return new AlterRenameTo($this->context, $token->end);
         }
@@ -34,14 +32,11 @@ final class AlterRename implements StateInterface
             return new AlterRenameColumn($this->context, $token->end);
         }
 
-        return new AlterRenameColumn($this->context, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+        return new AlterRenameColumn($this->context, $this->end)->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

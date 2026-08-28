@@ -23,10 +23,8 @@ final class UpdateReturningComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::Semicolon => $this->semicolon(),
             default => throw StateMachine::unexpected($token),

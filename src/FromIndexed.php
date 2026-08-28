@@ -14,10 +14,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class FromIndexed extends AbstractFromTerm
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::By) {
             throw StateMachine::unexpected($token);
         }
@@ -31,7 +29,7 @@ final class FromIndexed extends AbstractFromTerm
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->pending->end);
     }

@@ -26,10 +26,8 @@ final class ColumnDeferrable implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Initially) {
             return new ColumnInitially(
                 $this->host,
@@ -45,16 +43,16 @@ final class ColumnDeferrable implements StateInterface
             $this->host,
             $this->column,
             $this->end,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         $this->column->defer($this->deferrable, false, $this->end);
 
         return $this->host
             ->completeColumnDef($this->column, $this->end)
-            ->build($temporaryAst);
+            ->build();
     }
 }

@@ -21,12 +21,22 @@ final class InsertContext
 {
     public ?ConflictPolicy $policy = null;
 
-    public ?TargetTableContext $target = null;
+    /**
+     * The table being inserted into. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public TargetTableContext $target;
 
     /** @var list<Name> */
     public array $columns = [];
 
-    public ?InsertSourceInterface $source = null;
+    /**
+     * Where the rows come from. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public InsertSourceInterface $source;
 
     /** @var list<Upsert> */
     public array $upserts = [];
@@ -50,17 +60,14 @@ final class InsertContext
 
     public function toInsert(int $end): Insert
     {
-        $target = Invariant::present($this->target, 'the INSERT target');
-        $source = Invariant::present($this->source, 'the INSERT source');
-
         return new Insert(
             ctes: $this->ctes,
-            table: $target->table,
-            db: $target->db,
-            alias: $target->alias,
+            table: $this->target->table,
+            db: $this->target->db,
+            alias: $this->target->alias,
             policy: $this->policy,
             columns: $this->columns,
-            source: $source,
+            source: $this->source,
             upserts: $this->upserts,
             returning: $this->returning,
             start: $this->start,

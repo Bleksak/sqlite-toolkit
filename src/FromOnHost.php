@@ -21,6 +21,8 @@ final readonly class FromOnHost implements ExpressionHostInterface
         public array $terms,
         /** The term being read. */
         public FromTermContext $pending,
+        /** The join the condition belongs to. */
+        public JoinContext $join,
         /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
     ) {}
@@ -28,12 +30,10 @@ final readonly class FromOnHost implements ExpressionHostInterface
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        $join = Invariant::present($this->pending->join, 'the join');
-
         return new FromJoined(
             $this->host,
             $this->terms,
-            $this->pending->withJoin($join->withOn($expr), $expr->end),
+            $this->pending->withJoin($this->join->withOn($expr), $expr->end),
             $this->numbering,
         );
     }

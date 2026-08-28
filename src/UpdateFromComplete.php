@@ -24,10 +24,8 @@ final class UpdateFromComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::Where => UpdateWhereHost::begin(
                 $this->context,

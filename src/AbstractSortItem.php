@@ -34,9 +34,9 @@ abstract class AbstractSortItem implements StateInterface
     ) {}
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->finished()->build($temporaryAst);
+        return $this->finished()->build();
     }
 
     /** The item with an ASC/DESC direction. */
@@ -67,10 +67,8 @@ abstract class AbstractSortItem implements StateInterface
      * The state after $token, which is neither a suffix of this item
      * nor the comma before the next one, so it ends the list.
      */
-    final protected function endOfList(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    final protected function endOfList(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Comma) {
             return SortItemHost::begin(
                 $this->host,
@@ -80,7 +78,7 @@ abstract class AbstractSortItem implements StateInterface
             );
         }
 
-        return $this->finished()->next($token, $temporaryAst);
+        return $this->finished()->next($token);
     }
 
     /** The state that owns the statement once the list is complete. */

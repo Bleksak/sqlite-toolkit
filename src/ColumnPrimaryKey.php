@@ -38,10 +38,8 @@ final class ColumnPrimaryKey implements
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::Asc => $this->with($token->end, desc: false),
             TokenKind::Desc => $this->with($token->end, desc: true),
@@ -50,14 +48,14 @@ final class ColumnPrimaryKey implements
                 $token->end,
                 autoincrement: true,
             ),
-            default => $this->settled()->next($token, $temporaryAst),
+            default => $this->settled()->next($token),
         };
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->settled()->build($temporaryAst);
+        return $this->settled()->build();
     }
 
     #[\Override]

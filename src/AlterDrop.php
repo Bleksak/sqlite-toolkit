@@ -23,10 +23,8 @@ final class AlterDrop implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Constraint) {
             return new AlterDropConstraint($this->context, $token->end);
         }
@@ -35,14 +33,11 @@ final class AlterDrop implements StateInterface
             return new AlterDropColumn($this->context, $token->end);
         }
 
-        return new AlterDropColumn($this->context, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+        return new AlterDropColumn($this->context, $this->end)->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

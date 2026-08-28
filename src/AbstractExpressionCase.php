@@ -27,7 +27,7 @@ abstract class AbstractExpressionCase implements StateInterface
     ) {}
 
     #[\Override]
-    final public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    final public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->case->start);
     }

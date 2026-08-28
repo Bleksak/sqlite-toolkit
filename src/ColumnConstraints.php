@@ -23,26 +23,20 @@ final class ColumnConstraints implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return (
-            ColumnConstraint::next(
-                $this,
-                $token,
-            ) ?? $this->host->completeColumnDef(
-                $this->column,
-                $this->end,
-            )->next($token, $temporaryAst)
+            ColumnConstraint::next($this, $token) ?? $this->host
+                ->completeColumnDef($this->column, $this->end)
+                ->next($token)
         );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         return $this->host
             ->completeColumnDef($this->column, $this->end)
-            ->build($temporaryAst);
+            ->build();
     }
 }

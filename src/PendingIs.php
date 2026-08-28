@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
+use Bleksak\SqliteParser\Ast\IsExpr;
 use Bleksak\SqliteParser\Ast\Precedence;
 
 /**
@@ -32,5 +33,20 @@ final readonly class PendingIs implements PendingOperatorInterface
     public function rightAssociative(): bool
     {
         return false;
+    }
+
+    #[\Override]
+    public function fold(ExpressionStack $stack): void
+    {
+        $right = $stack->popOperand();
+        $left = $stack->popOperand();
+
+        $stack->pushOperand(new IsExpr(
+            left: $left,
+            right: $right,
+            mode: $this->mode,
+            start: $left->start,
+            end: $right->end,
+        ));
     }
 }

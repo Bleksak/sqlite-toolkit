@@ -30,10 +30,8 @@ final class ExpressionInTable implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::LeftParen) {
             return ExpressionInFunctionHost::begin(
                 $this->stack,
@@ -57,13 +55,13 @@ final class ExpressionInTable implements StateInterface
             );
         }
 
-        return $this->settled()->next($token, $temporaryAst);
+        return $this->settled()->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->settled()->build($temporaryAst);
+        return $this->settled()->build();
     }
 
     /** The operator-position state this unqualified table reaches. */

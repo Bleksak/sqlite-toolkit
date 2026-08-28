@@ -22,10 +22,8 @@ final class CreateNameStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::If) {
             return new CreateIf($this->context, $token->end);
         }
@@ -34,13 +32,15 @@ final class CreateNameStart implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        $this->context->name = ExpressionPath::name($token);
-
-        return new CreateNamed($this->context, $token->end);
+        return new CreateNamed(
+            $this->context,
+            $token->end,
+            ExpressionPath::name($token),
+        );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

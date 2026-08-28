@@ -11,9 +11,13 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
  * stacks of the enclosing expression, put aside until the closing
  * parenthesis, plus the comma-separated items completed inside it.
  *
+ * A plain frame is grouping — one item — or a row value. What a
+ * parenthesis holds otherwise is a subclass, so what that kind of
+ * frame needs is always there.
+ *
  * @internal
  */
-final class ExpressionFrame
+class ExpressionFrame
 {
     public function __construct(
         /** @var list<AbstractExpr> The enclosing operand stack. */
@@ -24,13 +28,5 @@ final class ExpressionFrame
         public int $start,
         /** @var list<AbstractExpr> Items completed inside this frame. */
         public array $items = [],
-        /** What this parenthesis turned out to be. */
-        public ExpressionFrameKind $kind = ExpressionFrameKind::Group,
-        /** The left operand of the IN whose list this frame is. */
-        public ?AbstractExpr $inLeft = null,
-        /** Whether that IN was negated. */
-        public bool $inNot = false,
-        /** The call whose argument list this frame is. */
-        public ?CallContext $call = null,
     ) {}
 }

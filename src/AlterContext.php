@@ -16,7 +16,12 @@ use Bleksak\SqliteParser\Ast\Name;
  */
 final class AlterContext
 {
-    public ?Name $table = null;
+    /**
+     * The table being altered. Not nullable and not defaulted: it is
+     * read only from states reached after it is set, and PHP will not
+     * let it be read before then.
+     */
+    public Name $table;
 
     public ?Name $db = null;
 
@@ -31,10 +36,8 @@ final class AlterContext
         AlterActionInterface $action,
         int $end,
     ): AlterTable {
-        $table = Invariant::present($this->table, 'the ALTER TABLE table');
-
         return new AlterTable(
-            table: $table,
+            table: $this->table,
             db: $this->db,
             action: $action,
             start: $this->start,

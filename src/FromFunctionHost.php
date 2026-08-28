@@ -76,15 +76,10 @@ final readonly class FromFunctionHost implements CallHostInterface
     ): ExpressionCallOpen {
         $stack = new ExpressionStack($numbering);
 
-        $stack->openFrame(
-            $paren->start,
-            ExpressionFrameKind::CallArguments,
-            call: new CallContext($name),
-        );
-
         return new ExpressionCallOpen(
             $stack,
             new self($host, $terms, $numbering, $join, $name, $db),
+            $stack->openCallFrame($paren->start, new CallContext($name)),
             $paren->end,
         );
     }

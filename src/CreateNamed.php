@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -20,25 +21,26 @@ final class CreateNamed implements StateInterface
         public CreateContext $context,
         /** Offset just after the last consumed token. */
         public int $end,
+        /** The name read so far. */
+        public Name $name,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Dot && $this->context->db === null) {
-            $this->context->db = $this->context->name;
-            $this->context->name = null;
+            $this->context->db = $this->name;
 
             return new CreateNameDot($this->context, $token->end);
         }
 
-        return CreateBody::of($this->context, $token, $temporaryAst);
+        $this->context->name = $this->name;
+
+        return CreateBody::of($this->context, $token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

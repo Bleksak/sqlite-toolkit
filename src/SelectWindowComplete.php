@@ -15,10 +15,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SelectWindowComplete extends AbstractCompleteSelect
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Comma) {
             return new SelectWindow($this->context, $token->end);
         }
@@ -36,10 +34,7 @@ final class SelectWindowComplete extends AbstractCompleteSelect
                     TokenKind::Order,
                     TokenKind::Limit,
                 ],
-            ) ?? $this->compound($token) ?? $this->endOfSelect(
-                $token,
-                $temporaryAst,
-            )
+            ) ?? $this->compound($token) ?? $this->endOfSelect($token)
         );
     }
 }

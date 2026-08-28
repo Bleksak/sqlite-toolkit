@@ -16,7 +16,12 @@ use Bleksak\SqliteParser\Ast\SelectItem;
  */
 final class DeleteContext
 {
-    public ?TargetTableContext $target = null;
+    /**
+     * The table being deleted from. Not nullable and not defaulted:
+     * it is read only from states the target machine hands over to,
+     * and PHP will not let it be read before then.
+     */
+    public TargetTableContext $target;
 
     public ?AbstractExpr $where = null;
 
@@ -39,14 +44,12 @@ final class DeleteContext
 
     public function toDelete(int $end): Delete
     {
-        $target = Invariant::present($this->target, 'the DELETE target');
-
         return new Delete(
             ctes: $this->ctes,
-            table: $target->table,
-            db: $target->db,
-            alias: $target->alias,
-            indexHint: $target->indexHint,
+            table: $this->target->table,
+            db: $this->target->db,
+            alias: $this->target->alias,
+            indexHint: $this->target->indexHint,
             where: $this->where,
             returning: $this->returning,
             start: $this->start,

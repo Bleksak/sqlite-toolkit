@@ -19,21 +19,21 @@ final class ExpressionCallOrder implements StateInterface
         public ExpressionStack $stack,
         /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
+        /** The argument list being read. */
+        public CallFrame $frame,
         /** Offset just after ORDER. */
         public int $end,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::By) {
             throw StateMachine::unexpected($token);
         }
 
         return SortItemHost::begin(
-            new ExpressionCallSortHost($this->stack, $this->host),
+            new ExpressionCallSortHost($this->stack, $this->host, $this->frame),
             [],
             $this->stack->numbering,
             $token->end,
@@ -41,7 +41,7 @@ final class ExpressionCallOrder implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

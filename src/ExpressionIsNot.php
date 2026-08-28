@@ -26,10 +26,8 @@ final class ExpressionIsNot implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         return match ($token->kind) {
             TokenKind::Null => $this->notNull($token),
             TokenKind::Distinct => new ExpressionIsNotDistinct(
@@ -37,12 +35,12 @@ final class ExpressionIsNot implements StateInterface
                 $this->host,
                 $token->end,
             ),
-            default => $this->operand($token, $temporaryAst),
+            default => $this->operand($token),
         };
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }
@@ -54,16 +52,14 @@ final class ExpressionIsNot implements StateInterface
         return new ExpressionOperator($this->stack, $this->host, $token->end);
     }
 
-    private function operand(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    private function operand(Token $token): StateInterface
+    {
         $this->stack->pushOperator(new PendingIs(IsMode::IsNot));
 
         return new ExpressionOperand(
             $this->stack,
             $this->host,
             $this->end,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 }

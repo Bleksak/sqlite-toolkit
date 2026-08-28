@@ -28,10 +28,8 @@ final class BeginStart extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         $mode = match ($token->kind) {
             TokenKind::Deferred => BeginMode::Deferred,
             TokenKind::Immediate => BeginMode::Immediate,

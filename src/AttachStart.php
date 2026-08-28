@@ -22,22 +22,17 @@ final class AttachStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Database) {
             return new AttachDatabase($this->start, $token->end);
         }
 
-        return AttachFileHost::begin($this->start, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+        return AttachFileHost::begin($this->start, $this->end)->next($token);
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

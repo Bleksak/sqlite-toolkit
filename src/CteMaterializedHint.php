@@ -19,25 +19,25 @@ final class CteMaterializedHint implements StateInterface
         public CteContext $context,
         /** Offset just after the last consumed token. */
         public int $end,
+        /** The definition being read. */
+        public CteDefinitionContext $definition,
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind !== TokenKind::LeftParen) {
             throw StateMachine::unexpected($token);
         }
 
         return NestedSelect::begin(
-            new CteBodyHost($this->context, $token->start),
+            new CteBodyHost($this->context, $token->start, $this->definition),
             $this->context->numbering,
         );
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

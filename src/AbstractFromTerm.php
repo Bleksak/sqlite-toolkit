@@ -32,9 +32,9 @@ abstract class AbstractFromTerm implements StateInterface
     ) {}
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
-        return $this->finished()->build($temporaryAst);
+        return $this->finished()->build();
     }
 
     /**
@@ -52,10 +52,8 @@ abstract class AbstractFromTerm implements StateInterface
      * an alias for it: a join operator starts the next term, anything
      * else ends the list.
      */
-    final protected function joinOrEnd(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    final protected function joinOrEnd(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Comma) {
             return $this->join(
                 new JoinContext(JoinType::Comma, $token->start),
@@ -79,7 +77,7 @@ abstract class AbstractFromTerm implements StateInterface
             );
         }
 
-        return $this->finished()->next($token, $temporaryAst);
+        return $this->finished()->next($token);
     }
 
     private function join(JoinContext $join, int $end): FromStart

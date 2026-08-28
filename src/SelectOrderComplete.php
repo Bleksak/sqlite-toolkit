@@ -14,10 +14,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SelectOrderComplete extends AbstractCompleteSelect
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Semicolon) {
             return new SelectSemicolon($this->context, $this->end);
         }
@@ -29,10 +27,7 @@ final class SelectOrderComplete extends AbstractCompleteSelect
                 [
                     TokenKind::Limit,
                 ],
-            ) ?? $this->compound($token) ?? $this->endOfSelect(
-                $token,
-                $temporaryAst,
-            )
+            ) ?? $this->compound($token) ?? $this->endOfSelect($token)
         );
     }
 }

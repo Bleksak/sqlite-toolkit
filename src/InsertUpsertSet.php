@@ -37,10 +37,8 @@ final class InsertUpsertSet extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::Where && $this->where === null) {
             return new ExpressionOperand(
                 new ExpressionStack($this->context->numbering),
@@ -54,7 +52,7 @@ final class InsertUpsertSet extends AbstractStatement
             );
         }
 
-        return $this->done()->next($token, $temporaryAst);
+        return $this->done()->next($token);
     }
 
     #[\Override]

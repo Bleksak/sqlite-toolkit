@@ -26,10 +26,8 @@ final class SelectItemComplete extends AbstractCompleteSelect
     }
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::As) {
             return new SelectItemAs($this->context, $token->end);
         }
@@ -40,10 +38,7 @@ final class SelectItemComplete extends AbstractCompleteSelect
             return new SelectItemDone($this->context, $token->end);
         }
 
-        return new SelectItemDone($this->context, $this->end)->next(
-            $token,
-            $temporaryAst,
-        );
+        return new SelectItemDone($this->context, $this->end)->next($token);
     }
 
     /** The unaliased SelectItem an expression builds. */

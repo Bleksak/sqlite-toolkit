@@ -29,21 +29,17 @@ final class ExpressionIn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::LeftParen) {
-            $this->stack->openFrame(
-                $token->start,
-                ExpressionFrameKind::InList,
-                $this->left,
-                $this->not,
-            );
-
             return new ExpressionInParen(
                 $this->stack,
                 $this->host,
+                $this->stack->openInListFrame(
+                    $token->start,
+                    $this->left,
+                    $this->not,
+                ),
                 $token->end,
             );
         }
@@ -62,7 +58,7 @@ final class ExpressionIn implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

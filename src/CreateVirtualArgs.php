@@ -32,10 +32,8 @@ final class CreateVirtualArgs implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         $depth = match ($token->kind) {
             TokenKind::LeftParen => $this->depth + 1,
             TokenKind::RightParen => $this->depth - 1,
@@ -61,7 +59,7 @@ final class CreateVirtualArgs implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

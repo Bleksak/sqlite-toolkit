@@ -31,10 +31,8 @@ final class CreateVirtualComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::LeftParen && $this->args === []) {
             return new CreateVirtualArgs(
                 $this->context,
@@ -57,7 +55,7 @@ final class CreateVirtualComplete extends AbstractStatement
     {
         return new CreateVirtualTable(
             db: $this->context->db,
-            name: $this->context->name(),
+            name: $this->context->name,
             temp: $this->context->temp,
             ifNotExists: $this->context->ifNotExists,
             module: $this->module,

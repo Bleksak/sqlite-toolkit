@@ -25,10 +25,8 @@ final class TriggerStatementStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         $numbering = $this->trigger->create->numbering;
 
         return match ($token->kind) {
@@ -62,7 +60,7 @@ final class TriggerStatementStart implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
+    public function build(): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

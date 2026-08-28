@@ -15,10 +15,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class ExpressionCase extends AbstractExpressionCase
 {
     #[\Override]
-    public function next(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): StateInterface {
+    public function next(Token $token): StateInterface
+    {
         if ($token->kind === TokenKind::When) {
             return $this->branch(
                 new ExpressionCaseWhenHost(
@@ -37,6 +35,6 @@ final class ExpressionCase extends AbstractExpressionCase
                 $this->case,
             ),
             $this->case->start,
-        )->next($token, $temporaryAst);
+        )->next($token);
     }
 }
