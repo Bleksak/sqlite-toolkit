@@ -1,254 +1,297 @@
+#!/usr/bin/env php
 <?php
 
 declare(strict_types=1);
 
 /**
- * Aggregate the newest xdebug cachegrind profile and print the time
- * spent in each method. Usage: php tools/profile_agg.php [dir]
+ * Report on the newest xdebug cachegrind profile.
+ * Usage: php tools/profile_agg.php [dir] [rows]
  *
- * dir defaults to .profile/. Understands the xdebug 3.x numeric-ID
- * cachegrind format, gzip-compressed or plain.
+ * Reads xdebug 3.x numeric-ID cachegrind, gzipped or plain.
  *
- * The xdebug line-time clock on this PHP build is not trustworthy in
- * absolute terms, so the report expresses time as % of the profiled
- * run and scales it to the wall time the profiled rounds actually took
- * (recorded in .profile/meta.json by tools/profile.php). Compare
- * machines / commits with `just bench`, not with these numbers.
+ * xdebug charges a fixed price per function call, so its times
+ * over-report whatever makes many small calls. The report does not try
+ * to subtract that per method — the state machine's work IS its many
+ * small calls, so a flat subtraction deletes the work along with the
+ * overhead, and once claimed the lexer was 86% of a parse the clean
+ * timings put at 25%. What it does instead:
  *
- * Columns:
- *   total%  time spent in the method INCLUDING time in the methods it
- *           calls (its whole subtree), as % of the profiled run
- *   self%   time spent executing the method's own lines only
- *   ms      total% scaled to the measured wall time of the profiled
- *           rounds (under xdebug, so inflated vs production)
- *   calls   how often the method was entered
+ * * The phase split at the top is measured with the profiler off, by
+ *   timing lexing alone against the whole parse. It is the trustworthy
+ *   number and it is the one to reason about.
+ * * Each row carries how much of its measured time is call price at the
+ *   run's average — the "profiler" column. Near 100% means the row is
+ *   mostly an artefact of being called a lot; near 0% means the time is
+ *   work. Compare rows with similar profiler shares, not across them.
+ * * Call counts are exact. They are the most useful thing here: a
+ *   method called twice per token is worth looking at whatever the
+ *   times say.
+ *
+ * Compare commits with `just bench`, never with this. It is for finding
+ * what to look at, not for telling whether a change worked.
  */
 
-$dir = $argv[1] ?? __DIR__ . '/../.profile';
-$maxRows = (int) ($argv[2] ?? 60);
+$dir = rtrim($argv[1] ?? __DIR__ . '/../.profile', '/');
+$maxRows = (int) ($argv[2] ?? 30);
 
 $files = array_merge(
-    glob(\rtrim($dir, '/') . '/cachegrind.out.*') ?: [],
-    glob(\rtrim($dir, '/') . '/xdebug_*.xd*') ?: [],
+    glob($dir . '/cachegrind.out.*') ?: [],
+    glob($dir . '/xdebug_*.xd*') ?: [],
 );
 
 if ($files === []) {
-    echo "No xdebug_*.xd{,.gz} profile found in {$dir}.\n";
-    echo "Run: just profile [rounds]\n";
+    echo "No profile found in {$dir}.\nRun: just profile [rounds]\n";
 
     exit(1);
 }
 
-$files = array_map(
-    static fn(string $f): array => [filemtime($f), $f],
+usort(
     $files,
+    static fn(string $a, string $b): int => filemtime($a) <=> filemtime($b),
 );
-usort($files, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
-$file = $files[\count($files) - 1][1];
+$file = $files[count($files) - 1];
 
-$fh = str_ends_with($file, '.gz')
-    ? gzopen($file, 'r')
-    : fopen($file, 'r');
-
-if ($fh === false) {
+$handle = str_ends_with($file, '.gz') ? gzopen($file, 'r') : fopen($file, 'r');
+if ($handle === false) {
     echo "Cannot open {$file}\n";
 
     exit(1);
 }
 
-$flMap = [];
-$fnMap = [];
-$selfTime = [];        // [fl][fn] => line-time units
-$callsIn = [];         // [fl][fn] => number of times the method was entered
-$edges = [];           // [fl][fn][cfl][cfn] => how often the caller called the callee
-$curFl = null;
-$curFn = null;
-$cfl = null;
-$cfn = null;
+// ------------------------------------------------------------ parse
 
-while (($line = fgets($fh)) !== false) {
-    if (str_starts_with($line, 'fl=')) {
+$fileNames = [];
+$funcNames = [];
+$selfUnits = [];   // "fl|fn" => line-time units charged to the method itself
+$calls = [];       // "fl|fn" => times the method was entered
+$currentFile = null;
+$currentFunc = null;
+$calleeFile = null;
+$calleeFunc = null;
+
+while (($line = fgets($handle)) !== false) {
+    if (str_starts_with($line, 'fl=') || str_starts_with($line, 'fn=')) {
+        $isFile = $line[1] === 'l';
         $match = [];
-        if (preg_match('/^fl=\((\d+)\)(?: (.*))?$/D', rtrim($line), $match) === 1) {
-            $path = $match[2] ?? '';
-            if ($path !== '') {
-                $flMap[$match[1]] = $path;
-            }
-            $curFl = $match[1];
+
+        if (preg_match('/^(?:fl|fn)=\((\d+)\)(?: (.*))?$/D', rtrim($line), $match) !== 1) {
+            continue;
         }
-    } elseif (str_starts_with($line, 'fn=')) {
-        $match = [];
-        if (preg_match('/^fn=\((\d+)\)(?: (.*))?$/D', rtrim($line), $match) === 1) {
-            $name = $match[2] ?? '';
+
+        $id = $match[1];
+        $name = $match[2] ?? '';
+
+        if ($isFile) {
             if ($name !== '') {
-                $fnMap[$match[1]] = $name;
+                $fileNames[$id] = $name;
             }
-            $curFn = $match[1];
+            $currentFile = $id;
+        } else {
+            if ($name !== '') {
+                $funcNames[$id] = $name;
+            }
+            $currentFunc = $id;
         }
-    } elseif (str_starts_with($line, 'cfl=')) {
-        $cfl = trim(substr($line, 4), " \n()");
-    } elseif (str_starts_with($line, 'cfn=')) {
-        $cfn = trim(substr($line, 4), " \n()");
-    } elseif (str_starts_with($line, 'calls=')) {
-        $n = (int) substr($line, 6, 20);
-        if ($curFl !== null && $curFn !== null && $cfl !== null && $cfn !== null) {
-            $callsIn[$cfl][$cfn] = ($callsIn[$cfl][$cfn] ?? 0) + $n;
-            $edges[$curFl][$curFn][$cfl][$cfn] =
-                ($edges[$curFl][$curFn][$cfl][$cfn] ?? 0) + $n;
+
+        continue;
+    }
+
+    if (str_starts_with($line, 'cfl=')) {
+        $calleeFile = trim(substr($line, 4), " \n()");
+
+        continue;
+    }
+
+    if (str_starts_with($line, 'cfn=')) {
+        $calleeFunc = trim(substr($line, 4), " \n()");
+
+        continue;
+    }
+
+    if (str_starts_with($line, 'calls=')) {
+        if ($calleeFile !== null && $calleeFunc !== null) {
+            $key = $calleeFile . '|' . $calleeFunc;
+            $calls[$key] = ($calls[$key] ?? 0) + (int) substr($line, 6, 20);
         }
-    } else {
-        $parts = preg_split('/\s+/', rtrim($line));
-        if ($parts[0] !== '' && ctype_digit($parts[0]) && $curFl !== null && $curFn !== null) {
-            $selfTime[$curFl][$curFn] =
-                ($selfTime[$curFl][$curFn] ?? 0) + (int) $parts[0];
-        }
+
+        continue;
+    }
+
+    $parts = preg_split('/\s+/', rtrim($line)) ?: [];
+    if ($parts[0] !== '' && ctype_digit($parts[0]) && $currentFile !== null) {
+        $key = $currentFile . '|' . $currentFunc;
+        $selfUnits[$key] = ($selfUnits[$key] ?? 0) + (int) $parts[0];
     }
 }
 
-fclose($fh);
+fclose($handle);
 
-$grand = 0;
-foreach ($selfTime as $fns) {
-    $grand += array_sum($fns);
-}
-if ($grand === 0) {
-    echo "Profile is empty; was xdebug running in profile mode?\n";
+$grandUnits = array_sum($selfUnits);
+if ($grandUnits === 0) {
+    echo "Profile is empty; was xdebug in profile mode?\n";
 
     exit(1);
 }
 
-// wall time of the profiled rounds, recorded by tools/profile.php
-$wallMs = 0.0;
-$metaFile = \rtrim($dir, '/') . '/meta.json';
-if (\is_file($metaFile)) {
-    $meta = \json_decode((string) file_get_contents($metaFile), true);
-    $wallMs = (float) ($meta['wallMs'] ?? 0.0);
-}
+// ------------------------------------------------------------- meta
 
-/**
- * Total time of a method: its own self time plus, for every call edge,
- * the callee's average per-call time. Memoized; recursive edges
- * (parser descent) contribute self time only, which slightly
- * undercounts deep recursion and is fine for a hot-spot report.
- */
-$done = [];
-$visiting = [];
+$meta = is_file($dir . '/meta.json')
+    ? (array) json_decode((string) file_get_contents($dir . '/meta.json'), true)
+    : [];
 
-function totalOf(
-    string $fl,
-    string $fn,
-    array $selfTime,
-    array $edges,
-    array $callsIn,
-    array &$done,
-    array &$visiting,
-): float {
-    $key = $fl . '|' . $fn;
-    if (isset($done[$key])) {
-        return $done[$key];
-    }
-    if (isset($visiting[$key])) {
-        return (float) ($selfTime[$fl][$fn] ?? 0);
-    }
+$profiledMs = (float) ($meta['profiledMs'] ?? 0.0);
+$cleanMs = (float) ($meta['cleanMs'] ?? 0.0);
+$lexMs = (float) ($meta['lexMs'] ?? 0.0);
+$tokens = (int) ($meta['tokens'] ?? 0);
+$statements = (int) ($meta['statements'] ?? 0) * (int) ($meta['rounds'] ?? 0);
+$totalCalls = array_sum($calls);
 
-    $visiting[$key] = true;
-    $total = (float) ($selfTime[$fl][$fn] ?? 0);
+// --------------------------------------------------------- the rows
 
-    foreach (($edges[$fl][$fn] ?? []) as $cfl => $byCfn) {
-        foreach ($byCfn as $cfn => $n) {
-            $entered = (int) ($callsIn[$cfl][$cfn] ?? 0);
-            if ($entered <= 0) {
-                continue;
-            }
-            $total += $n * (totalOf((string) $cfl, (string) $cfn, $selfTime, $edges, $callsIn, $done, $visiting) / $entered);
-        }
-    }
+$root = dirname(__DIR__) . '/';
 
-    unset($visiting[$key]);
-    $done[$key] = $total;
-
-    return $total;
+/** Which part of the parser a method belongs to. */
+function layerOf(string $path): string
+{
+    return match (true) {
+        str_starts_with($path, 'src/Lexer/') => 'Lexer',
+        str_starts_with($path, 'src/Ast/') => 'AST',
+        str_starts_with($path, 'src/QueryBuilder/') => 'Query builder',
+        str_starts_with($path, 'src/') => 'State machine',
+        $path === 'php:internal' => 'PHP internals',
+        default => 'Other',
+    };
 }
 
 $rows = [];
-foreach ($selfTime as $fl => $fns) {
-    foreach ($fns as $fn => $ns) {
-        $rows[] = [
-            'key' => (string) $fl . '|' . (string) $fn,
-            'fl' => (string) $fl,
-            'fn' => (string) $fn,
-            'self' => (int) $ns,
-            'calls' => (int) ($callsIn[(string) $fl][(string) $fn] ?? 0),
-            'total' => totalOf((string) $fl, (string) $fn, $selfTime, $edges, $callsIn, $done, $visiting),
-        ];
-    }
+foreach ($selfUnits as $key => $units) {
+    [$fileId, $funcId] = explode('|', $key, 2);
+    $path = str_replace($root, '', $fileNames[$fileId] ?? $fileId);
+
+    $rows[] = [
+        'name' => $funcNames[$funcId] ?? $funcId,
+        'path' => $path,
+        'layer' => layerOf($path),
+        'rawMs' => $units / $grandUnits * $profiledMs,
+        'calls' => $calls[$key] ?? 0,
+    ];
 }
-usort($rows, static fn(array $a, array $b): int =>
-    (int) ($b['total'] - $a['total'])
+
+// What one call costs the profiler on average over this run. Used only
+// to say how much of a row is likely to be that, never to rewrite it.
+$callPriceMs = $profiledMs > 0 && $cleanMs > 0 && $totalCalls > 0
+    ? ($profiledMs - $cleanMs) / $totalCalls
+    : 0.0;
+
+usort($rows, static fn(array $a, array $b): int => $b['rawMs'] <=> $a['rawMs']);
+
+$rawTotal = array_sum(array_column($rows, 'rawMs'));
+
+// ----------------------------------------------------------- report
+
+printf("Profile   %s\n", str_replace($root, '', $file));
+printf(
+    "Workload  %s — %s statements, %s tokens, %d rounds\n",
+    (string) ($meta['workload'] ?? 'unknown'),
+    number_format($statements),
+    number_format($tokens),
+    (int) ($meta['rounds'] ?? 0),
 );
 
-$root = \dirname(__DIR__) . '/';
-
-function label(string $fl, string $fn, array $flMap, array $fnMap, string $root): string
-{
-    $path = str_replace($root, '', $flMap[$fl] ?? $fl);
-    $name = $fnMap[$fn] ?? $fn;
-
-    if (str_contains($name, '->')) {
-        $name = substr($name, strrpos($name, '->') + 2);
-    } elseif (str_contains($name, '::')) {
-        $name = substr($name, strrpos($name, '::') + 2);
-    }
-
-    return $name . ' [' . $path . ']';
+if ($callPriceMs > 0.0) {
+    printf(
+        "Profiler  %.0f ms profiled vs %.0f ms clean — %.1fx over %s calls,"
+            . " %.2f us each\n",
+        $profiledMs,
+        $cleanMs,
+        $profiledMs / $cleanMs,
+        number_format($totalCalls),
+        $callPriceMs * 1000,
+    );
+} else {
+    echo "Profiler  no clean run recorded — times below are raw xdebug and\n"
+        . "          over-report small, frequently called methods.\n"
+        . "          Run `just profile`, not this script alone.\n";
 }
 
-echo "Profile: {$file}\n";
-if ($wallMs > 0) {
-    echo \sprintf("Wall time of profiled rounds: %.0f ms\n", $wallMs);
-}
-echo "Total profiled line-time: " . number_format($grand) . " units\n";
-echo "(units are not wall time on this build; read % and ms, compare commits with `just bench`)\n\n";
+// The one measurement here that needs no qualifying: both halves timed
+// with the profiler off.
+if ($lexMs > 0.0 && $cleanMs > 0.0) {
+    $parseMs = $cleanMs - $lexMs;
 
-echo "=== TIME PER METHOD ===\n";
-echo "total% = time in the method including the methods it calls\n";
-echo str_pad('total%', 9)
-    . str_pad('self%', 8)
-    . str_pad('ms', 9)
-    . str_pad('calls', 11)
-    . "method\n";
+    echo "\n=== WHERE THE TIME GOES (measured with the profiler off) ===\n";
+    printf(
+        "%-16s %8.0f ms %7.1f%% %10.0f ns/token\n",
+        'Lexer',
+        $lexMs,
+        $lexMs / $cleanMs * 100,
+        $tokens > 0 ? $lexMs * 1e6 / $tokens : 0,
+    );
+    printf(
+        "%-16s %8.0f ms %7.1f%% %10.0f ns/token\n",
+        'State machine',
+        $parseMs,
+        $parseMs / $cleanMs * 100,
+        $tokens > 0 ? $parseMs * 1e6 / $tokens : 0,
+    );
+    printf(
+        "%-16s %8.0f ms %7.1f%% %10.0f ns/token\n",
+        'Whole parse',
+        $cleanMs,
+        100.0,
+        $tokens > 0 ? $cleanMs * 1e6 / $tokens : 0,
+    );
+}
+
+$byLayer = [];
+foreach ($rows as $row) {
+    $byLayer[$row['layer']] = ($byLayer[$row['layer']] ?? 0) + $row['rawMs'];
+}
+arsort($byLayer);
+
+echo "\n=== BY LAYER (xdebug, distorted — the split above is the real one) ===\n";
+foreach ($byLayer as $layer => $ms) {
+    printf(
+        "%-18s %7.1f%%\n",
+        $layer,
+        $rawTotal > 0 ? $ms / $rawTotal * 100 : 0,
+    );
+}
+
+echo "\n=== HOTTEST METHODS ===\n";
+echo "profiler% = how much of the row is call price at this run's average;\n"
+    . "            a high one means the row is mostly an artefact of being\n"
+    . "            called often. Call counts are exact.\n";
+printf(
+    "%8s %9s %13s %11s %9s  %s\n",
+    'self%',
+    'profiler%',
+    'calls',
+    'per token',
+    'ns/call',
+    'method',
+);
 
 $shown = 0;
 foreach ($rows as $row) {
-    $totalPct = $row['total'] / $grand * 100;
-    if ($totalPct < 0.1 || $shown >= $maxRows) {
+    $pct = $rawTotal > 0 ? $row['rawMs'] / $rawTotal * 100 : 0;
+
+    if ($shown >= $maxRows || $pct < 0.2) {
         break;
     }
-    $selfPct = $row['self'] / $grand * 100;
-    $ms = $wallMs > 0 ? $row['total'] / $grand * $wallMs : 0.0;
+
+    $price = $row['calls'] * $callPriceMs;
+
     printf(
-        "%8.1f%% %7.1f%% %8.0f %11d %s\n",
-        $totalPct,
-        $selfPct,
-        $ms,
-        $row['calls'],
-        label($row['fl'], $row['fn'], $flMap, $fnMap, $root),
+        "%7.1f%% %8s %13s %11.2f %9.0f  %s\n",
+        $pct,
+        $row['rawMs'] > 0 && $callPriceMs > 0
+            ? sprintf('%.0f%%', min(100, $price / $row['rawMs'] * 100))
+            : '-',
+        number_format($row['calls']),
+        $tokens > 0 ? $row['calls'] / $tokens : 0,
+        $row['calls'] > 0 ? $row['rawMs'] * 1e6 / $row['calls'] : 0,
+        $row['name'],
     );
     $shown++;
-}
-
-$fileTime = [];
-foreach ($selfTime as $fl => $fns) {
-    $fileTime[$fl] = ($fileTime[$fl] ?? 0) + array_sum($fns);
-}
-
-echo "\n=== BY FILE (self time) ===\n";
-arsort($fileTime);
-$topFiles = array_slice($fileTime, 0, 10, true);
-foreach ($topFiles as $fl => $ns) {
-    printf(
-        "%7.1f%%  %s\n",
-        $ns / $grand * 100,
-        str_replace($root, '', $flMap[$fl] ?? $fl),
-    );
 }

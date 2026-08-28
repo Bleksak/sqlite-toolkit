@@ -69,19 +69,20 @@ final readonly class Lexer implements LexerInterface
         }
 
         while ($pos < $len) {
-            $c = $sql[$pos];
-
             // Whole runs at a time, and unconditionally: whitespace is
             // most of the bytes in a formatted script, and one strspn
             // measures cheaper here than the comparisons a guard would
-            // put on the path of every other token.
-            $spaces = \strspn($sql, " \t\n\v\f\r", $pos);
+            // put on the path of every other token. Carry on into the
+            // token rather than returning to the top of the loop, which
+            // would ask a second time at the token's own first byte,
+            // where the answer is always zero.
+            $pos += \strspn($sql, " \t\n\v\f\r", $pos);
 
-            if ($spaces > 0) {
-                $pos += $spaces;
-
-                continue;
+            if ($pos >= $len) {
+                break;
             }
+
+            $c = $sql[$pos];
 
             if ($c === '-' && \substr($sql, $pos, 2) === '--') {
                 $pos = $this->skipLineComment($sql, $len, $pos);

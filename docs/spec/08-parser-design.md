@@ -7,15 +7,17 @@ the tricky parts.
 
 * Two layers:
   1. **Lexer** — single pass over the byte string, producing a lazy token
-     stream (a generator). Each pull yields exactly one token; the stream
-     is never materialized into a list. Context-sensitive keywords
+     stream (a generator). Each pull yields the next 1024 tokens; the
+     stream is never materialized into a list. Context-sensitive keywords
      (`WINDOW`/`OVER`/`FILTER`) are resolved here using the previous token
      plus one character-level peek, exactly as the reference driver does.
   2. **Parser** — a state machine. **One token, one state**: every token
      is fed to the current state, which consumes it and returns the state
      the machine is in afterwards. Each state is a class named for the
      grammar position it stands in, and the accumulated parse lives in
-     the state itself.
+     the state itself. `StateMachine::run()` is that loop, and holds the
+     current state in a local for the length of it — a token reaches the
+     state that consumes it with no call and no property read in between.
 * **No lookahead.** The parser never peeks past the token in hand and
   never puts one back. A decision that a
   recursive-descent parser would take by peeking is taken here by

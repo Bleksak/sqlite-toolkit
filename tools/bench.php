@@ -16,9 +16,9 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/workload.php';
 
 use Bleksak\SqliteParser\Parser;
-use Bleksak\SqliteParser\Tests\ParseQueryTest;
 
 if (extension_loaded('xdebug') && ini_get('xdebug.mode') !== '') {
     echo "WARNING: xdebug is active (mode: " . ini_get('xdebug.mode') . "). "
@@ -30,13 +30,7 @@ $parser = new Parser();
 
 // ---------------------------------------------------------------- corpus
 
-$corpus = [];
-foreach (ParseQueryTest::validQueries() as [$sql]) {
-    $corpus[] = $sql;
-}
-foreach (ParseQueryTest::expressions() as [$expr]) {
-    $corpus[] = "SELECT {$expr} FROM t";
-}
+$corpus = corpus_statements();
 
 // Warmup pass: settle the JIT and allocator before measuring.
 foreach ($corpus as $sql) {
@@ -158,27 +152,3 @@ function report_stats(array $xs): array
  *
  * @return string
  */
-function build_big_script(int $count): string
-{
-    $t = [];
-    for ($i = 0; $i < $count; $i++) {
-        switch ($i % 5) {
-            case 0:
-                $t[] = "CREATE TABLE t{$i} (id INTEGER PRIMARY KEY, a TEXT NOT NULL DEFAULT '', b REAL, c TEXT CHECK (c IN ('x', 'y')), UNIQUE (a, b))";
-                break;
-            case 1:
-                $t[] = "INSERT INTO t{$i} (a, b) VALUES ('x', 1.5), ('y', 2.5), ('z', 3.5) ON CONFLICT (a) DO UPDATE SET b = excluded.b * 2 RETURNING id, a";
-                break;
-            case 2:
-                $t[] = "WITH r AS (SELECT id, a, sum(b) OVER (PARTITION BY a ORDER BY id ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS sb FROM t{$i}) SELECT r.a, max(r.sb) FROM r WHERE r.a IN ('x', 'y') GROUP BY r.a HAVING max(r.sb) > 0 ORDER BY 2 DESC LIMIT 10";
-                break;
-            case 3:
-                $t[] = "UPDATE t{$i} SET a = CASE WHEN a = 'x' THEN 'y' ELSE a END, b = b + 1 WHERE b > (SELECT min(b) FROM t{$i}) RETURNING id";
-                break;
-            default:
-                $t[] = "DELETE FROM t{$i} WHERE a NOT IN (SELECT a FROM t{$i} GROUP BY a HAVING count(*) > 1)";
-        }
-    }
-
-    return implode(";\n", $t) . ';';
-}

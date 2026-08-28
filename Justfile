@@ -1,11 +1,15 @@
 # SQLite parser dev tasks. List with `just`.
 
-# Profile parsing with xdebug and print the hottest functions.
-# Usage: just profile [rounds]
-profile rounds = "20":
+# Profile parsing with xdebug and print the hottest methods.
+# Runs the workload twice — profiled, then clean — so the report can
+# price xdebug's per-call overhead and take it back out.
+# workload is a statement count for a script, or "corpus" for the short
+# statements of the test corpus. Usage: just profile [workload] [rounds]
+profile workload = "2000" rounds = "3":
     rm -rf .profile
     mkdir -p .profile
-    php -d xdebug.mode=profile -d xdebug.output_dir=.profile -d memory_limit=2G tools/profile.php {{rounds}}
+    php -d xdebug.mode=profile -d xdebug.output_dir=.profile -d memory_limit=2G tools/profile.php {{workload}} {{rounds}}
+    php -d xdebug.mode=off tools/profile.php {{workload}} {{rounds}}
     php tools/profile_agg.php .profile
 
 # Run the test suite.

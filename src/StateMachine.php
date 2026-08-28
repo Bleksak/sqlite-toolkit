@@ -5,64 +5,76 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * Builds an AST from a token stream.
+ * Runs the states over a token stream and returns what they build.
  *
- * The Parser asks the token stream for tokens and feeds each one to
- * accept(). The machine keeps $currentState — the state object that
- * holds the accumulated parse. When the stream is exhausted, build()
- * finalizes it and returns the AST.
+ * A state holds the accumulated parse for its position in the grammar
+ * and answers each token with the state that follows it, so running the
+ * machine is that loop and nothing else. The loop lives here rather
+ * than in the Parser so the state can be a local: a token then reaches
+ * the state that consumes it without a method call and a property read
+ * on the way, which over a whole script is worth about 3%.
  */
 final class StateMachine
 {
-    private StateInterface $currentState;
-
-    public function __construct()
-    {
-        $this->currentState = new EmptyQuery();
-    }
-
     /**
-     * Feeds one token to the machine; the current state decides the
-     * next state.
+     * Runs the states over $chunks and returns one node per statement.
+     *
+     * Statements are separated by semicolons; empty ones are skipped
+     * and the last one need not be terminated.
+     *
+     * @param \Generator<int, list<Token>, mixed, mixed> $chunks
+     *
+     * @return list<AbstractAstNode>
      *
      * @throws ParseError
      */
-    public function accept(Token $token): void
+    public static function run(\Generator $chunks): array
     {
-        $this->currentState = $this->currentState->next($token);
-    }
+        $nodes = [];
+        /** @var StateInterface $state */
+        $state = new EmptyQuery();
 
-    /**
-     * Whether nothing has been read yet. A semicolon here separates
-     * nothing from nothing and is skipped.
-     */
-    public function atStart(): bool
-    {
-        return $this->currentState instanceof EmptyQuery;
-    }
+        // A chunk at a time from the lexer, a token at a time to the
+        // states: the inner loop is the parse, and the outer one only
+        // spares the generator a suspend per token.
+        foreach ($chunks as $chunk) {
+            foreach ($chunk as $token) {
+                if ($token->kind !== TokenKind::Semicolon) {
+                    $state = $state->next($token);
 
-    /**
-     * Whether the statement just ended: the last token accepted was
-     * its trailing semicolon. In a script the next token starts the
-     * next statement.
-     */
-    public function terminated(): bool
-    {
-        return $this->currentState instanceof StatementEndInterface;
-    }
+                    continue;
+                }
 
-    /**
-     * Finalizes the parse and returns the AST. Called exactly once,
-     * after the last token has been accepted.
-     *
-     * @throws ParseError
-     */
-    public function build(): AbstractAstNode
-    {
-        return $this->currentState->build();
+                // A statement can only end at a semicolon, so this is
+                // the one token worth asking about — and the state, not
+                // a flag beside it, is what knows whether the semicolon
+                // ended anything. One inside a trigger body ends a
+                // statement of the body, not the CREATE TRIGGER around
+                // it.
+                if ($state instanceof EmptyQuery) {
+                    continue;
+                }
+
+                $state = $state->next($token);
+
+                if (!$state instanceof StatementEndInterface) {
+                    continue;
+                }
+
+                $nodes[] = $state->build();
+                $state = new EmptyQuery();
+            }
+        }
+
+        if (!$state instanceof EmptyQuery) {
+            $nodes[] = $state->build();
+        }
+
+        return $nodes;
     }
 
     /** The error for a token that is not accepted in this state. */
