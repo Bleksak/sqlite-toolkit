@@ -48,6 +48,15 @@ final class StateMachine
     }
 
     /**
+     * Whether nothing has been read yet. A semicolon here separates
+     * nothing from nothing and is skipped.
+     */
+    public function atStart(): bool
+    {
+        return $this->currentState instanceof EmptyQuery;
+    }
+
+    /**
      * Whether the statement just ended: the last token accepted was
      * its trailing semicolon. In a script the next token starts the
      * next statement.

@@ -105,7 +105,6 @@ use Bleksak\SqliteParser\Ast\SelectSource;
 use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
-use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
@@ -136,13 +135,13 @@ use function count;
 final class ParseQueryTest extends TestCase
 {
     /**
-     * @return iterable<string, array{0: string, 1: Closure(StatementInterface): void}>
+     * @return iterable<string, array{0: string, 1: Closure(AbstractAstNode): void}>
      */
     public static function validQueries(): iterable
     {
         yield 'bare select' => [
             'SELECT 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertSame(Distinct::None, $one->distinct);
                 self::assertCount(0, $one->from);
@@ -157,13 +156,13 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'no trailing semicolon' => [
             'SELECT 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSelect($s);
             },
         ];
         yield 'select where' => [
             'SELECT a FROM t WHERE a = 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertSame(
                     BinaryOperator::Equal,
@@ -173,7 +172,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where and' => [
             'SELECT a FROM t WHERE a = 1 AND b = 2;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 $and = self::bin($one->where);
                 self::assertSame(BinaryOperator::And, $and->op);
@@ -189,7 +188,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where bare and' => [
             'SELECT a FROM t WHERE a AND b;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 $and = self::bin($one->where);
                 self::assertSame(BinaryOperator::And, $and->op);
@@ -199,7 +198,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where or precedence' => [
             'SELECT a FROM t WHERE a OR b AND c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 $or = self::bin($one->where);
                 self::assertSame(BinaryOperator::Or, $or->op);
@@ -212,7 +211,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where and or mix' => [
             'SELECT a FROM t WHERE a = 1 AND b = 2 OR c = 3;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 $or = self::bin($one->where);
                 self::assertSame(BinaryOperator::Or, $or->op);
@@ -230,7 +229,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where not' => [
             'SELECT a FROM t WHERE NOT a;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $not = self::un(self::single($s)->where);
                 self::assertSame(UnaryOperator::Not, $not->op);
                 self::assertInstanceOf(Name::class, $not->operand);
@@ -238,7 +237,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where not precedence' => [
             'SELECT a FROM t WHERE NOT a = 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $not = self::un(self::single($s)->where);
                 self::assertSame(UnaryOperator::Not, $not->op);
                 self::assertSame(
@@ -249,7 +248,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where unary minus' => [
             'SELECT a FROM t WHERE -a = 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 $minus = self::un($eq->left);
@@ -258,7 +257,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where right not' => [
             'SELECT a FROM t WHERE a = NOT b;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 $not = self::un($eq->right);
@@ -268,14 +267,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where bitnot' => [
             'SELECT a FROM t WHERE ~1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $bitnot = self::un(self::single($s)->where);
                 self::assertSame(UnaryOperator::BitNot, $bitnot->op);
             },
         ];
         yield 'select where mixed prefixes' => [
             'SELECT a FROM t WHERE NOT -a;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $not = self::un(self::single($s)->where);
                 self::assertSame(UnaryOperator::Not, $not->op);
                 $minus = self::un($not->operand);
@@ -284,7 +283,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where in list' => [
             'SELECT a FROM t WHERE a IN (1, 2);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(InExpr::class, $where);
                 \assert($where instanceof InExpr);
@@ -296,7 +295,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where in table' => [
             'SELECT a FROM t WHERE a IN x;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(InExpr::class, $where);
                 \assert($where instanceof InExpr);
@@ -307,7 +306,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where not in' => [
             'SELECT a FROM t WHERE a NOT IN (1);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(InExpr::class, $where);
                 \assert($where instanceof InExpr);
@@ -317,7 +316,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where in empty' => [
             'SELECT a FROM t WHERE a IN ();',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(InExpr::class, $where);
                 \assert($where instanceof InExpr);
@@ -328,7 +327,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where in names' => [
             'SELECT a FROM t WHERE a IN (t.a, t.b);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(InExpr::class, $where);
                 \assert($where instanceof InExpr);
@@ -340,7 +339,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where between' => [
             'SELECT a FROM t WHERE a BETWEEN 1 AND 9;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(BetweenExpr::class, $where);
                 \assert($where instanceof BetweenExpr);
@@ -351,7 +350,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where not between' => [
             'SELECT a FROM t WHERE a NOT BETWEEN 1 AND 9;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(BetweenExpr::class, $where);
                 \assert($where instanceof BetweenExpr);
@@ -360,7 +359,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where is null' => [
             'SELECT a FROM t WHERE a IS NULL;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(IsExpr::class, $where);
                 \assert($where instanceof IsExpr);
@@ -370,7 +369,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where is not null' => [
             'SELECT a FROM t WHERE a IS NOT NULL;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(IsExpr::class, $where);
                 \assert($where instanceof IsExpr);
@@ -380,7 +379,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where is' => [
             'SELECT a FROM t WHERE a IS b;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(IsExpr::class, $where);
                 \assert($where instanceof IsExpr);
@@ -391,7 +390,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where between and boolean' => [
             'SELECT a FROM t WHERE a BETWEEN 1 AND 2 AND b = 3;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $and = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::And, $and->op);
                 self::assertInstanceOf(BetweenExpr::class, $and->left);
@@ -401,7 +400,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where is precedence' => [
             'SELECT a FROM t WHERE a = 1 IS NULL;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $is = self::single($s)->where;
                 self::assertInstanceOf(IsExpr::class, $is);
                 \assert($is instanceof IsExpr);
@@ -414,7 +413,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where like' => [
             'SELECT a FROM t WHERE a LIKE \'x%\';',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(LikeExpr::class, $where);
                 \assert($where instanceof LikeExpr);
@@ -425,7 +424,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where not like' => [
             'SELECT a FROM t WHERE a NOT LIKE \'x%\';',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(LikeExpr::class, $where);
                 \assert($where instanceof LikeExpr);
@@ -435,7 +434,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where glob' => [
             'SELECT a FROM t WHERE a GLOB \'x*\';',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(LikeExpr::class, $where);
                 \assert($where instanceof LikeExpr);
@@ -444,7 +443,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where match' => [
             'SELECT a FROM t WHERE a MATCH \'x\';',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(LikeExpr::class, $where);
                 \assert($where instanceof LikeExpr);
@@ -453,7 +452,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where regexp' => [
             'SELECT a FROM t WHERE a REGEXP \'x\';',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(LikeExpr::class, $where);
                 \assert($where instanceof LikeExpr);
@@ -462,7 +461,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where collate' => [
             'SELECT a FROM t WHERE a COLLATE NOCASE;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(CollateExpr::class, $where);
                 \assert($where instanceof CollateExpr);
@@ -471,7 +470,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where like precedence' => [
             'SELECT a FROM t WHERE a = 1 LIKE b;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(LikeExpr::class, $where);
                 \assert($where instanceof LikeExpr);
@@ -483,7 +482,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where like escape' => [
             'SELECT a FROM t WHERE a LIKE \'x%\' ESCAPE \'-\';',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $where = self::single($s)->where;
                 self::assertInstanceOf(LikeExpr::class, $where);
                 \assert($where instanceof LikeExpr);
@@ -494,7 +493,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where add subtract' => [
             'SELECT a FROM t WHERE a + b - c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $minus = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Minus, $minus->op);
                 self::assertSame(
@@ -505,7 +504,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where mul div' => [
             'SELECT a FROM t WHERE a * b / c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $div = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Divide, $div->op);
                 self::assertSame(
@@ -516,7 +515,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where modulo' => [
             'SELECT a FROM t WHERE a % 2 = 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 $mod = self::bin($eq->left);
@@ -525,7 +524,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where precedence' => [
             'SELECT a FROM t WHERE a + b * c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $plus = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Plus, $plus->op);
                 self::assertSame(
@@ -536,14 +535,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where concat' => [
             'SELECT a FROM t WHERE a || b;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $concat = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Concat, $concat->op);
             },
         ];
         yield 'select where bitwise' => [
             'SELECT a FROM t WHERE a & b | c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $or = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::BitOr, $or->op);
                 self::assertSame(
@@ -554,14 +553,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where shift' => [
             'SELECT a FROM t WHERE a << 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $shift = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::ShiftLeft, $shift->op);
             },
         ];
         yield 'select where arith in cmp' => [
             'SELECT a FROM t WHERE a = b + c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 self::assertSame(
@@ -572,7 +571,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where paren group' => [
             'SELECT a FROM t WHERE (a = 1 OR b = 2);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $or = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Or, $or->op);
                 self::assertSame(
@@ -583,7 +582,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where paren is' => [
             'SELECT a FROM t WHERE (a = 1) IS NULL;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $is = self::single($s)->where;
                 self::assertInstanceOf(IsExpr::class, $is);
                 \assert($is instanceof IsExpr);
@@ -596,7 +595,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where paren arith' => [
             'SELECT a FROM t WHERE (a + 1) * b = c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 $mul = self::bin($eq->left);
@@ -609,7 +608,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where paren nested' => [
             'SELECT a FROM t WHERE ((a)) = 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 self::assertInstanceOf(Name::class, $eq->left);
@@ -617,7 +616,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where prefix paren' => [
             'SELECT a FROM t WHERE -(a + 1) = -2;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 self::assertInstanceOf(UnaryExpr::class, $eq->left);
@@ -631,7 +630,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where cmp right paren' => [
             'SELECT a FROM t WHERE a = (b + c);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $eq = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $eq->op);
                 self::assertSame(
@@ -642,7 +641,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where between paren' => [
             'SELECT a FROM t WHERE a BETWEEN 1 AND (2 + 3);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $between = self::single($s)->where;
                 self::assertInstanceOf(BetweenExpr::class, $between);
                 \assert($between instanceof BetweenExpr);
@@ -654,7 +653,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select where not paren' => [
             'SELECT a FROM t WHERE NOT (a = 1);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $not = self::single($s)->where;
                 self::assertInstanceOf(UnaryExpr::class, $not);
                 \assert($not instanceof UnaryExpr);
@@ -667,7 +666,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'columns from table' => [
             'SELECT a, b FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertCount(2, $one->items);
                 self::assertCount(1, self::from($s));
@@ -676,7 +675,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'star' => [
             'SELECT * FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $item = self::single($s)->items[0];
                 self::assertInstanceOf(Star::class, $item->expr);
                 self::assertNull($item->starTable);
@@ -684,14 +683,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'qualified star' => [
             'SELECT t.* FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $item = self::single($s)->items[0];
                 self::assertSame('t', $item->starTable?->text);
             },
         ];
         yield 'star from true table' => [
             'SELECT * FROM TRUE',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $item = self::single($s)->items[0];
                 self::assertInstanceOf(Star::class, $item->expr);
                 self::assertNull($item->starTable);
@@ -703,7 +702,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'star from false table' => [
             'SELECT * FROM FALSE',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $item = self::single($s)->items[0];
                 self::assertInstanceOf(Star::class, $item->expr);
                 self::assertNull($item->starTable);
@@ -715,7 +714,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table alias' => [
             'SELECT a FROM t x',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $term = self::from($s)[0];
                 self::assertSame('t', $term->source->name?->text);
                 self::assertSame('x', $term->alias?->text);
@@ -724,7 +723,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table alias with as' => [
             'SELECT a FROM t AS x',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $term = self::from($s)[0];
                 self::assertSame('t', $term->source->name?->text);
                 self::assertSame('x', $term->alias?->text);
@@ -732,7 +731,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table alias multiple items' => [
             'SELECT a, b FROM t x',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertCount(2, self::single($s)->items);
                 $term = self::from($s)[0];
                 self::assertSame('t', $term->source->name?->text);
@@ -741,7 +740,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'aliases' => [
             "SELECT 1 AS x, 2 y, 3 AS 'z' FROM t",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $items = self::single($s)->items;
                 self::assertSame('x', $items[0]->alias?->text);
                 self::assertSame('y', $items[1]->alias?->text);
@@ -751,7 +750,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'keyword aliases' => [
             'SELECT 1 AS cast, 2 AS raise, 3 AS current_date FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $items = self::single($s)->items;
                 self::assertSame('cast', $items[0]->alias?->text);
                 self::assertSame('raise', $items[1]->alias?->text);
@@ -760,7 +759,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'distinct and all' => [
             'SELECT DISTINCT a, b FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     Distinct::Distinct,
                     self::single($s)->distinct,
@@ -769,13 +768,13 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'select all' => [
             'SELECT ALL a FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(Distinct::All, self::single($s)->distinct);
             },
         ];
         yield 'group by and having' => [
             'SELECT a, count(*) FROM t GROUP BY a HAVING count(*) > 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertCount(1, $one->groupBy);
                 self::assertInstanceOf(BinaryExpr::class, $one->having);
@@ -783,7 +782,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'order by with nulls' => [
             'SELECT a FROM t ORDER BY a DESC, b NULLS LAST, 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $order = self::single($s)->orderBy;
                 self::assertCount(3, $order);
                 self::assertSame(SortOrder::Desc, $order[0]->order);
@@ -798,7 +797,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit' => [
             'SELECT a FROM t LIMIT 5',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     '5',
                     self::lit(
@@ -811,7 +810,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit offset' => [
             'SELECT a FROM t LIMIT 5 OFFSET 3',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     '3',
                     self::lit(
@@ -823,7 +822,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit comma form' => [
             'SELECT a FROM t LIMIT 5, 3',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $limit = self::single($s)->limit;
                 self::assertSame(
                     '5',
@@ -837,7 +836,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit with parameter' => [
             'SELECT a FROM t LIMIT ?1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(
                     Parameter::class,
                     self::single($s)->limit?->count,
@@ -846,7 +845,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit without from' => [
             'SELECT 1 LIMIT 2',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertCount(0, $one->from);
                 self::assertSame(
@@ -860,14 +859,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit after table alias' => [
             'SELECT * FROM t AS x LIMIT 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('x', self::from($s)[0]->alias?->text);
                 self::assertNotNull(self::single($s)->limit);
             },
         ];
         yield 'limit after distinct' => [
             'SELECT DISTINCT a FROM t LIMIT 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertSame(Distinct::Distinct, $one->distinct);
                 self::assertNotNull($one->limit);
@@ -875,7 +874,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit trailing semicolon' => [
             'SELECT a FROM t LIMIT 5;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     '5',
                     self::lit(
@@ -887,7 +886,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit offset trailing semicolon' => [
             'SELECT a FROM t LIMIT 5 OFFSET 3;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     '3',
                     self::lit(
@@ -899,7 +898,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit real literal' => [
             'SELECT a FROM t LIMIT 1.5',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     '1.5',
                     self::lit(
@@ -911,7 +910,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit parameter numbering' => [
             'SELECT a FROM t LIMIT ? OFFSET :n',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $limit = self::single($s)->limit;
                 $count = self::lit($limit?->count, Parameter::class);
                 self::assertSame('?', $count->prefix);
@@ -923,7 +922,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit indexed parameter numbering' => [
             'SELECT a FROM t LIMIT ?7 OFFSET ?',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $limit = self::single($s)->limit;
                 self::assertSame(
                     7,
@@ -937,7 +936,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'literals' => [
             'SELECT 1, 3.14, .5, 1., 1e5, 1.e5, 2.5e-3, 0x1F, 1_000, 0x1_F, \'it\'\'s\', X\'FF01\', NULL FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertInstanceOf(IntegerLiteral::class, $exprs[0]);
                 self::assertSame('1', $exprs[0]->value);
@@ -990,7 +989,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'hex literal is decimal text' => [
             'SELECT 0X1F FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     '31',
                     self::lit(
@@ -1002,7 +1001,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'parameters' => [
             'SELECT ?, :name, $tcl, #hash, ?7 FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertSame(
                     '?',
@@ -1027,7 +1026,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'function calls' => [
             'SELECT f(), f(a, b), count(*), sum(DISTINCT x), avg(x ORDER BY y) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertSame([], self::lit($exprs[0], Call::class)->args);
                 self::assertCount(2, self::lit($exprs[1], Call::class)->args);
@@ -1043,7 +1042,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'boolean values' => [
             'SELECT true, false FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertSame(
                     '1',
@@ -1057,7 +1056,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'date functions' => [
             "SELECT datetime('now'), julianday('now'), date('now'), time('now'), strftime('%Y-%m-%d', 'now') FROM t",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(5, $exprs);
                 self::assertSame(
@@ -1082,7 +1081,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'math functions' => [
             'SELECT abs(-42), round(3.14159, 2), max(10, 20, 5), min(10, 20, 5), random(), randomblob(16), changes(), last_insert_rowid(), sqlite_version() FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(9, $exprs);
                 $abs = self::lit($exprs[0], Call::class);
@@ -1095,7 +1094,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'string functions' => [
             'SELECT length(\'hello\'), lower(\'HELLO\'), upper(\'hello\'), trim(\'   hello   \'), ltrim(\'   hello\'), rtrim(\'hello   \'), substr(\'hello\', 2, 3), replace(\'hello\', \'l\', \'x\'), instr(\'hello\', \'ll\'), \'hello\' || \' \' || \'world\' FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(10, $exprs);
                 self::assertSame(
@@ -1115,7 +1114,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'null functions' => [
             'SELECT coalesce(a, b, c), nullif(a, b), ifnull(a, b), iif(cond, a, b), typeof(v), quote(v), hex(v) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(7, $exprs);
                 self::assertCount(3, self::lit($exprs[0], Call::class)->args);
@@ -1128,7 +1127,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'aggregate functions' => [
             'SELECT count(*), sum(amount), avg(amount), min(amount), max(amount), group_concat(name) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(6, $exprs);
                 $count = self::lit($exprs[0], Call::class);
@@ -1141,7 +1140,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'window functions' => [
             'SELECT row_number() OVER (), rank() OVER w, dense_rank() OVER w, lag(a, 1) OVER w, lead(a, 1) OVER w, first_value(a) OVER w, last_value(a) OVER w FROM t WINDOW w AS (PARTITION BY a)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(7, $exprs);
                 $first = self::lit($exprs[0], Call::class);
@@ -1158,7 +1157,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'json functions' => [
             "SELECT json(a), json_extract(a, 'b'), json_array(1, 2), json_object('k', v) FROM t",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(4, $exprs);
                 self::assertCount(2, self::lit($exprs[1], Call::class)->args);
@@ -1173,7 +1172,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'keyword function names' => [
             'SELECT begin(1), end(1), row(1) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
                 self::assertCount(3, $exprs);
                 self::assertSame(
@@ -1192,7 +1191,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'nested function call' => [
             'SELECT f(g(1)) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $outer = self::lit(self::exprs($s)[0], Call::class);
                 self::assertSame('f', $outer->name->text);
                 self::assertCount(1, $outer->args);
@@ -1203,7 +1202,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'grouped call argument' => [
             'SELECT f((1)) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $call = self::lit(self::exprs($s)[0], Call::class);
                 self::assertCount(1, $call->args);
                 self::assertInstanceOf(IntegerLiteral::class, $call->args[0]);
@@ -1211,7 +1210,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'function call alias' => [
             'SELECT f(a) x FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $item = self::single($s)->items[0];
                 self::assertInstanceOf(Call::class, $item->expr);
                 self::assertSame('x', $item->alias?->text);
@@ -1219,7 +1218,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'function call in where' => [
             'SELECT a FROM t WHERE f(a) = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $cmp = self::bin(self::single($s)->where);
                 self::assertSame(BinaryOperator::Equal, $cmp->op);
                 self::assertInstanceOf(Call::class, $cmp->left);
@@ -1227,7 +1226,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'aggregate sort order' => [
             'SELECT avg(x ORDER BY y DESC NULLS LAST, z ASC NULLS FIRST) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $call = self::lit(self::exprs($s)[0], Call::class);
                 self::assertCount(1, $call->args);
                 self::assertCount(2, $call->orderBy);
@@ -1247,7 +1246,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'aggregate sort without argument' => [
             'SELECT f(ORDER BY y) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $call = self::lit(self::exprs($s)[0], Call::class);
                 self::assertSame([], $call->args);
                 self::assertCount(1, $call->orderBy);
@@ -1255,7 +1254,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'suffixed sort item' => [
             'SELECT avg(x ORDER BY y DESC) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $call = self::lit(self::exprs($s)[0], Call::class);
                 self::assertCount(1, $call->orderBy);
 
@@ -1267,7 +1266,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'filter and over' => [
             'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t WINDOW w AS (PARTITION BY a)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(Call::class, $expr);
                 $call = $expr;
@@ -1277,7 +1276,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'filter without over' => [
             'SELECT sum(x) FILTER (WHERE x > 0) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $call = self::lit(
                     self::single($s)->items[0]->expr,
                     Call::class,
@@ -1288,7 +1287,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'over empty spec' => [
             'SELECT sum(x) OVER () FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $call = self::lit(
                     self::single($s)->items[0]->expr,
                     Call::class,
@@ -1304,7 +1303,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'window spec' => [
             'SELECT sum(x) OVER (PARTITION BY y ORDER BY z ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(Call::class, $expr);
                 $call = $expr;
@@ -1325,7 +1324,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'window spec range single bound' => [
             'SELECT sum(x) OVER (RANGE UNBOUNDED PRECEDING) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(Call::class, $expr);
                 $call = $expr;
@@ -1340,7 +1339,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'window groups and exclude' => [
             'SELECT sum(x) OVER (GROUPS BETWEEN CURRENT ROW AND 1 FOLLOWING EXCLUDE TIES) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $frame = self::frameOf($s);
                 self::assertSame(FrameKind::Groups, $frame->kind);
                 self::assertSame(
@@ -1356,7 +1355,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'window clause' => [
             'SELECT sum(a) OVER w FROM t WINDOW w AS (PARTITION BY b)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertCount(1, $one->window);
                 self::assertSame('w', $one->window[0]->name->text);
@@ -1364,7 +1363,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'window clause base window' => [
             'SELECT 1 FROM t WINDOW w1 AS (ORDER BY a), w2 AS (w1 PARTITION BY b)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $one = self::single($s);
                 self::assertCount(2, $one->window);
                 self::assertSame('w1', $one->window[1]->spec->base?->text);
@@ -1372,7 +1371,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'case simple' => [
             'SELECT CASE WHEN a THEN 1 ELSE 2 END FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(CaseExpr::class, $expr);
                 $case = $expr;
@@ -1384,7 +1383,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'case with operand' => [
             'SELECT CASE b WHEN 1 THEN \'x\' WHEN 2 THEN \'y\' END FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(CaseExpr::class, $expr);
                 $case = $expr;
@@ -1395,7 +1394,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'scalar subquery' => [
             'SELECT (SELECT max(a) FROM b) FROM c',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(
                     Subquery::class,
                     self::single($s)->items[0]->expr,
@@ -1404,7 +1403,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'exists' => [
             'SELECT EXISTS (SELECT 1 FROM x) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(
                     Exists::class,
                     self::single($s)->items[0]->expr,
@@ -1413,7 +1412,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'cast' => [
             'SELECT CAST(a AS VARCHAR(255)) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(Cast::class, $expr);
                 $cast = $expr;
@@ -1423,7 +1422,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'join inner' => [
             'SELECT * FROM a JOIN b ON a.x = b.x',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $from = self::from($s);
                 self::assertCount(2, $from);
                 self::assertNull($from[0]->join);
@@ -1434,19 +1433,19 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'join cross' => [
             'SELECT * FROM a CROSS JOIN b',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(JoinType::Cross, self::joinType($s));
             },
         ];
         yield 'join natural' => [
             'SELECT * FROM a NATURAL JOIN b',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(JoinType::Natural, self::joinType($s));
             },
         ];
         yield 'join left outer using' => [
             'SELECT * FROM a LEFT OUTER JOIN b USING (x, y)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $join = self::lastJoin($s);
                 self::assertSame(JoinType::Left, $join->type);
                 $using = $join->using;
@@ -1456,25 +1455,25 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'join right and full' => [
             'SELECT * FROM a RIGHT JOIN b ON a.x = b.x',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(JoinType::Right, self::joinType($s));
             },
         ];
         yield 'join full outer' => [
             'SELECT * FROM a FULL OUTER JOIN b ON a.x = b.x',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(JoinType::Full, self::joinType($s));
             },
         ];
         yield 'comma join' => [
             'SELECT * FROM a, b',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(JoinType::Comma, self::joinType($s));
             },
         ];
         yield 'comma join three terms' => [
             'SELECT * FROM a, b, c',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $from = self::from($s);
                 self::assertCount(3, $from);
                 self::assertNull($from[0]->join);
@@ -1484,7 +1483,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'nested join parens' => [
             'SELECT * FROM (a JOIN b ON a.x = b.x) AS j JOIN c ON j.y = c.y',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $from = self::from($s);
                 $paren = $from[0]->source;
                 $parenTerms = $paren->parenTerms;
@@ -1496,7 +1495,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'database qualified table' => [
             'SELECT * FROM main.t AS x INDEXED BY i',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $term = self::from($s)[0];
                 self::assertSame('main', $term->source->db?->text);
                 self::assertSame('x', $term->alias?->text);
@@ -1506,13 +1505,13 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'not indexed' => [
             'SELECT * FROM t NOT INDEXED',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertTrue(self::from($s)[0]->indexHint?->notIndexed);
             },
         ];
         yield 'table valued function' => [
             'SELECT * FROM generate_series(1, 10) AS g',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $source = self::from($s)[0]->source;
                 self::assertCount(2, $source->funcArgs);
                 self::assertSame('g', self::from($s)[0]->alias?->text);
@@ -1520,13 +1519,13 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'subquery in from' => [
             'SELECT * FROM (SELECT 1 AS x) AS s',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertNotNull(self::from($s)[0]->source->select);
             },
         ];
         yield 'cte simple' => [
             'WITH a AS (SELECT 1 AS x) SELECT * FROM a',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $select = self::assertSelect($s);
                 $ctes = $select->ctes;
                 self::assertNotNull($ctes);
@@ -1537,7 +1536,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'cte columns and materialized' => [
             'WITH x("a") AS MATERIALIZED (SELECT 1) SELECT * FROM x',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ctes = self::assertSelect($s)->ctes;
                 self::assertNotNull($ctes);
                 $cte = $ctes[0];
@@ -1549,7 +1548,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'cte not materialized' => [
             'WITH a AS NOT MATERIALIZED (SELECT 1) SELECT * FROM a',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ctes = self::assertSelect($s)->ctes;
                 self::assertNotNull($ctes);
                 self::assertSame(CteMaterialized::No, $ctes[0]->materialized);
@@ -1557,7 +1556,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'recursive cte' => [
             'WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT * FROM r',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $select = self::assertSelect($s);
                 self::assertTrue($select->recursive);
                 $ctes = $select->ctes;
@@ -1573,7 +1572,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'compound union' => [
             'SELECT 1 UNION SELECT 2',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::assertSelect($s)->body;
                 self::assertInstanceOf(CompoundSelect::class, $body);
                 self::assertCount(1, $body->terms);
@@ -1582,25 +1581,25 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'compound union all' => [
             'SELECT 1 UNION ALL SELECT 2',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(CompoundOp::UnionAll, self::compoundOp($s));
             },
         ];
         yield 'compound except and intersect' => [
             'SELECT 1 EXCEPT SELECT 2',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(CompoundOp::Except, self::compoundOp($s));
             },
         ];
         yield 'compound intersect' => [
             'SELECT 1 INTERSECT SELECT 2',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(CompoundOp::Intersect, self::compoundOp($s));
             },
         ];
         yield 'compound chain left to right' => [
             'SELECT 1 UNION SELECT 2 EXCEPT SELECT 3',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::assertSelect($s)->body;
                 self::assertInstanceOf(CompoundSelect::class, $body);
                 self::assertCount(2, $body->terms);
@@ -1610,7 +1609,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'values as compound term' => [
             'VALUES (1) UNION SELECT 2',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::assertSelect($s)->body;
                 self::assertInstanceOf(CompoundSelect::class, $body);
                 self::assertInstanceOf(Values::class, $body->first);
@@ -1618,7 +1617,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'values rows' => [
             'VALUES (1, 2), (3, 4)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::assertSelect($s)->body;
                 self::assertInstanceOf(Values::class, $body);
                 self::assertCount(2, $body->rows);
@@ -1627,7 +1626,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'explain select' => [
             'EXPLAIN SELECT 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(Explain::class, $s);
                 self::assertFalse($s->queryPlan);
                 self::assertSelect($s->statement);
@@ -1635,14 +1634,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'explain query plan' => [
             'EXPLAIN QUERY PLAN SELECT 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(Explain::class, $s);
                 self::assertTrue($s->queryPlan);
             },
         ];
         yield 'keywords as column names' => [
             'SELECT over, like, match, current, row FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
 
                 // OVER is context-sensitive: in a plain column
@@ -1668,7 +1667,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'keyword column names' => [
             'CREATE TABLE t9 (cast INT, replace INT);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 self::assertSame('cast', $body->columns[0]->name->text);
                 self::assertSame('replace', $body->columns[1]->name->text);
@@ -1676,7 +1675,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'join keyword as table name' => [
             'SELECT * FROM left AS l',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     'left',
                     self::from($s)[0]->source->name?->text,
@@ -1685,7 +1684,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'keyword table name' => [
             'SELECT * FROM replace;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     'replace',
                     self::from($s)[0]->source->name?->text,
@@ -1694,7 +1693,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'keyword as alias' => [
             'SELECT 1 AS row FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     'row',
                     self::single($s)->items[0]->alias?->text,
@@ -1703,7 +1702,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'current date is a value' => [
             'SELECT current_date FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(CurrentTime::class, $expr);
                 self::assertSame(CurrentTimeKind::Date, $expr->kind);
@@ -1711,7 +1710,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'current time values' => [
             'SELECT CURRENT_DATE, CURRENT_TIME, CURRENT_TIMESTAMP FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $items = self::single($s)->items;
                 self::assertSame(
                     CurrentTimeKind::Date,
@@ -1729,7 +1728,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'quoted identifier forms' => [
             'SELECT "a b", `c` d FROM [tab] AS \'q\'',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $items = self::single($s)->items;
                 $name = self::lit($items[0]->expr, Name::class);
                 self::assertSame('a b', $name->text);
@@ -1742,7 +1741,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'dot path db table column' => [
             'SELECT main.t.a FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $path = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(DotPath::class, $path);
                 self::assertCount(3, $path->parts);
@@ -1750,7 +1749,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'vector in select' => [
             'SELECT (a, b) FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(Vector::class, $expr);
                 self::assertCount(2, $expr->items);
@@ -1758,7 +1757,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'comments and bom' => [
             "\u{FEFF}/* block */ SELECT 1 -- trailing\nFROM t",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSelect($s);
             },
         ];
@@ -1767,7 +1766,7 @@ final class ParseQueryTest extends TestCase
 
         yield 'insert values' => [
             "INSERT INTO t (a, b) VALUES (1, 'a')",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertSame('t', $ins->table->text);
                 self::assertNull($ins->db);
@@ -1796,7 +1795,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert columns and select source' => [
             'INSERT INTO t (a, b) SELECT x, y FROM s',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $columns = $ins->columns;
                 self::assertNotNull($columns);
@@ -1809,7 +1808,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert default values' => [
             'INSERT INTO t DEFAULT VALUES',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertCount(0, $ins->columns);
                 self::assertInstanceOf(DefaultValues::class, $ins->source);
@@ -1819,7 +1818,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert or replace policy' => [
             'INSERT OR REPLACE INTO t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
                 $policy = $ins->policy;
@@ -1828,7 +1827,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert or ignore policy' => [
             'INSERT OR IGNORE INTO t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
                 $policy = $ins->policy;
@@ -1837,7 +1836,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'replace statement sets policy' => [
             'REPLACE INTO t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
                 $policy = $ins->policy;
@@ -1846,7 +1845,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert with cte' => [
             'WITH c AS (SELECT 1 AS v) INSERT INTO t (a) SELECT v FROM c',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $ctes = $ins->ctes;
                 self::assertNotNull($ctes);
@@ -1857,7 +1856,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert db qualified table' => [
             'INSERT INTO d.t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertSame('d', $ins->db?->text);
                 self::assertSame('t', $ins->table->text);
@@ -1865,7 +1864,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert upsert do nothing' => [
             'INSERT INTO t (a) VALUES (1) ON CONFLICT (a) DO NOTHING',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertCount(1, $ins->upserts);
                 $upsert = $ins->upserts[0];
@@ -1880,7 +1879,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert upsert do update' => [
             'INSERT INTO t (a, b) VALUES (1, 2) ON CONFLICT (a) DO UPDATE SET b = 10',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertCount(1, $ins->upserts);
                 $upsert = $ins->upserts[0];
@@ -1901,7 +1900,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert upsert no target with where' => [
             'INSERT INTO t (a) VALUES (1) ON CONFLICT DO UPDATE SET a = 2 WHERE a < 3',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertCount(1, $ins->upserts);
                 $upsert = $ins->upserts[0];
@@ -1917,7 +1916,7 @@ final class ParseQueryTest extends TestCase
             'INSERT INTO t (a, b) VALUES (1, 2)'
                 . ' ON CONFLICT (a) DO UPDATE SET b = 1'
                 . ' ON CONFLICT (b) DO UPDATE SET a = 0',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertCount(2, $ins->upserts);
                 $target0 = $ins->upserts[0]->target;
@@ -1930,7 +1929,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert returning' => [
             'INSERT INTO t (a) VALUES (1) RETURNING a, b',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $returning = $ins->returning;
                 self::assertNotNull($returning);
@@ -1939,7 +1938,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert multiple value rows' => [
             'INSERT INTO t (a) VALUES (1), (2), (3)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ValuesSource::class, $ins->source);
                 $source = $ins->source;
@@ -1949,7 +1948,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert or rollback policy' => [
             'INSERT OR ROLLBACK INTO t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $policy = self::assertInsert($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
                 self::assertSame(ConflictPolicyKind::Rollback, $policy->kind);
@@ -1957,7 +1956,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert or abort policy' => [
             'INSERT OR ABORT INTO t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $policy = self::assertInsert($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
                 self::assertSame(ConflictPolicyKind::Abort, $policy->kind);
@@ -1965,7 +1964,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert or fail policy' => [
             'INSERT OR FAIL INTO t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $policy = self::assertInsert($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
                 self::assertSame(ConflictPolicyKind::Fail, $policy->kind);
@@ -1973,7 +1972,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert table alias' => [
             'INSERT INTO t AS x VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertNull($ins->db);
                 self::assertSame('t', $ins->table->text);
@@ -1983,7 +1982,7 @@ final class ParseQueryTest extends TestCase
         yield 'insert recursive cte' => [
             'WITH RECURSIVE c AS (SELECT 1 AS v UNION ALL SELECT v + 1 FROM c WHERE v < 3)'
                 . ' INSERT INTO t (a) SELECT v FROM c',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $ctes = $ins->ctes;
                 self::assertNotNull($ctes);
@@ -1993,7 +1992,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert values with expressions and parameters' => [
             'INSERT INTO t (a, b) VALUES (:x, 1 + 1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ValuesSource::class, $ins->source);
                 $source = $ins->source;
@@ -2006,7 +2005,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'replace with columns' => [
             'REPLACE INTO t (a) VALUES (1)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 self::assertInstanceOf(ConflictPolicy::class, $ins->policy);
                 $policy = $ins->policy;
@@ -2018,7 +2017,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert upsert target where' => [
             'INSERT INTO t (a) VALUES (1) ON CONFLICT (a) WHERE a > 0 DO UPDATE SET a = 2',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $upsert = $ins->upserts[0];
                 self::assertInstanceOf(BinaryExpr::class, $upsert->targetWhere);
@@ -2029,7 +2028,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert upsert multi column target' => [
             'INSERT INTO t (a, b) VALUES (1, 2) ON CONFLICT (a, b) DO NOTHING',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $target = $ins->upserts[0]->target;
                 self::assertNotNull($target);
@@ -2039,7 +2038,7 @@ final class ParseQueryTest extends TestCase
         yield 'insert upsert multiple sets with excluded' => [
             'INSERT INTO t (a, b) VALUES (1, 2) ON CONFLICT (a)'
                 . ' DO UPDATE SET b = excluded.b, a = 0',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $action = $ins->upserts[0]->action;
                 self::assertInstanceOf(DoUpdate::class, $action);
@@ -2060,7 +2059,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'insert upsert tuple set' => [
             'INSERT INTO t (a, b) VALUES (1, 2) ON CONFLICT (a) DO UPDATE SET (b, a) = (3, 4)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $ins = self::assertInsert($s);
                 $action = $ins->upserts[0]->action;
                 self::assertInstanceOf(DoUpdate::class, $action);
@@ -2075,7 +2074,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update basic' => [
             'UPDATE t SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertSame('t', $upd->table->text);
                 self::assertNull($upd->db);
@@ -2098,7 +2097,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update multiple sets' => [
             'UPDATE t SET a = 1, b = 2, c = a + 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertCount(3, $upd->sets);
                 self::assertSame('c', $upd->sets[2]->columns[0]->text);
@@ -2110,7 +2109,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update where' => [
             'UPDATE t SET a = 1 WHERE a < 5',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertSame(
                     BinaryOperator::Less,
@@ -2120,7 +2119,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update returning' => [
             'UPDATE t SET a = 1 WHERE a < 5 RETURNING a, b',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 $returning = $upd->returning;
                 self::assertNotNull($returning);
@@ -2129,14 +2128,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update alias' => [
             'UPDATE t AS u SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertSame('u', $upd->alias?->text);
             },
         ];
         yield 'update db qualified' => [
             'UPDATE main.t SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertSame('main', $upd->db?->text);
                 self::assertSame('t', $upd->table->text);
@@ -2144,7 +2143,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update quoted names' => [
             'UPDATE "t" SET "a" = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertSame('t', $upd->table->text);
                 self::assertTrue($upd->table->quoted);
@@ -2154,7 +2153,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update from' => [
             'UPDATE t SET a = u.x FROM u',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 $from = $upd->from;
                 self::assertNotNull($from);
@@ -2168,7 +2167,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update from multiple terms with where' => [
             'UPDATE t SET a = 1 FROM u, v WHERE t.id = v.id',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 $from = $upd->from;
                 self::assertNotNull($from);
@@ -2182,7 +2181,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update from subquery' => [
             'UPDATE t SET a = 1 FROM (SELECT id FROM s) f WHERE t.id = f.id',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 $from = $upd->from;
                 self::assertNotNull($from);
@@ -2193,7 +2192,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update indexed by' => [
             'UPDATE t INDEXED BY idx SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertInstanceOf(IndexHint::class, $upd->indexHint);
                 $hint = $upd->indexHint;
@@ -2203,7 +2202,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update not indexed' => [
             'UPDATE t NOT INDEXED SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertInstanceOf(IndexHint::class, $upd->indexHint);
                 $hint = $upd->indexHint;
@@ -2213,7 +2212,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update or rollback' => [
             'UPDATE OR ROLLBACK t SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 $policy = $upd->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
@@ -2222,7 +2221,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update or fail' => [
             'UPDATE OR FAIL t SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $policy = self::assertUpdate($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
                 self::assertSame(ConflictPolicyKind::Fail, $policy->kind);
@@ -2230,7 +2229,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update or ignore' => [
             'UPDATE OR IGNORE t SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $policy = self::assertUpdate($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
                 self::assertSame(ConflictPolicyKind::Ignore, $policy->kind);
@@ -2238,7 +2237,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update or replace' => [
             'UPDATE OR REPLACE t SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $policy = self::assertUpdate($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
                 self::assertSame(ConflictPolicyKind::Replace, $policy->kind);
@@ -2246,7 +2245,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update or abort' => [
             'UPDATE OR ABORT t SET a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $policy = self::assertUpdate($s)->policy;
                 self::assertInstanceOf(ConflictPolicy::class, $policy);
                 self::assertSame(ConflictPolicyKind::Abort, $policy->kind);
@@ -2254,7 +2253,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update with cte' => [
             'WITH c AS (SELECT 1 AS vv) UPDATE t SET a = vv FROM c',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 $ctes = $upd->ctes;
                 self::assertNotNull($ctes);
@@ -2264,7 +2263,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update tuple set' => [
             'UPDATE t SET (a, b) = (1, 2)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertCount(1, $upd->sets);
                 self::assertCount(2, $upd->sets[0]->columns);
@@ -2274,14 +2273,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'update tuple set from subquery' => [
             'UPDATE t SET (a, b) = (SELECT x, y FROM s)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $upd = self::assertUpdate($s);
                 self::assertInstanceOf(Subquery::class, $upd->sets[0]->value);
             },
         ];
         yield 'delete basic' => [
             'DELETE FROM t',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 self::assertSame('t', $del->table->text);
                 self::assertNull($del->db);
@@ -2293,7 +2292,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete where' => [
             'DELETE FROM t WHERE a < 5',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 self::assertSame(
                     BinaryOperator::Less,
@@ -2303,7 +2302,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete returning' => [
             'DELETE FROM t WHERE a = 1 RETURNING a, b',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 $returning = $del->returning;
                 self::assertNotNull($returning);
@@ -2312,7 +2311,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete returning star' => [
             'DELETE FROM t RETURNING *',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 $returning = $del->returning;
                 self::assertNotNull($returning);
@@ -2322,7 +2321,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete alias' => [
             'DELETE FROM t AS u WHERE u.a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 self::assertSame('u', $del->alias?->text);
                 self::assertCount(
@@ -2336,7 +2335,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete db qualified' => [
             'DELETE FROM main.t WHERE a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 self::assertSame('main', $del->db?->text);
                 self::assertSame('t', $del->table->text);
@@ -2344,7 +2343,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete quoted names' => [
             'DELETE FROM "t" WHERE "a" = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 self::assertSame('t', $del->table->text);
                 self::assertTrue($del->table->quoted);
@@ -2356,7 +2355,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete indexed by' => [
             'DELETE FROM t INDEXED BY i WHERE a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 self::assertInstanceOf(IndexHint::class, $del->indexHint);
                 $hint = $del->indexHint;
@@ -2366,7 +2365,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete not indexed' => [
             'DELETE FROM t NOT INDEXED WHERE a = 1',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 self::assertInstanceOf(IndexHint::class, $del->indexHint);
                 $hint = $del->indexHint;
@@ -2376,7 +2375,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'delete with cte' => [
             'WITH c AS (SELECT id FROM s) DELETE FROM t WHERE a IN (SELECT id FROM c)',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $del = self::assertDelete($s);
                 $ctes = $del->ctes;
                 self::assertNotNull($ctes);
@@ -2389,7 +2388,7 @@ final class ParseQueryTest extends TestCase
         // --- utility statements: transactions ---
         yield 'begin' => [
             'BEGIN;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $b = self::assertBegin($s);
                 self::assertSame(BeginMode::Deferred, $b->mode);
                 self::assertNull($b->name);
@@ -2397,7 +2396,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'begin immediate' => [
             'BEGIN IMMEDIATE;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $b = self::assertBegin($s);
                 self::assertSame(BeginMode::Immediate, $b->mode);
                 self::assertNull($b->name);
@@ -2405,7 +2404,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'begin exclusive' => [
             'BEGIN EXCLUSIVE;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $b = self::assertBegin($s);
                 self::assertSame(BeginMode::Exclusive, $b->mode);
                 self::assertNull($b->name);
@@ -2413,7 +2412,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'begin deferred' => [
             'BEGIN DEFERRED;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $b = self::assertBegin($s);
                 self::assertSame(BeginMode::Deferred, $b->mode);
                 self::assertNull($b->name);
@@ -2421,7 +2420,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'begin transaction' => [
             'BEGIN TRANSACTION;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $b = self::assertBegin($s);
                 self::assertSame(BeginMode::Deferred, $b->mode);
                 self::assertNull($b->name);
@@ -2429,14 +2428,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'begin transaction named' => [
             'BEGIN TRANSACTION mytx;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $b = self::assertBegin($s);
                 self::assertSame('mytx', $b->name?->text);
             },
         ];
         yield 'begin immediate transaction named' => [
             'BEGIN IMMEDIATE TRANSACTION tx1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $b = self::assertBegin($s);
                 self::assertSame(BeginMode::Immediate, $b->mode);
                 self::assertSame('tx1', $b->name?->text);
@@ -2444,43 +2443,43 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'commit' => [
             'COMMIT;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertNull(self::assertCommit($s)->name);
             },
         ];
         yield 'commit transaction' => [
             'COMMIT TRANSACTION;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertNull(self::assertCommit($s)->name);
             },
         ];
         yield 'commit transaction named' => [
             'COMMIT TRANSACTION tx1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('tx1', self::assertCommit($s)->name?->text);
             },
         ];
         yield 'end' => [
             'END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertNull(self::assertCommit($s)->name);
             },
         ];
         yield 'end transaction named' => [
             'END TRANSACTION tx;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('tx', self::assertCommit($s)->name?->text);
             },
         ];
         yield 'rollback' => [
             'ROLLBACK;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertNull(self::assertRollback($s)->name);
             },
         ];
         yield 'rollback transaction named' => [
             'ROLLBACK TRANSACTION tx;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('tx', self::assertRollback($s)->name?->text);
             },
         ];
@@ -2488,13 +2487,13 @@ final class ParseQueryTest extends TestCase
         // --- utility statements: savepoints ---
         yield 'savepoint' => [
             'SAVEPOINT sp;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('sp', self::assertSavepoint($s)->name->text);
             },
         ];
         yield 'release' => [
             'RELEASE sp;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     'sp',
                     self::assertReleaseSavepoint($s)->name->text,
@@ -2503,7 +2502,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'release savepoint' => [
             'RELEASE SAVEPOINT sp;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     'sp',
                     self::assertReleaseSavepoint($s)->name->text,
@@ -2512,19 +2511,19 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'rollback to' => [
             'ROLLBACK TO sp;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('sp', self::assertRollbackTo($s)->name->text);
             },
         ];
         yield 'rollback to savepoint' => [
             'ROLLBACK TO SAVEPOINT sp;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('sp', self::assertRollbackTo($s)->name->text);
             },
         ];
         yield 'rollback transaction to savepoint' => [
             'ROLLBACK TRANSACTION TO SAVEPOINT sp;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame('sp', self::assertRollbackTo($s)->name->text);
             },
         ];
@@ -2532,7 +2531,7 @@ final class ParseQueryTest extends TestCase
         // --- utility statements: attach / detach ---
         yield 'attach' => [
             "ATTACH DATABASE 'file.db' AS data;",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAttach($s);
                 self::assertSame(
                     'file.db',
@@ -2547,7 +2546,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'attach without database' => [
             "ATTACH 'f.db' AS d;",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAttach($s);
                 self::assertSame(
                     'f.db',
@@ -2558,7 +2557,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'attach quoted alias' => [
             'ATTACH \'f.db\' AS "data";',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $alias = self::assertName(self::assertAttach($s)->alias);
                 self::assertSame('data', $alias->text);
                 self::assertTrue($alias->quoted);
@@ -2566,7 +2565,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'attach with key' => [
             "ATTACH DATABASE 'f.db' AS d KEY 'k';",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAttach($s);
                 self::assertSame(
                     'k',
@@ -2576,7 +2575,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'attach parameter filename' => [
             'ATTACH DATABASE :file AS d;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(
                     Parameter::class,
                     self::assertAttach($s)->filename,
@@ -2585,7 +2584,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'detach' => [
             'DETACH data;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     'data',
                     self::assertName(self::assertDetach($s)->name)->text,
@@ -2594,7 +2593,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'detach database string' => [
             "DETACH DATABASE 'file.db';",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     'file.db',
                     self::lit(
@@ -2606,7 +2605,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'detach parameter' => [
             'DETACH DATABASE :d;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(
                     Parameter::class,
                     self::assertDetach($s)->name,
@@ -2617,7 +2616,7 @@ final class ParseQueryTest extends TestCase
         // --- utility statements: pragma ---
         yield 'pragma getter' => [
             'PRAGMA page_size;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertSame('page_size', $p->name->text);
                 self::assertNull($p->db);
@@ -2627,7 +2626,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma set number' => [
             'PRAGMA page_size = 4096;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertSame(
                     '4096',
@@ -2638,7 +2637,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma paren number' => [
             'PRAGMA page_size(4096);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertSame(
                     '4096',
@@ -2648,7 +2647,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma set minus' => [
             'PRAGMA page_size = -1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 $minus = self::un($p->value);
                 self::assertSame(UnaryOperator::Minus, $minus->op);
@@ -2661,7 +2660,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma paren minus' => [
             'PRAGMA cache_size(-2000);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 $minus = self::un($p->value);
                 self::assertSame(UnaryOperator::Minus, $minus->op);
@@ -2673,7 +2672,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma set plus' => [
             'PRAGMA page_size = +5;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 $plus = self::un($p->value);
                 self::assertSame(UnaryOperator::Plus, $plus->op);
@@ -2685,7 +2684,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma word on' => [
             'PRAGMA foreign_keys = ON;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertNull($p->value);
                 self::assertSame('ON', $p->word);
@@ -2693,7 +2692,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma word delete' => [
             'PRAGMA auto_vacuum = DELETE;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertNull($p->value);
                 self::assertSame('DELETE', $p->word);
@@ -2701,7 +2700,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma word default' => [
             'PRAGMA auto_vacuum = DEFAULT;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertNull($p->value);
                 self::assertSame('DEFAULT', $p->word);
@@ -2709,7 +2708,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma word plain' => [
             'PRAGMA journal_mode = WAL;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertNull($p->value);
                 self::assertSame('WAL', $p->word);
@@ -2717,7 +2716,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'pragma database qualified' => [
             'PRAGMA main.page_size = 5;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $p = self::assertPragma($s);
                 self::assertSame('page_size', $p->name->text);
                 self::assertSame('main', $p->db?->text);
@@ -2731,7 +2730,7 @@ final class ParseQueryTest extends TestCase
         // --- utility statements: vacuum / reindex / analyze ---
         yield 'vacuum' => [
             'VACUUM;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertVacuum($s);
                 self::assertNull($v->db);
                 self::assertNull($v->into);
@@ -2739,7 +2738,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'vacuum database' => [
             'VACUUM main;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertVacuum($s);
                 self::assertSame('main', $v->db?->text);
                 self::assertNull($v->into);
@@ -2747,7 +2746,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'vacuum into' => [
             "VACUUM INTO 'out.db';",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertVacuum($s);
                 self::assertNull($v->db);
                 self::assertSame(
@@ -2758,7 +2757,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'vacuum database into' => [
             "VACUUM main INTO 'out.db';",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertVacuum($s);
                 self::assertSame('main', $v->db?->text);
                 self::assertSame(
@@ -2769,7 +2768,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'reindex' => [
             'REINDEX;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $r = self::assertReindex($s);
                 self::assertNull($r->name);
                 self::assertNull($r->db);
@@ -2777,7 +2776,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'reindex name' => [
             'REINDEX idx;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $r = self::assertReindex($s);
                 self::assertSame('idx', $r->name?->text);
                 self::assertNull($r->db);
@@ -2785,7 +2784,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'reindex database qualified' => [
             'REINDEX main.idx;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $r = self::assertReindex($s);
                 self::assertSame('idx', $r->name?->text);
                 self::assertSame('main', $r->db?->text);
@@ -2793,7 +2792,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'analyze' => [
             'ANALYZE;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAnalyze($s);
                 self::assertNull($a->name);
                 self::assertNull($a->db);
@@ -2801,7 +2800,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'analyze name' => [
             'ANALYZE t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAnalyze($s);
                 self::assertSame('t', $a->name?->text);
                 self::assertNull($a->db);
@@ -2809,7 +2808,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'analyze database qualified' => [
             'ANALYZE main.t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAnalyze($s);
                 self::assertSame('t', $a->name?->text);
                 self::assertSame('main', $a->db?->text);
@@ -2819,7 +2818,7 @@ final class ParseQueryTest extends TestCase
         // --- explain over utility statements ---
         yield 'explain delete' => [
             'EXPLAIN DELETE FROM t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(Explain::class, $s);
                 self::assertFalse($s->queryPlan);
                 self::assertDelete($s->statement);
@@ -2827,14 +2826,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'explain insert' => [
             'EXPLAIN INSERT INTO t (a) VALUES (1);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(Explain::class, $s);
                 self::assertInsert($s->statement);
             },
         ];
         yield 'explain query plan delete' => [
             'EXPLAIN QUERY PLAN DELETE FROM t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(Explain::class, $s);
                 self::assertTrue($s->queryPlan);
                 self::assertDelete($s->statement);
@@ -2842,7 +2841,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'explain vacuum' => [
             'EXPLAIN VACUUM;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(Explain::class, $s);
                 self::assertVacuum($s->statement);
             },
@@ -2851,7 +2850,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: create table ---
         yield 'create table' => [
             'CREATE TABLE t (a INT, b TEXT);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $t = self::assertCreateTable($s);
                 self::assertNull($t->db);
                 self::assertSame('t', $t->name->text);
@@ -2871,7 +2870,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table multi word type' => [
             'CREATE TABLE t (a DOUBLE PRECISION);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 self::assertSame(
                     'DOUBLE PRECISION',
@@ -2882,7 +2881,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table type with precision and scale' => [
             'CREATE TABLE t (a DECIMAL(10, 2));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $type = $body->columns[0]->type;
                 self::assertSame('DECIMAL(10, 2)', $type->raw);
@@ -2892,7 +2891,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table column without type' => [
             'CREATE TABLE t (a);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 self::assertSame('', $body->columns[0]->type->raw);
                 self::assertNull($body->columns[0]->type->precision);
@@ -2901,7 +2900,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table temp' => [
             'CREATE TEMP TABLE t (a INT);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $t = self::assertCreateTable($s);
                 self::assertTrue($t->temp);
                 self::assertFalse($t->ifNotExists);
@@ -2909,19 +2908,19 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table temporary' => [
             'CREATE TEMPORARY TABLE t (a INT);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertTrue(self::assertCreateTable($s)->temp);
             },
         ];
         yield 'create table if not exists' => [
             'CREATE TABLE IF NOT EXISTS t (a INT);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertTrue(self::assertCreateTable($s)->ifNotExists);
             },
         ];
         yield 'create table database qualified' => [
             'CREATE TABLE main.t (a INT);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $t = self::assertCreateTable($s);
                 self::assertSame('main', $t->db?->text);
                 self::assertSame('t', $t->name->text);
@@ -2929,7 +2928,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table as select' => [
             'CREATE TABLE t AS SELECT a FROM s;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $t = self::assertCreateTable($s);
                 $body = $t->body;
                 self::assertInstanceOf(AsSelectBody::class, $body);
@@ -2938,7 +2937,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table strict' => [
             'CREATE TABLE t (a INT) STRICT;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     ['strict'],
                     self::tableBody(self::assertCreateTable($s))->options,
@@ -2947,7 +2946,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table without rowid' => [
             'CREATE TABLE t (a INTEGER PRIMARY KEY) WITHOUT ROWID;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     ['without rowid'],
                     self::tableBody(self::assertCreateTable($s))->options,
@@ -2956,7 +2955,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create table strict and without rowid' => [
             'CREATE TABLE t (a INTEGER PRIMARY KEY) STRICT, WITHOUT ROWID;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(
                     ['strict', 'without rowid'],
                     self::tableBody(self::assertCreateTable($s))->options,
@@ -2967,7 +2966,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: column constraints ---
         yield 'column constraint default integer' => [
             'CREATE TABLE t (a INT DEFAULT 5);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
@@ -2979,7 +2978,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint default signed' => [
             'CREATE TABLE t (a INT DEFAULT -1);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
@@ -2988,7 +2987,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint default string' => [
             "CREATE TABLE t (a TEXT DEFAULT 'x');",
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
@@ -3000,7 +2999,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint default bare word' => [
             'CREATE TABLE t (a INT DEFAULT abc);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
@@ -3012,7 +3011,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint default true' => [
             'CREATE TABLE t (a INT DEFAULT true);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
@@ -3024,7 +3023,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint default parens' => [
             'CREATE TABLE t (a INT DEFAULT (1 + 1));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(DefaultConstraint::class, $c);
@@ -3036,7 +3035,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint null' => [
             'CREATE TABLE t (a INT NULL);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 self::assertInstanceOf(
                     NullConstraint::class,
@@ -3046,7 +3045,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint not null' => [
             'CREATE TABLE t (a INT NOT NULL);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(NotNullConstraint::class, $c);
@@ -3055,7 +3054,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint not null on conflict' => [
             'CREATE TABLE t (a INT NOT NULL ON CONFLICT ROLLBACK);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(NotNullConstraint::class, $c);
@@ -3067,7 +3066,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint primary key autoincrement' => [
             'CREATE TABLE t (a INTEGER PRIMARY KEY AUTOINCREMENT);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(PrimaryKeyConstraint::class, $c);
@@ -3078,7 +3077,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint primary key desc' => [
             'CREATE TABLE t (a INTEGER PRIMARY KEY DESC);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(PrimaryKeyConstraint::class, $c);
@@ -3088,7 +3087,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint unique' => [
             'CREATE TABLE t (a INT UNIQUE);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(UniqueConstraint::class, $c);
@@ -3097,7 +3096,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint check' => [
             'CREATE TABLE t (a INT CHECK (a > 0));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(CheckConstraint::class, $c);
@@ -3109,7 +3108,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint references' => [
             'CREATE TABLE t (a INT REFERENCES s(id) MATCH FULL ON DELETE CASCADE ON UPDATE SET NULL);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(ForeignKeyColumnConstraint::class, $c);
@@ -3131,7 +3130,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint references on insert ignored' => [
             'CREATE TABLE t (a INT REFERENCES s ON INSERT CASCADE);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(ForeignKeyColumnConstraint::class, $c);
@@ -3142,7 +3141,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint references deferrable' => [
             'CREATE TABLE t (a INT REFERENCES s(id) DEFERRABLE INITIALLY DEFERRED);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(ForeignKeyColumnConstraint::class, $c);
@@ -3152,7 +3151,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint collate' => [
             'CREATE TABLE t (a TEXT COLLATE NOCASE);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(CollateConstraint::class, $c);
@@ -3161,7 +3160,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint generated stored' => [
             'CREATE TABLE t (b INT, a INT AS (b + 1) STORED);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[1]->constraints[0];
                 self::assertInstanceOf(GeneratedColumnConstraint::class, $c);
@@ -3171,7 +3170,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint generated virtual' => [
             'CREATE TABLE t (b INT, a INT AS (b + 1));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[1]->constraints[0];
                 self::assertInstanceOf(GeneratedColumnConstraint::class, $c);
@@ -3180,7 +3179,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'column constraint named' => [
             'CREATE TABLE t (a INT CONSTRAINT uq UNIQUE);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->columns[0]->constraints[0];
                 self::assertInstanceOf(ConstraintNamed::class, $c);
@@ -3192,7 +3191,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: table constraints ---
         yield 'table constraint primary key' => [
             'CREATE TABLE t (a INT, b INT, PRIMARY KEY (a, b DESC));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 self::assertCount(2, $body->columns);
                 self::assertCount(1, $body->constraints);
@@ -3207,7 +3206,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table constraint primary key autoincrement' => [
             'CREATE TABLE t (a INTEGER, PRIMARY KEY (a AUTOINCREMENT));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->constraints[0];
                 self::assertInstanceOf(PrimaryKeyTableConstraint::class, $c);
@@ -3216,7 +3215,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table constraint unique' => [
             'CREATE TABLE t (a INT, b INT, UNIQUE (a, b));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->constraints[0];
                 self::assertInstanceOf(UniqueTableConstraint::class, $c);
@@ -3226,7 +3225,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table constraint check' => [
             'CREATE TABLE t (a INT, CHECK (a > 0));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->constraints[0];
                 self::assertInstanceOf(CheckTableConstraint::class, $c);
@@ -3239,7 +3238,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table constraint foreign key' => [
             'CREATE TABLE t (x INT, y INT, FOREIGN KEY (x, y) REFERENCES s(i, j) ON DELETE CASCADE);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->constraints[0];
                 self::assertInstanceOf(ForeignKeyTableConstraint::class, $c);
@@ -3257,7 +3256,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table constraint named' => [
             'CREATE TABLE t (a INT, CONSTRAINT pk PRIMARY KEY (a));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 $c = $body->constraints[0];
                 self::assertInstanceOf(ConstraintNamedTable::class, $c);
@@ -3270,14 +3269,14 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'table constraint optional comma' => [
             'CREATE TABLE t (a INT, b INT, PRIMARY KEY (a) UNIQUE (b));',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $body = self::tableBody(self::assertCreateTable($s));
                 self::assertCount(2, $body->constraints);
             },
         ];
         yield 'table constraint name only' => [
             'CREATE TABLE t (a INT, CONSTRAINT only_name);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertInstanceOf(CreateTable::class, $s);
             },
         ];
@@ -3285,7 +3284,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: create index ---
         yield 'create index' => [
             'CREATE INDEX i ON t (a);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $i = self::assertCreateIndex($s);
                 self::assertNull($i->db);
                 self::assertSame('i', $i->name->text);
@@ -3298,7 +3297,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create index unique' => [
             'CREATE UNIQUE INDEX i ON t (a, b DESC);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $i = self::assertCreateIndex($s);
                 self::assertTrue($i->unique);
                 self::assertCount(2, $i->columns);
@@ -3307,13 +3306,13 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create index if not exists' => [
             'CREATE INDEX IF NOT EXISTS i ON t (a);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertTrue(self::assertCreateIndex($s)->ifNotExists);
             },
         ];
         yield 'create index database qualified' => [
             'CREATE INDEX main.i ON t (a);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $i = self::assertCreateIndex($s);
                 self::assertSame('main', $i->db?->text);
                 self::assertSame('i', $i->name->text);
@@ -3321,7 +3320,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create index column collate' => [
             'CREATE INDEX i ON t (a COLLATE NOCASE);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $i = self::assertCreateIndex($s);
                 $expr = $i->columns[0]->expr;
                 self::assertInstanceOf(CollateExpr::class, $expr);
@@ -3330,7 +3329,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create index partial' => [
             'CREATE INDEX i ON t (a) WHERE a > 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $i = self::assertCreateIndex($s);
                 self::assertSame(
                     BinaryOperator::Greater,
@@ -3342,7 +3341,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: create view ---
         yield 'create view' => [
             'CREATE VIEW v AS SELECT a FROM t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertCreateView($s);
                 self::assertNull($v->db);
                 self::assertSame('v', $v->name->text);
@@ -3354,13 +3353,13 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create view temp' => [
             'CREATE TEMP VIEW v AS SELECT 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertTrue(self::assertCreateView($s)->temp);
             },
         ];
         yield 'create view if not exists with columns' => [
             'CREATE VIEW IF NOT EXISTS v (a, b) AS SELECT a, b FROM t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertCreateView($s);
                 self::assertTrue($v->ifNotExists);
                 self::assertSame('a', $v->columns[0]->text);
@@ -3371,7 +3370,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: create trigger ---
         yield 'create trigger' => [
             'CREATE TRIGGER trg AFTER INSERT ON t BEGIN UPDATE t SET a = 1; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertNull($g->db);
                 self::assertSame('trg', $g->name->text);
@@ -3390,7 +3389,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger before delete when' => [
             'CREATE TRIGGER trg BEFORE DELETE ON t FOR EACH ROW WHEN old.a = 1 BEGIN DELETE FROM t WHERE id = old.id; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertSame(TriggerTiming::Before, $g->timing);
                 self::assertSame(TriggerEventKind::Delete, $g->event->kind);
@@ -3405,7 +3404,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger instead of update of' => [
             'CREATE TRIGGER trg INSTEAD OF UPDATE OF a, b ON v BEGIN SELECT 1; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertSame(TriggerTiming::InsteadOf, $g->timing);
                 self::assertSame(TriggerEventKind::Update, $g->event->kind);
@@ -3418,7 +3417,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger no timing' => [
             'CREATE TRIGGER trg INSERT ON t BEGIN SELECT 1; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertNull($g->timing);
                 self::assertTrue($g->forEachRow);
@@ -3426,7 +3425,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger temp if not exists' => [
             'CREATE TEMP TRIGGER IF NOT EXISTS g BEFORE INSERT ON t BEGIN SELECT 1; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertTrue($g->temp);
                 self::assertTrue($g->ifNotExists);
@@ -3434,7 +3433,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger multiple statements' => [
             'CREATE TRIGGER g AFTER INSERT ON t BEGIN UPDATE t SET a = 1; DELETE FROM t WHERE a = 2; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertCount(2, $g->body);
                 self::assertUpdate($g->body[0]);
@@ -3443,7 +3442,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger instead of insert' => [
             'CREATE TRIGGER trg INSTEAD OF INSERT ON v BEGIN DELETE FROM o; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertSame(TriggerTiming::InsteadOf, $g->timing);
                 self::assertSame(TriggerEventKind::Insert, $g->event->kind);
@@ -3454,7 +3453,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger instead of delete' => [
             'CREATE TRIGGER trg INSTEAD OF DELETE ON v BEGIN INSERT INTO o VALUES (1); END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertSame(TriggerTiming::InsteadOf, $g->timing);
                 self::assertSame(TriggerEventKind::Delete, $g->event->kind);
@@ -3464,7 +3463,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create trigger without for each row' => [
             'CREATE TRIGGER trg AFTER UPDATE ON t BEGIN UPDATE t SET a = 1; END;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $g = self::assertCreateTrigger($s);
                 self::assertSame(TriggerTiming::After, $g->timing);
                 self::assertSame(TriggerEventKind::Update, $g->event->kind);
@@ -3477,7 +3476,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: create virtual table ---
         yield 'create virtual table' => [
             'CREATE VIRTUAL TABLE v USING fts5(content);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertCreateVirtualTable($s);
                 self::assertNull($v->db);
                 self::assertSame('v', $v->name->text);
@@ -3489,7 +3488,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create virtual table args' => [
             'CREATE VIRTUAL TABLE v USING rtree(id, x, y);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertCreateVirtualTable($s);
                 self::assertSame('rtree', $v->module->text);
                 self::assertCount(5, $v->args);
@@ -3497,7 +3496,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'create virtual table temp if not exists' => [
             'CREATE TEMP VIRTUAL TABLE IF NOT EXISTS v USING fts5(a);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $v = self::assertCreateVirtualTable($s);
                 self::assertTrue($v->temp);
                 self::assertTrue($v->ifNotExists);
@@ -3507,7 +3506,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: drop ---
         yield 'drop table' => [
             'DROP TABLE t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $d = self::assertDrop($s);
                 self::assertSame(DropKind::Table, $d->kind);
                 self::assertSame('t', $d->name->text);
@@ -3517,31 +3516,31 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'drop table if exists' => [
             'DROP TABLE IF EXISTS t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertTrue(self::assertDrop($s)->ifExists);
             },
         ];
         yield 'drop index' => [
             'DROP INDEX i;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(DropKind::Index, self::assertDrop($s)->kind);
             },
         ];
         yield 'drop view' => [
             'DROP VIEW v;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(DropKind::View, self::assertDrop($s)->kind);
             },
         ];
         yield 'drop trigger' => [
             'DROP TRIGGER g;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 self::assertSame(DropKind::Trigger, self::assertDrop($s)->kind);
             },
         ];
         yield 'drop index if exists' => [
             'DROP INDEX IF EXISTS i;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $d = self::assertDrop($s);
                 self::assertSame(DropKind::Index, $d->kind);
                 self::assertTrue($d->ifExists);
@@ -3549,7 +3548,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'drop view if exists' => [
             'DROP VIEW IF EXISTS v;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $d = self::assertDrop($s);
                 self::assertSame(DropKind::View, $d->kind);
                 self::assertTrue($d->ifExists);
@@ -3557,7 +3556,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'drop trigger if exists' => [
             'DROP TRIGGER IF EXISTS g;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $d = self::assertDrop($s);
                 self::assertSame(DropKind::Trigger, $d->kind);
                 self::assertTrue($d->ifExists);
@@ -3565,7 +3564,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'drop table database qualified' => [
             'DROP TABLE main.t;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $d = self::assertDrop($s);
                 self::assertSame('main', $d->db?->text);
                 self::assertSame('t', $d->name->text);
@@ -3575,7 +3574,7 @@ final class ParseQueryTest extends TestCase
         // --- DDL: alter table ---
         yield 'alter table rename' => [
             'ALTER TABLE t RENAME TO t3;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertSame('t', $a->table->text);
                 self::assertNull($a->db);
@@ -3585,7 +3584,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table add column' => [
             'ALTER TABLE t ADD COLUMN a INT NOT NULL DEFAULT 1;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(AddColumnAction::class, $a->action);
                 $col = $a->action->column;
@@ -3603,7 +3602,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table add column without keyword' => [
             'ALTER TABLE t ADD a TEXT;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(AddColumnAction::class, $a->action);
                 self::assertSame('TEXT', $a->action->column->type->raw);
@@ -3611,7 +3610,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table drop column' => [
             'ALTER TABLE t DROP COLUMN a;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(DropColumnAction::class, $a->action);
                 self::assertSame('a', $a->action->column->text);
@@ -3619,7 +3618,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table drop column without keyword' => [
             'ALTER TABLE t DROP a;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(DropColumnAction::class, $a->action);
                 self::assertSame('a', $a->action->column->text);
@@ -3627,7 +3626,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table rename column' => [
             'ALTER TABLE t RENAME COLUMN a TO b;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(RenameColumnAction::class, $a->action);
                 self::assertSame('a', $a->action->oldName->text);
@@ -3636,7 +3635,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table drop constraint' => [
             'ALTER TABLE t DROP CONSTRAINT c;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(DropConstraintAction::class, $a->action);
                 self::assertSame('c', $a->action->name->text);
@@ -3644,7 +3643,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table alter column drop not null' => [
             'ALTER TABLE t ALTER COLUMN a DROP NOT NULL;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(
                     AlterColumnNullAction::class,
@@ -3657,7 +3656,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table alter column set not null' => [
             'ALTER TABLE t ALTER COLUMN a SET NOT NULL ON CONFLICT ROLLBACK;',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(
                     AlterColumnNullAction::class,
@@ -3672,7 +3671,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table add constraint check' => [
             'ALTER TABLE t ADD CONSTRAINT c CHECK (a > 0);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(AddCheckAction::class, $a->action);
                 self::assertSame('c', $a->action->name?->text);
@@ -3685,7 +3684,7 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'alter table add check' => [
             'ALTER TABLE t ADD CHECK (a > 0);',
-            static function (StatementInterface $s): void {
+            static function (AbstractAstNode $s): void {
                 $a = self::assertAlterTable($s);
                 self::assertInstanceOf(AddCheckAction::class, $a->action);
                 self::assertNull($a->action->name);
@@ -3697,7 +3696,7 @@ final class ParseQueryTest extends TestCase
     public function testQueriesParse(string $sql, Closure $check): void
     {
         $parser = new Parser();
-        $check($parser->parse($sql));
+        $check($parser->parse($sql)[0]);
     }
 
     /**
@@ -4145,7 +4144,7 @@ final class ParseQueryTest extends TestCase
     public function testExpressions(string $expr, Closure $check): void
     {
         $parser = new Parser();
-        $stmt = $parser->parse("SELECT {$expr} FROM t");
+        $stmt = $parser->parse("SELECT {$expr} FROM t")[0];
         $check(self::single($stmt)->items[0]->expr);
     }
 
@@ -4269,7 +4268,6 @@ final class ParseQueryTest extends TestCase
         yield 'alter table without action' => ['ALTER TABLE t;'];
         yield 'cast bare column' => ['SELECT cast FROM t;'];
         yield 'case as column name' => ['CREATE TABLE t (case INT);'];
-        yield 'two statements' => ['BEGIN; COMMIT'];
         yield 'limit without expression' => ['SELECT a FROM t LIMIT'];
         yield 'limit offset without expression' => [
             'SELECT a FROM t LIMIT 5 OFFSET',
@@ -4293,9 +4291,9 @@ final class ParseQueryTest extends TestCase
         new Parser()->parse($sql);
     }
 
-    public function testParsesAScriptOfStatements(): void
+    public function testParsesEveryStatementOfAScript(): void
     {
-        $script = new Parser()->parseScript(
+        $script = new Parser()->parse(
             'CREATE TABLE t (a INT); INSERT INTO t (a) VALUES (1); SELECT a FROM t',
         );
 
@@ -4305,18 +4303,18 @@ final class ParseQueryTest extends TestCase
         self::assertSelect($script[2]);
     }
 
-    public function testAScriptSkipsEmptyStatements(): void
+    public function testSkipsEmptyStatements(): void
     {
-        $script = new Parser()->parseScript(';; SELECT 1;; SELECT 2 ;;');
+        $script = new Parser()->parse(';; SELECT 1;; SELECT 2 ;;');
 
         self::assertCount(2, $script);
     }
 
-    public function testAScriptKeepsATriggerBodyWhole(): void
+    public function testKeepsATriggerBodyWhole(): void
     {
         // The semicolons inside BEGIN … END terminate the body's own
         // statements, not the CREATE TRIGGER around them.
-        $script = new Parser()->parseScript(
+        $script = new Parser()->parse(
             'CREATE TRIGGER g AFTER INSERT ON t BEGIN'
             . ' UPDATE t SET a = 1; DELETE FROM t; END;'
             . ' SELECT 1;',
@@ -4328,172 +4326,176 @@ final class ParseQueryTest extends TestCase
         self::assertSelect($script[1]);
     }
 
-    public function testAnEmptyScriptHasNoStatements(): void
+    public function testEmptyInputHasNoNodes(): void
     {
-        self::assertSame([], new Parser()->parseScript('  '));
+        self::assertSame([], new Parser()->parse('  '));
     }
 
-    public function testAScriptRejectsABareExpression(): void
+    public function testABareExpressionIsTheOneNode(): void
     {
-        $this->expectException(ParseError::class);
-        new Parser()->parseScript('1 + 1');
+        // The query builders parse fragments this way to turn them
+        // into nodes.
+        $nodes = new Parser()->parse('1 + 1');
+
+        self::assertCount(1, $nodes);
+        self::assertInstanceOf(BinaryExpr::class, $nodes[0]);
     }
 
-    private static function assertSelect(StatementInterface $s): Select
+    private static function assertSelect(AbstractAstNode $s): Select
     {
         self::assertInstanceOf(Select::class, $s);
 
         return $s;
     }
 
-    private static function assertInsert(StatementInterface $s): Insert
+    private static function assertInsert(AbstractAstNode $s): Insert
     {
         self::assertInstanceOf(Insert::class, $s);
 
         return $s;
     }
 
-    private static function assertUpdate(StatementInterface $s): Update
+    private static function assertUpdate(AbstractAstNode $s): Update
     {
         self::assertInstanceOf(Update::class, $s);
 
         return $s;
     }
 
-    private static function assertDelete(StatementInterface $s): Delete
+    private static function assertDelete(AbstractAstNode $s): Delete
     {
         self::assertInstanceOf(Delete::class, $s);
 
         return $s;
     }
 
-    private static function assertBegin(StatementInterface $s): Begin
+    private static function assertBegin(AbstractAstNode $s): Begin
     {
         self::assertInstanceOf(Begin::class, $s);
 
         return $s;
     }
 
-    private static function assertCommit(StatementInterface $s): Commit
+    private static function assertCommit(AbstractAstNode $s): Commit
     {
         self::assertInstanceOf(Commit::class, $s);
 
         return $s;
     }
 
-    private static function assertRollback(StatementInterface $s): Rollback
+    private static function assertRollback(AbstractAstNode $s): Rollback
     {
         self::assertInstanceOf(Rollback::class, $s);
 
         return $s;
     }
 
-    private static function assertSavepoint(StatementInterface $s): Savepoint
+    private static function assertSavepoint(AbstractAstNode $s): Savepoint
     {
         self::assertInstanceOf(Savepoint::class, $s);
 
         return $s;
     }
 
-    private static function assertReleaseSavepoint(StatementInterface $s): ReleaseSavepoint
+    private static function assertReleaseSavepoint(AbstractAstNode $s): ReleaseSavepoint
     {
         self::assertInstanceOf(ReleaseSavepoint::class, $s);
 
         return $s;
     }
 
-    private static function assertRollbackTo(StatementInterface $s): RollbackTo
+    private static function assertRollbackTo(AbstractAstNode $s): RollbackTo
     {
         self::assertInstanceOf(RollbackTo::class, $s);
 
         return $s;
     }
 
-    private static function assertAttach(StatementInterface $s): Attach
+    private static function assertAttach(AbstractAstNode $s): Attach
     {
         self::assertInstanceOf(Attach::class, $s);
 
         return $s;
     }
 
-    private static function assertDetach(StatementInterface $s): Detach
+    private static function assertDetach(AbstractAstNode $s): Detach
     {
         self::assertInstanceOf(Detach::class, $s);
 
         return $s;
     }
 
-    private static function assertPragma(StatementInterface $s): Pragma
+    private static function assertPragma(AbstractAstNode $s): Pragma
     {
         self::assertInstanceOf(Pragma::class, $s);
 
         return $s;
     }
 
-    private static function assertVacuum(StatementInterface $s): Vacuum
+    private static function assertVacuum(AbstractAstNode $s): Vacuum
     {
         self::assertInstanceOf(Vacuum::class, $s);
 
         return $s;
     }
 
-    private static function assertReindex(StatementInterface $s): Reindex
+    private static function assertReindex(AbstractAstNode $s): Reindex
     {
         self::assertInstanceOf(Reindex::class, $s);
 
         return $s;
     }
 
-    private static function assertAnalyze(StatementInterface $s): Analyze
+    private static function assertAnalyze(AbstractAstNode $s): Analyze
     {
         self::assertInstanceOf(Analyze::class, $s);
 
         return $s;
     }
 
-    private static function assertCreateTable(StatementInterface $s): CreateTable
+    private static function assertCreateTable(AbstractAstNode $s): CreateTable
     {
         self::assertInstanceOf(CreateTable::class, $s);
 
         return $s;
     }
 
-    private static function assertCreateIndex(StatementInterface $s): CreateIndex
+    private static function assertCreateIndex(AbstractAstNode $s): CreateIndex
     {
         self::assertInstanceOf(CreateIndex::class, $s);
 
         return $s;
     }
 
-    private static function assertCreateView(StatementInterface $s): CreateView
+    private static function assertCreateView(AbstractAstNode $s): CreateView
     {
         self::assertInstanceOf(CreateView::class, $s);
 
         return $s;
     }
 
-    private static function assertCreateTrigger(StatementInterface $s): CreateTrigger
+    private static function assertCreateTrigger(AbstractAstNode $s): CreateTrigger
     {
         self::assertInstanceOf(CreateTrigger::class, $s);
 
         return $s;
     }
 
-    private static function assertCreateVirtualTable(StatementInterface $s): CreateVirtualTable
+    private static function assertCreateVirtualTable(AbstractAstNode $s): CreateVirtualTable
     {
         self::assertInstanceOf(CreateVirtualTable::class, $s);
 
         return $s;
     }
 
-    private static function assertDrop(StatementInterface $s): Drop
+    private static function assertDrop(AbstractAstNode $s): Drop
     {
         self::assertInstanceOf(Drop::class, $s);
 
         return $s;
     }
 
-    private static function assertAlterTable(StatementInterface $s): AlterTable
+    private static function assertAlterTable(AbstractAstNode $s): AlterTable
     {
         self::assertInstanceOf(AlterTable::class, $s);
 
@@ -4514,7 +4516,7 @@ final class ParseQueryTest extends TestCase
         return $e;
     }
 
-    private static function single(AbstractAstNode|StatementInterface $s): SingleSelect
+    private static function single(AbstractAstNode $s): SingleSelect
     {
         self::assertInstanceOf(Select::class, $s);
         self::assertInstanceOf(SingleSelect::class, $s->body);
@@ -4567,7 +4569,7 @@ final class ParseQueryTest extends TestCase
     /**
      * @return list<AbstractExpr>
      */
-    private static function exprs(StatementInterface $s): array
+    private static function exprs(AbstractAstNode $s): array
     {
         return array_map(self::exprOf(...), self::single($s)->items);
     }
@@ -4582,7 +4584,7 @@ final class ParseQueryTest extends TestCase
     /**
      * @return list<FromTerm>
      */
-    private static function from(StatementInterface $s): array
+    private static function from(AbstractAstNode $s): array
     {
         $from = self::single($s)->from;
         self::assertNotNull($from);
@@ -4590,7 +4592,7 @@ final class ParseQueryTest extends TestCase
         return $from;
     }
 
-    private static function lastJoin(StatementInterface $s): Join
+    private static function lastJoin(AbstractAstNode $s): Join
     {
         $terms = self::from($s);
         $join = $terms[count($terms) - 1]->join;
@@ -4599,12 +4601,12 @@ final class ParseQueryTest extends TestCase
         return $join;
     }
 
-    private static function joinType(StatementInterface $s): JoinType
+    private static function joinType(AbstractAstNode $s): JoinType
     {
         return self::lastJoin($s)->type;
     }
 
-    private static function compoundOp(StatementInterface $s): CompoundOp
+    private static function compoundOp(AbstractAstNode $s): CompoundOp
     {
         $body = self::assertSelect($s)->body;
         self::assertInstanceOf(CompoundSelect::class, $body);
@@ -4612,7 +4614,7 @@ final class ParseQueryTest extends TestCase
         return $body->terms[0]->op;
     }
 
-    private static function frameOf(StatementInterface $s): Frame
+    private static function frameOf(AbstractAstNode $s): Frame
     {
         $expr = self::single($s)->items[0]->expr;
         self::assertInstanceOf(Call::class, $expr);

@@ -65,13 +65,6 @@ final class EngineCrossCheckTest extends TestCase
     public static function invalidProvider(): iterable
     {
         foreach (ParseQueryTest::invalidQueries() as $name => [$sql]) {
-            if ($name === 'two statements') {
-                // Multi-statement input is invalid to our parser by
-                // construction (one statement per parse); the engine is
-                // statement-oriented, so there is no single-statement
-                // comparison to make.
-                continue;
-            }
             yield $name => [$sql];
         }
     }

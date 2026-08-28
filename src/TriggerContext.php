@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\CreateTrigger;
 use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
@@ -31,7 +32,7 @@ final class TriggerContext
 
     public ?AbstractExpr $when = null;
 
-    /** @var list<StatementInterface> */
+    /** @var list<AbstractAstNode&StatementInterface> */
     public array $body = [];
 
     public function __construct(

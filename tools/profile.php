@@ -76,7 +76,7 @@ for ($w = 0; $w < 3; $w++) {
 
     foreach ($corpus as $sql) {
 
-        $parser->parse($sql);
+        $parser->parse($sql)[0];
 
     }
 
@@ -89,7 +89,7 @@ $wallMs = 0.0;
 $t0 = \microtime(true);
 for ($r = 0; $r < $rounds; $r++) {
     foreach ($corpus as $sql) {
-        $parser->parse($sql);
+        $parser->parse($sql)[0];
     }
 }
 $wallMs = (\microtime(true) - $t0) * 1000;

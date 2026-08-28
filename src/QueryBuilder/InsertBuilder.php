@@ -205,7 +205,7 @@ final class InsertBuilder
      */
     public function build(): Insert
     {
-        $ast = new Parser()->parse($this->toQuery());
+        $ast = new Parser()->parse($this->toQuery())[0] ?? null;
 
         if (!$ast instanceof Insert) {
             throw new \LogicException(

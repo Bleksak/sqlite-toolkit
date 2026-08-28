@@ -9,7 +9,7 @@ use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
 final readonly class CreateTrigger extends AbstractAstNode implements
     StatementInterface
 {
-    /** @param list<StatementInterface> $body */
+    /** @param list<AbstractAstNode&StatementInterface> $body */
     public function __construct(
         public ?Name $db,
         public Name $name,
@@ -29,7 +29,7 @@ final readonly class CreateTrigger extends AbstractAstNode implements
     }
 
     /**
-     * @param list<string|StatementInterface> $body
+     * @param list<string|(AbstractAstNode&StatementInterface)> $body
      */
     public static function create(
         string|Name $name,
@@ -110,7 +110,7 @@ final readonly class CreateTrigger extends AbstractAstNode implements
             . "\n"
             . $this->indented(
                 \implode("\n", \array_map(
-                    static fn(StatementInterface $stmt): string => (
+                    static fn(AbstractAstNode&StatementInterface $stmt): string => (
                         \rtrim($stmt->toQuery($indent)) . ';'
                     ),
                     $this->body,

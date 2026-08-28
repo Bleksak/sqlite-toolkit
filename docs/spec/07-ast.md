@@ -653,20 +653,23 @@ final class Raise extends AbstractExpr
 ```php
 final class Parser
 {
-    public function parseStatement(string $sql): StatementInterface;   // one cmd (trailing ; optional)
-    public function parseScript(string $sql): list<StatementInterface>; // all cmds, empty ones skipped
-    public function getParameters(): list<Parameter>;          // in first-appearance order
+    public function parse(string $sql): list<AbstractAstNode>;  // what the input holds
 }
 ```
 
-* `parseStatement` consumes a single command plus its terminating `;`
-  (synthesized at EOF, as the reference driver does) and throws `ParseError`
-  on the first problem.
-* `parseScript` splits on statement boundaries; a bare `;` yields nothing.
+* `parse` reads everything the input holds: the statements of a script,
+  a single statement, or a single bare expression — the query builders
+  parse fragments that way to turn them into nodes. It throws
+  `ParseError` on the first problem.
+* Statements are separated by `;`; an empty one yields nothing, and the
+  last need not be terminated. A `;` inside a trigger body ends a
+  statement of that body, not the `CREATE TRIGGER` around it.
+* Bound parameters are numbered across the whole statement in order of
+  first appearance.
 * Parameter indices: the parser assigns 1-based indices in order of first
-  appearance while parsing; `?` counts as `?1`-style (anonymous, index
-  auto-assigned), `:n`/`@n`/`$n`/`#n` keep their spelling as `name`, and
-  `?N` keeps `N` when `N ≥ 1` is consistent.
+  appearance while parsing; `?` takes the next free index,
+  `:n`/`@n`/`$n`/`#n` keep their spelling as `name` and reuse the index of
+  their first appearance, and `?N` takes `N`.
 
 ## Design notes
 

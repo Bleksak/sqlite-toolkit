@@ -42,10 +42,10 @@ final class BuilderTest extends TestCase
         StatementInterface $built,
     ): void {
         $builtQuery = $built->toQuery();
-        $rebuilt = $this->parser->parse($builtQuery);
+        $rebuilt = $this->parser->parse($builtQuery)[0];
 
         self::assertSame(
-            $this->parser->parse($referenceSql)->toQuery(),
+            $this->parser->parse($referenceSql)[0]->toQuery(),
             $rebuilt->toQuery(),
             "built SQL differs from reference\n--- built ---\n{$builtQuery}",
         );

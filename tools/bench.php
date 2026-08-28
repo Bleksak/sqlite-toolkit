@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Measures:
  *  1. Per-statement parse time over the full valid test corpus,
  *     grouped by statement kind (first keyword).
- *  2. Throughput and peak memory of parseScript() over a generated
+ *  2. Throughput and peak memory of parse() over a generated
  *     ~10k-statement mixed workload.
  */
 
@@ -73,13 +73,13 @@ printf("Total corpus time: %.3fs\n\n", $grand);
 $big = build_big_script(10_000);
 
 // Warmup.
-$parser->parseScript($big);
+$parser->parse($big);
 
 $best = INF;
 $sum = 0.0;
 for ($r = 0; $r < $rounds; $r++) {
     $t0 = microtime(true);
-    $parser->parseScript($big);
+    $parser->parse($big);
     $dt = microtime(true) - $t0;
     $best = min($best, $dt);
     $sum += $dt;
@@ -91,15 +91,15 @@ $bytes = strlen($big);
 // allocator reuse of the freed ASTs from the timing rounds.
 memory_reset_peak_usage();
 $m0 = memory_get_usage();
-$keep1 = $parser->parseScript($big);
-$keep2 = $parser->parseScript($big);
-$keep3 = $parser->parseScript($big);
+$keep1 = $parser->parse($big);
+$keep2 = $parser->parse($big);
+$keep3 = $parser->parse($big);
 $perRun = (memory_get_usage() - $m0) / 3;
 $peak = memory_get_peak_usage() - $m0;
 unset($keep1, $keep2, $keep3);
 
 printf(
-    "Script: 10000 statements (%.1f KB) via parseScript, %d rounds\n",
+    "Script: 10000 statements (%.1f KB) via parse, %d rounds\n",
     $bytes / 1024,
     $rounds,
 );

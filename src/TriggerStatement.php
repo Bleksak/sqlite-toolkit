@@ -36,11 +36,13 @@ final class TriggerStatement implements StateInterface
             return new self($this->trigger, $token->end, $inner);
         }
 
-        $statement = Invariant::instanceOf(
-            $inner->build($temporaryAst),
-            StatementInterface::class,
-            'a trigger body statement',
-        );
+        $statement = $inner->build($temporaryAst);
+
+        if (!$statement instanceof StatementInterface) {
+            throw new \LogicException(
+                'unreachable: a trigger body statement is not a statement',
+            );
+        }
 
         $this->trigger->body[] = $statement;
 

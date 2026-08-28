@@ -123,7 +123,7 @@ final class UpdateBuilder
      */
     public function build(): Update
     {
-        $ast = new Parser()->parse($this->toQuery());
+        $ast = new Parser()->parse($this->toQuery())[0] ?? null;
 
         if (!$ast instanceof Update) {
             throw new \LogicException(

@@ -40,11 +40,13 @@ final class ExplainStatement implements StateInterface
     #[\Override]
     public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
     {
-        $statement = Invariant::instanceOf(
-            $this->inner->build($temporaryAst),
-            StatementInterface::class,
-            'the statement being explained',
-        );
+        $statement = $this->inner->build($temporaryAst);
+
+        if (!$statement instanceof StatementInterface) {
+            throw new \LogicException(
+                'unreachable: the statement being explained is not a statement',
+            );
+        }
 
         return new Explain(
             queryPlan: $this->queryPlan,

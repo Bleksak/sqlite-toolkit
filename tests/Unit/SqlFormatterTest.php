@@ -19,10 +19,10 @@ final class SqlFormatterTest extends TestCase
         $count = 0;
 
         foreach (ParseQueryTest::validQueries() as [$sql]) {
-            $original = $parser->parse($sql);
+            $original = $parser->parse($sql)[0];
             $formatted = $original->toQuery();
 
-            $repeated = $parser->parse($formatted);
+            $repeated = $parser->parse($formatted)[0];
 
             // Spans differ because the formatted text has different byte
             // lengths; everything else must be identical.
@@ -47,7 +47,7 @@ final class SqlFormatterTest extends TestCase
     {
         $ast = new Parser()->parse(
             'SELECT a, count(*) FROM t WHERE a > 1 GROUP BY a HAVING count(*) > 1 ORDER BY a DESC LIMIT 5',
-        );
+        )[0];
 
         self::assertSame(<<<'SQL'
             SELECT
@@ -72,7 +72,7 @@ final class SqlFormatterTest extends TestCase
     {
         $ast = new Parser()->parse(
             'SELECT * FROM a JOIN b ON a.x = b.x LEFT JOIN c USING (y)',
-        );
+        )[0];
 
         self::assertSame(<<<'SQL'
             SELECT
@@ -93,7 +93,7 @@ final class SqlFormatterTest extends TestCase
     {
         $ast = new Parser()->parse(
             'SELECT CASE WHEN a THEN (SELECT max(b) FROM c) ELSE 2 END FROM t WHERE a IN (1, 2)',
-        );
+        )[0];
 
         self::assertSame(<<<'SQL'
             SELECT
@@ -130,11 +130,9 @@ final class SqlFormatterTest extends TestCase
             DO UPDATE
             SET
                 b = excluded.b * 2
-            SQL, $parser
-            ->parse(
-                'INSERT INTO t (a, b) VALUES (1, 2), (3, 4) ON CONFLICT (a) DO UPDATE SET b = excluded.b * 2',
-            )
-            ->toQuery());
+            SQL, $parser->parse(
+            'INSERT INTO t (a, b) VALUES (1, 2), (3, 4) ON CONFLICT (a) DO UPDATE SET b = excluded.b * 2',
+        )[0]->toQuery());
 
         self::assertSame(<<<'SQL'
             CREATE TRIGGER
@@ -150,16 +148,14 @@ final class SqlFormatterTest extends TestCase
                 DELETE FROM
                     o;
             END
-            SQL, $parser
-            ->parse(
-                'CREATE TRIGGER trg AFTER INSERT ON t FOR EACH ROW BEGIN UPDATE t SET a = 1; DELETE FROM o; END',
-            )
-            ->toQuery());
+            SQL, $parser->parse(
+            'CREATE TRIGGER trg AFTER INSERT ON t FOR EACH ROW BEGIN UPDATE t SET a = 1; DELETE FROM o; END',
+        )[0]->toQuery());
     }
 
     public function testUsesTheConfiguredIndent(): void
     {
-        $ast = new Parser()->parse('SELECT a FROM t');
+        $ast = new Parser()->parse('SELECT a FROM t')[0];
 
         self::assertSame("SELECT\n\ta\nFROM\n\tt", $ast->toQuery(indent: "\t"));
         self::assertSame("SELECT\n  a\nFROM\n  t", $ast->toQuery(indent: '  '));

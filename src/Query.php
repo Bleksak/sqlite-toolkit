@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\AlterActionInterface;
 use Bleksak\SqliteParser\Ast\AlterTable;
@@ -187,7 +188,7 @@ final class Query
     }
 
     /**
-     * @param list<StatementInterface> $body
+     * @param list<(AbstractAstNode&StatementInterface)|string> $body
      */
     public static function createTrigger(
         string $name,
@@ -305,7 +306,7 @@ final class Query
      * EXPLAIN [QUERY PLAN] of a statement or SQL string.
      */
     public static function explain(
-        StatementInterface|string $statement,
+        (AbstractAstNode&StatementInterface)|string $statement,
         bool $queryPlan = false,
     ): Explain {
         return Explain::create(statement: $statement, queryPlan: $queryPlan);

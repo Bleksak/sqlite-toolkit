@@ -148,8 +148,8 @@ the parser can rely on:
 * Lexer errors (unterminated quote/bracket, illegal bytes, malformed
   numbers) also throw `ParseError` with the token's span.
 * No error recovery: parsing stops at the first error. (The reference
-  driver recovers to the next `;` for scripts; `parseScript` can wrap each
-  statement in try/catch and continue — the *parser* itself does not
+  driver recovers to the next `;` for scripts; a caller that wants that
+  can split on statement boundaries itself — the *parser* does not
   recover.)
 
 ## Limits and resources

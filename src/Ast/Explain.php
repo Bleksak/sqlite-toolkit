@@ -9,7 +9,7 @@ final readonly class Explain extends AbstractAstNode implements
 {
     public function __construct(
         public bool $queryPlan,
-        public StatementInterface $statement,
+        public AbstractAstNode&StatementInterface $statement,
         int $start,
         int $end,
     ) {
@@ -17,7 +17,7 @@ final readonly class Explain extends AbstractAstNode implements
     }
 
     public static function create(
-        string|StatementInterface $statement,
+        string|(AbstractAstNode&StatementInterface) $statement,
         bool $queryPlan = false,
     ): self {
         return new self(

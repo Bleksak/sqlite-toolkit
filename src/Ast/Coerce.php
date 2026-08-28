@@ -41,10 +41,29 @@ final class Coerce
         };
     }
 
+    /**
+     * The one node of a fragment. A fragment is a single expression or
+     * a single statement; anything else is caller error.
+     *
+     * @param list<AbstractAstNode> $nodes
+     */
+    private static function only(array $nodes, string $sql): AbstractAstNode
+    {
+        if (\count($nodes) !== 1) {
+            throw new \InvalidArgumentException(\sprintf(
+                'expected one expression or statement, got %d: %s',
+                \count($nodes),
+                $sql,
+            ));
+        }
+
+        return $nodes[0];
+    }
+
     /** An expression parsed from its SQL text. */
     private static function exprFromSql(string $sql): AbstractExpr
     {
-        $expr = new Parser()->parse($sql);
+        $expr = self::only(new Parser()->parse($sql), $sql);
 
         if (!$expr instanceof AbstractExpr) {
             throw new \InvalidArgumentException(\sprintf(
@@ -175,13 +194,13 @@ final class Coerce
             : SortItem::create(expr: self::expr($value));
     }
 
-    public static function statement(string|StatementInterface $value): StatementInterface
+    public static function statement(string|(AbstractAstNode&StatementInterface) $value): AbstractAstNode&StatementInterface
     {
-        if ($value instanceof StatementInterface) {
+        if (!\is_string($value)) {
             return $value;
         }
 
-        $statement = new Parser()->parse($value);
+        $statement = self::only(new Parser()->parse($value), $value);
 
         if (!$statement instanceof StatementInterface) {
             throw new \InvalidArgumentException(\sprintf(
@@ -243,9 +262,9 @@ final class Coerce
     }
 
     /**
-     * @param list<string|StatementInterface> $values
+     * @param list<string|(AbstractAstNode&StatementInterface)> $values
      *
-     * @return list<StatementInterface>
+     * @return list<AbstractAstNode&StatementInterface>
      */
     public static function statements(array $values): array
     {
