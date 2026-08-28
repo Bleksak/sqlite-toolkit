@@ -39,25 +39,30 @@ final readonly class LikeExpr extends AbstractExpr
     }
 
     #[\Override]
+    public function precedence(): int
+    {
+        return Precedence::EQUALITY;
+    }
+
+    #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        $parts = [];
-        $parts[] = $this->left;
+        $parts = [$this->operand($this->left, $indent)];
+
         if ($this->not) {
             $parts[] = 'NOT';
         }
+
         $parts[] = \strtoupper($this->op->value);
-        $parts[] = $this->right;
+        $parts[] = $this->operand($this->right, $indent, right: true);
+
         if ($this->escape !== null) {
             $parts[] = 'ESCAPE';
-            $parts[] = $this->escape;
+            $parts[] = $this->operand($this->escape, $indent, right: true);
         }
 
         return \implode(' ', \array_filter(
-            \array_map(fn(AbstractExpr|string $p): string => $this->part(
-                $p,
-                $indent,
-            ), $parts),
+            $parts,
             static fn(string $p): bool => $p !== '',
         ));
     }

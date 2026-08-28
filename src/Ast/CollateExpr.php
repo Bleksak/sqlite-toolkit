@@ -28,11 +28,17 @@ final readonly class CollateExpr extends AbstractExpr
     }
 
     #[\Override]
+    public function precedence(): int
+    {
+        return Precedence::COLLATE;
+    }
+
+    #[\Override]
     public function toQuery(string $indent = '    '): string
     {
         return \implode(' ', \array_filter(
             [
-                $this->part($this->expr, $indent),
+                $this->operand($this->expr, $indent),
                 $this->part('COLLATE', $indent),
                 $this->part($this->collation, $indent),
             ],

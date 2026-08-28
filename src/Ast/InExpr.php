@@ -32,11 +32,17 @@ final readonly class InExpr extends AbstractExpr
     }
 
     #[\Override]
+    public function precedence(): int
+    {
+        return Precedence::EQUALITY;
+    }
+
+    #[\Override]
     public function toQuery(string $indent = '    '): string
     {
         return \implode(' ', \array_filter(
             [
-                $this->part($this->expr, $indent),
+                $this->operand($this->expr, $indent),
                 $this->part($this->not ? 'NOT' : '', $indent),
                 $this->part('IN', $indent),
                 $this->part($this->rhs->toQuery($indent), $indent),

@@ -1734,9 +1734,9 @@ final class ParseQueryTest extends TestCase
             'SELECT "a b", `c` d FROM [tab] AS \'q\'',
             static function (StatementInterface $s): void {
                 $items = self::single($s)->items;
-                $path = self::lit($items[0]->expr, DotPath::class);
-                self::assertSame('a b', $path->parts[0]->text);
-                self::assertTrue($path->parts[0]->quoted);
+                $name = self::lit($items[0]->expr, Name::class);
+                self::assertSame('a b', $name->text);
+                self::assertTrue($name->quoted);
                 self::assertSame('d', $items[1]->alias?->text);
                 $term = self::from($s)[0];
                 self::assertSame('tab', $term->source->name?->text);
@@ -3853,18 +3853,19 @@ final class ParseQueryTest extends TestCase
                 );
             },
         ];
-        yield 'precedence: bitwise below plus' => [
+        yield 'precedence: bitwise is one level' => [
             'a & b | c << d',
             static function (AbstractExpr $e): void {
+                // & | << >> share one left-associative level, so this
+                // nests as ((a & b) | c) << d. Verified against the
+                // engine: 12 & 10 | 1 << 2 = 36.
                 $outer = self::bin($e);
-                self::assertSame(BinaryOperator::BitOr, $outer->op);
+                self::assertSame(BinaryOperator::ShiftLeft, $outer->op);
+                $or = self::bin($outer->left);
+                self::assertSame(BinaryOperator::BitOr, $or->op);
                 self::assertSame(
                     BinaryOperator::BitAnd,
-                    self::bin($outer->left)->op,
-                );
-                self::assertSame(
-                    BinaryOperator::ShiftLeft,
-                    self::bin($outer->right)->op,
+                    self::bin($or->left)->op,
                 );
             },
         ];
@@ -4135,7 +4136,9 @@ final class ParseQueryTest extends TestCase
         yield 'parenthesized expression is grouping not vector' => [
             '(a)',
             static function (AbstractExpr $e): void {
-                self::assertInstanceOf(DotPath::class, $e);
+                // Grouping parentheses vanish: the expression is the
+                // bare column reference, not a one-item Vector.
+                self::assertInstanceOf(Name::class, $e);
             },
         ];
     }

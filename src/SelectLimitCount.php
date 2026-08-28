@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
@@ -28,6 +29,8 @@ final class SelectLimitCount extends AbstractSelectItem
         Distinct $distinct,
         /** The completed from-terms of the FROM clause. */
         array $fromTerms,
+        /** The WHERE expression, if one was consumed. */
+        ?AbstractExpr $where,
         /** The LIMIT clause so far. */
         LimitContext $limit,
     ) {
@@ -36,6 +39,7 @@ final class SelectLimitCount extends AbstractSelectItem
             end: $end,
             distinct: $distinct,
             fromTerms: $fromTerms,
+            where: $where,
             limit: $limit,
         );
     }
@@ -53,6 +57,7 @@ final class SelectLimitCount extends AbstractSelectItem
                 $token->end,
                 $this->distinct,
                 $this->fromTerms,
+                $this->where,
                 $this->limit,
             ),
             TokenKind::Comma => new SelectLimitComma(
@@ -60,6 +65,7 @@ final class SelectLimitCount extends AbstractSelectItem
                 $token->end,
                 $this->distinct,
                 $this->fromTerms,
+                $this->where,
                 $this->limit,
             ),
             TokenKind::Semicolon => new SelectLimitCountSemicolon(
@@ -67,6 +73,7 @@ final class SelectLimitCount extends AbstractSelectItem
                 $this->end,
                 $this->distinct,
                 $this->fromTerms,
+                $this->where,
                 $this->limit,
             ),
             default => throw StateMachine::unexpected($token),

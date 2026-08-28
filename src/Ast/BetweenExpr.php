@@ -34,23 +34,27 @@ final readonly class BetweenExpr extends AbstractExpr
     }
 
     #[\Override]
+    public function precedence(): int
+    {
+        return Precedence::EQUALITY;
+    }
+
+    #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        $parts = [];
-        $parts[] = $this->expr;
+        $parts = [$this->operand($this->expr, $indent)];
+
         if ($this->not) {
             $parts[] = 'NOT';
         }
+
         $parts[] = 'BETWEEN';
-        $parts[] = $this->low;
+        $parts[] = $this->operand($this->low, $indent, right: true);
         $parts[] = 'AND';
-        $parts[] = $this->high;
+        $parts[] = $this->operand($this->high, $indent, right: true);
 
         return \implode(' ', \array_filter(
-            \array_map(fn(AbstractExpr|string $p): string => $this->part(
-                $p,
-                $indent,
-            ), $parts),
+            $parts,
             static fn(string $p): bool => $p !== '',
         ));
     }

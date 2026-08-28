@@ -297,6 +297,21 @@ enum TokenKind: string
         };
     }
 
+    /**
+     * Whether this token kind starts an expression as a bare column
+     * reference or a call name: isName() minus RAISE and CAST, which
+     * start forms of their own, and minus the CURRENT_* words, which
+     * are literal terms. This is what makes "SELECT cast FROM t" a
+     * syntax error while "SELECT like FROM t" is a column reference.
+     */
+    public function isExpressionName(): bool
+    {
+        return match ($this) {
+            self::Raise, self::Cast => false,
+            default => $this->isName() && !$this->isCtimeKeyword(),
+        };
+    }
+
     /** Cross, full, inner, left, natural, outer, right. */
     public function isJoinKeyword(): bool
     {

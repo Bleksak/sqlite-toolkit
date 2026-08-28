@@ -30,18 +30,25 @@ final readonly class UnaryExpr extends AbstractExpr
     }
 
     #[\Override]
+    public function precedence(): int
+    {
+        return $this->op === UnaryOperator::Not
+            ? Precedence::NOT
+            : Precedence::UNARY;
+    }
+
+    #[\Override]
     public function toQuery(string $indent = '    '): string
     {
+        $operand = $this->operand($this->operand, $indent);
+
         if ($this->op === UnaryOperator::Not) {
             return \implode(' ', \array_filter(
-                [
-                    $this->part('NOT', $indent),
-                    $this->part($this->operand, $indent),
-                ],
+                [$this->part('NOT', $indent), $operand],
                 static fn(string $p): bool => $p !== '',
             ));
         }
 
-        return $this->op->value . $this->part($this->operand, $indent);
+        return $this->op->value . $operand;
     }
 }

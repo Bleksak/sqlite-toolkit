@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bleksak\SqliteParser;
+
+use Bleksak\SqliteParser\Ast\Enum\LikeOp;
+use Bleksak\SqliteParser\Ast\Precedence;
+
+/**
+ * A LIKE / GLOB / REGEXP / MATCH operator, optionally negated,
+ * awaiting its right operand. An ESCAPE operand may follow the
+ * right one.
+ *
+ * @internal
+ */
+final readonly class PendingLike implements PendingOperatorInterface
+{
+    public function __construct(
+        public LikeOp $op,
+        public bool $not,
+        /** Whether ESCAPE was consumed, so an escape operand follows. */
+        public bool $escaping = false,
+    ) {}
+
+    /** The same operator with its ESCAPE keyword consumed. */
+    public function escaping(): self
+    {
+        return new self($this->op, $this->not, true);
+    }
+
+    #[\Override]
+    public function precedence(): int
+    {
+        return Precedence::EQUALITY;
+    }
+
+    #[\Override]
+    public function rightAssociative(): bool
+    {
+        return false;
+    }
+}

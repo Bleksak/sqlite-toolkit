@@ -44,6 +44,15 @@ final class SelectFromTable extends AbstractSelectItem
                 $this->fromTerms,
                 $this->fromComma,
             ),
+            TokenKind::Where => new ExpressionOperand(
+                new ExpressionStack(),
+                new SelectWhereHost(
+                    $this->start,
+                    $this->distinct,
+                    $this->completedTerms(),
+                ),
+                $token->end,
+            ),
             TokenKind::Limit => new SelectLimit(
                 $this->start,
                 $token->end,

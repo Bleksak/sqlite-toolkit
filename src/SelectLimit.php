@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -23,6 +24,8 @@ final class SelectLimit implements StateInterface
         public Distinct $distinct,
         /** @var list<FromTermContext> The completed from-terms. */
         public array $fromTerms,
+        /** The WHERE expression, if one was consumed. */
+        public ?AbstractExpr $where = null,
     ) {}
 
     #[\Override]
@@ -39,6 +42,7 @@ final class SelectLimit implements StateInterface
             $token->end,
             $this->distinct,
             $this->fromTerms,
+            $this->where,
             new LimitContext($token),
         );
     }

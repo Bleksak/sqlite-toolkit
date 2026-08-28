@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
@@ -27,6 +28,8 @@ final class SelectLimitAndOffset extends AbstractSelectItem
         Distinct $distinct,
         /** The completed from-terms of the FROM clause. */
         array $fromTerms,
+        /** The WHERE expression, if one was consumed. */
+        ?AbstractExpr $where,
         /** The LIMIT clause. */
         LimitContext $limit,
     ) {
@@ -35,6 +38,7 @@ final class SelectLimitAndOffset extends AbstractSelectItem
             end: $end,
             distinct: $distinct,
             fromTerms: $fromTerms,
+            where: $where,
             limit: $limit,
         );
     }
@@ -55,6 +59,7 @@ final class SelectLimitAndOffset extends AbstractSelectItem
             $this->end,
             $this->distinct,
             $this->fromTerms,
+            $this->where,
             $this->limit,
         );
     }

@@ -27,8 +27,8 @@ use Bleksak\SqliteParser\Lexer\Token;
  * identifiers, in any order, each with an optional alias, with an
  * optional ALL/DISTINCT modifier and a FROM clause of comma-
  * separated table terms, each optionally database-qualified and
- * aliased, and an optional LIMIT clause; the statement is complete
- * and build() assembles it.
+ * aliased, an optional WHERE expression, and an optional LIMIT
+ * clause; the statement is complete and build() assembles it.
  *
  * The item nodes of the temporary tree hold an item token and, when
  * consumed, the alias token or the star token of a qualified star
@@ -55,6 +55,8 @@ abstract class AbstractSelectItem implements StateInterface
         public array $fromTerms = [],
         /** The comma token joining the in-progress from-term, if any. */
         public ?Token $fromComma = null,
+        /** The WHERE expression, if one was consumed. */
+        public ?AbstractExpr $where = null,
         /** The LIMIT clause, if one was consumed. */
         public ?LimitContext $limit = null,
     ) {}
@@ -107,7 +109,7 @@ abstract class AbstractSelectItem implements StateInterface
             distinct: $this->distinct,
             items: $items,
             from: $from,
-            where: null,
+            where: $this->where,
             groupBy: [],
             having: null,
             window: [],

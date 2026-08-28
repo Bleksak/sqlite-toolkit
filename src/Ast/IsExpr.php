@@ -34,35 +34,45 @@ final readonly class IsExpr extends AbstractExpr
     }
 
     #[\Override]
+    public function precedence(): int
+    {
+        return Precedence::EQUALITY;
+    }
+
+    #[\Override]
     public function toQuery(string $indent = '    '): string
     {
         return match ($this->mode) {
             IsMode::Is => \implode(' ', \array_filter(
                 [
-                    $this->part($this->left, $indent),
+                    $this->operand($this->left, $indent),
                     $this->part('IS', $indent),
-                    $this->part($this->right, $indent),
+                    $this->right === null
+                        ? ''
+                        : $this->operand($this->right, $indent, right: true),
                 ],
                 static fn(string $p): bool => $p !== '',
             )),
             IsMode::IsNot => \implode(' ', \array_filter(
                 [
-                    $this->part($this->left, $indent),
+                    $this->operand($this->left, $indent),
                     $this->part('IS NOT', $indent),
-                    $this->part($this->right, $indent),
+                    $this->right === null
+                        ? ''
+                        : $this->operand($this->right, $indent, right: true),
                 ],
                 static fn(string $p): bool => $p !== '',
             )),
             IsMode::IsNull => \implode(' ', \array_filter(
                 [
-                    $this->part($this->left, $indent),
+                    $this->operand($this->left, $indent),
                     $this->part('IS NULL', $indent),
                 ],
                 static fn(string $p): bool => $p !== '',
             )),
             IsMode::NotNull => \implode(' ', \array_filter(
                 [
-                    $this->part($this->left, $indent),
+                    $this->operand($this->left, $indent),
                     $this->part('IS NOT NULL', $indent),
                 ],
                 static fn(string $p): bool => $p !== '',
