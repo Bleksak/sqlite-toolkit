@@ -34,8 +34,8 @@ the tricky parts.
   or equal binding arrives, everything binding at least as tightly folds
   first — which is what nests `a + b * c` as `a + (b * c)` with nothing
   read ahead.
-* The parser holds a `TokenStream` cursor over the lexer generator:
-  `current()` reads the token at the cursor and `next()` advances. No
+* The parser iterates the lexer's generator directly — it needs no
+  cursor, because it never looks at any token but the one in hand. No
   token list is kept in memory. `ParseError` is thrown and propagates (no
   recovery).
 * Invariants the type system cannot see — a state always having the parts

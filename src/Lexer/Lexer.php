@@ -76,7 +76,7 @@ final readonly class Lexer implements LexerInterface
 
             if (Token::isIdentStart($c)) {
                 $start = $pos;
-                $end = Token::scanEnd($sql, $len, $pos + 1);
+                $end = Token::scanEnd($sql, $pos + 1);
                 $text = \substr($sql, $start, $end - $start);
                 $word = \strtolower($text);
                 $kind = match ($word) {
@@ -232,7 +232,7 @@ final readonly class Lexer implements LexerInterface
                 && ($pos + 1) < $len
                 && $sql[$pos + 1] === "'";
             if (!$blob) {
-                $end = Token::scanEnd($sql, $len, $pos + 1);
+                $end = Token::scanEnd($sql, $pos + 1);
                 $word = \strtolower(\substr($sql, $pos, $end - $pos));
 
                 return [
@@ -367,7 +367,7 @@ final readonly class Lexer implements LexerInterface
         }
 
         if ($pos < $len && Token::isIdentChar($sql[$pos])) {
-            $pos = Token::scanEnd($sql, $len, $pos);
+            $pos = Token::scanEnd($sql, $pos);
             $text = \substr($sql, $start, $pos - $start);
             throw new ParseError(
                 \sprintf('unrecognized token: %s', $text),

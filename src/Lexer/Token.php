@@ -223,13 +223,31 @@ final readonly class Token
         return self::isIdentStart($c) || \ctype_digit($c);
     }
 
-    /** Scan identifier characters starting at $pos; return the end position. */
-    public static function scanEnd(string $sql, int $len, int $pos): int
+    /**
+     * Scan identifier characters starting at $pos; return the end
+     * position.
+     *
+     * One strspn() over the byte set rather than a loop of
+     * per-character checks: identifier scanning is the hottest path in
+     * the lexer, and this asks the question once instead of once per
+     * byte.
+     */
+    public static function scanEnd(string $sql, int $pos): int
     {
-        while ($pos < $len && self::isIdentChar($sql[$pos])) {
-            $pos++;
-        }
+        // Every byte that may appear inside an identifier: the ASCII
+        // word characters, plus every byte from 0x80 up, which SQLite
+        // treats as part of a name so that identifiers may be written
+        // in UTF-8. Built once — a constant expression cannot spell out
+        // the high range without 128 escapes.
+        static $identifierBytes = null;
 
-        return $pos;
+        $identifierBytes ??=
+            '_'
+            . 'abcdefghijklmnopqrstuvwxyz'
+            . 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+            . '0123456789'
+            . \implode('', \array_map(\chr(...), \range(0x80, 0xFF)));
+
+        return $pos + \strspn($sql, $identifierBytes, $pos);
     }
 }

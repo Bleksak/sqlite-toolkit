@@ -15,15 +15,15 @@ Setup time (≈1.7 s) is excluded; all times are best-of-rounds.
 | Workload (identical 10,000-statement script) | Time | Throughput |
 |---|---|---|
 | SQLite 3.53.4 — `prepare()` only (parse + compile, no execution, no AST) | 54 ms | 185k stmt/s |
-| **This project — parse into a full AST** | **784 ms** | **12.7k stmt/s** |
+| **This project — parse into a full AST** | **651 ms** | **15.4k stmt/s** |
 | SQLite 3.53.4 — `exec()` (parse + compile + execute) | 1,113 ms | 9k stmt/s |
 
 Peak memory: 184 MB; retained ASTs per 10,000-statement run: 61 MB.
 
-The parser row was re-measured after the parser became a state machine;
-it allocates a state per token, which costs throughput and saves memory
-against the recursive-descent parser it replaced. The two SQLite rows are
-unchanged.
+The parser row was re-measured after the parser became a state machine.
+It is slower than the recursive-descent parser it replaced and uses less
+memory. Profiling puts most of the remaining time in the lexer rather
+than in the state machine. The two SQLite rows are unchanged.
 
 ### Environment
 

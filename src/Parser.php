@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Lexer;
-use Bleksak\SqliteParser\Lexer\TokenStream;
 
 /**
  * @api Drives the parse: asks the token stream for tokens, feeds each
@@ -24,15 +23,10 @@ final class Parser
      */
     public function parse(string $sql): AbstractAstNode
     {
-        $stream = new TokenStream(new Lexer($sql)->tokens(), \strlen($sql));
-
         $machine = new StateMachine();
 
-        $token = $stream->current();
-
-        while ($token !== null) {
+        foreach (new Lexer($sql)->tokens() as $token) {
             $machine->accept($token);
-            $token = $stream->next();
         }
 
         return $machine->build();
@@ -53,17 +47,11 @@ final class Parser
      */
     public function parseScript(string $sql): array
     {
-        $stream = new TokenStream(new Lexer($sql)->tokens(), \strlen($sql));
-
         $statements = [];
         $machine = new StateMachine();
         $started = false;
 
-        for (
-            $token = $stream->current();
-            $token !== null;
-            $token = $stream->next()
-        ) {
+        foreach (new Lexer($sql)->tokens() as $token) {
             if (!$started && $token->kind === TokenKind::Semicolon) {
                 continue;
             }
