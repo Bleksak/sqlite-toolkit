@@ -19,14 +19,16 @@ final class EmptyQuery implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if ($token->kind !== TokenKind::Select) {
-            throw StateMachine::unexpected($token);
+        if ($token->kind === TokenKind::Select) {
+            return new SelectCoreStart(
+                new SelectContext($token->start),
+                $token->end,
+            );
         }
 
-        return new SelectCoreStart(
-            new SelectContext($token->start),
-            $token->end,
-        );
+        // Not a statement: the input is a bare expression, which the
+        // query builders parse to turn SQL fragments into nodes.
+        return BareExpressionHost::begin()->next($token, $temporaryAst);
     }
 
     #[\Override]

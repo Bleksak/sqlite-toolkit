@@ -19,7 +19,12 @@ final class SelectLimitAndOffset extends AbstractCompleteSelect
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         if ($token->kind !== TokenKind::Semicolon) {
-            return $this->endOfSelect($token, $temporaryAst);
+            return (
+                $this->compound($token) ?? $this->endOfSelect(
+                    $token,
+                    $temporaryAst,
+                )
+            );
         }
 
         return new SelectSemicolon($this->context, $this->end);

@@ -21,9 +21,8 @@ final readonly class SelectLimitHost implements ExpressionHostInterface
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        return new SelectLimitCount(
-            $this->context->withLimit(new LimitContext($expr)),
-            $expr->end,
-        );
+        $this->context->limit = new LimitContext($expr);
+
+        return new SelectLimitCount($this->context, $expr->end);
     }
 }

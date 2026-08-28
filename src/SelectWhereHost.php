@@ -21,10 +21,9 @@ final readonly class SelectWhereHost implements ExpressionHostInterface
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        return new SelectWhereComplete(
-            $this->context->withWhere($expr),
-            $expr->end,
-        );
+        $this->context->where = $expr;
+
+        return new SelectWhereComplete($this->context, $expr->end);
     }
 
     /** Begins the WHERE expression. */

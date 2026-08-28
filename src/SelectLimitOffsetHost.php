@@ -25,10 +25,9 @@ final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
         $limit = $this->context->limit;
         \assert($limit !== null);
 
-        return new SelectLimitAndOffset(
-            $this->context->withLimit(new LimitContext($limit->count, $expr)),
-            $expr->end,
-        );
+        $this->context->limit = new LimitContext($limit->count, $expr);
+
+        return new SelectLimitAndOffset($this->context, $expr->end);
     }
 
     /** Begins the offset expression. */

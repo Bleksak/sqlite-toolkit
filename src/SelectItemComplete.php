@@ -35,12 +35,9 @@ final class SelectItemComplete extends AbstractCompleteSelect
         }
 
         if ($token->kind->isName()) {
-            return new SelectItemDone(
-                $this->context->withAliasedLastItem(ExpressionPath::name(
-                    $token,
-                )),
-                $token->end,
-            );
+            $this->context->aliasLastItem(ExpressionPath::name($token));
+
+            return new SelectItemDone($this->context, $token->end);
         }
 
         return new SelectItemDone($this->context, $this->end)->next(

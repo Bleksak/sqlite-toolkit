@@ -28,14 +28,8 @@ final class SelectCoreStart implements StateInterface
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
-            TokenKind::All => new SelectAllStart(
-                $this->context->withDistinct(Distinct::All),
-                $token->end,
-            ),
-            TokenKind::Distinct => new SelectDistinctStart(
-                $this->context->withDistinct(Distinct::Distinct),
-                $token->end,
-            ),
+            TokenKind::All => $this->modifier(Distinct::All, $token),
+            TokenKind::Distinct => $this->modifier(Distinct::Distinct, $token),
             default => SelectItemHost::begin($this->context, $this->end)->next(
                 $token,
                 $temporaryAst,
@@ -47,5 +41,14 @@ final class SelectCoreStart implements StateInterface
     public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
+    }
+
+    private function modifier(Distinct $distinct, Token $token): StateInterface
+    {
+        $this->context->distinct = $distinct;
+
+        return $distinct === Distinct::All
+            ? new SelectAllStart($this->context, $token->end)
+            : new SelectDistinctStart($this->context, $token->end);
     }
 }

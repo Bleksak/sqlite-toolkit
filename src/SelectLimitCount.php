@@ -28,7 +28,10 @@ final class SelectLimitCount extends AbstractCompleteSelect
                 $this->context,
                 $this->end,
             ),
-            default => $this->endOfSelect($token, $temporaryAst),
+            default => $this->compound($token) ?? $this->endOfSelect(
+                $token,
+                $temporaryAst,
+            ),
         };
     }
 }

@@ -19,8 +19,10 @@ final readonly class SelectFromHost implements FromListHostInterface
     #[\Override]
     public function completeFromList(array $terms): StateInterface
     {
+        $this->context->fromTerms = $terms;
+
         return new SelectFromComplete(
-            $this->context->withFromTerms($terms),
+            $this->context,
             $terms[\count($terms) - 1]->end,
         );
     }

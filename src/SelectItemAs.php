@@ -29,10 +29,9 @@ final class SelectItemAs implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        return new SelectItemDone(
-            $this->context->withAliasedLastItem(ExpressionPath::name($token)),
-            $token->end,
-        );
+        $this->context->aliasLastItem(ExpressionPath::name($token));
+
+        return new SelectItemDone($this->context, $token->end);
     }
 
     #[\Override]

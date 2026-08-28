@@ -9,8 +9,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 
 /**
  * @api A select-list item is settled, alias and all. The comma before
- * the next item, the next clause, the trailing semicolon, or the end
- * of input is expected.
+ * the next item, the FROM clause, a later clause, the trailing
+ * semicolon, or the end of input is expected.
  */
 final class SelectItemDone extends AbstractCompleteSelect
 {
@@ -19,25 +19,23 @@ final class SelectItemDone extends AbstractCompleteSelect
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        return match ($token->kind) {
-            TokenKind::Comma => SelectItemHost::begin(
-                $this->context,
-                $token->end,
-            ),
-            TokenKind::From => SelectFromHost::begin(
-                $this->context,
-                $token->end,
-            ),
-            TokenKind::Where => SelectWhereHost::begin(
-                $this->context,
-                $token->end,
-            ),
-            TokenKind::Limit => new SelectLimit($this->context, $token->end),
-            TokenKind::Semicolon => new SelectSemicolon(
-                $this->context,
-                $this->end,
-            ),
-            default => $this->endOfSelect($token, $temporaryAst),
-        };
+        if ($token->kind === TokenKind::Comma) {
+            return SelectItemHost::begin($this->context, $token->end);
+        }
+
+        if ($token->kind === TokenKind::From) {
+            return SelectFromHost::begin($this->context, $token->end);
+        }
+
+        if ($token->kind === TokenKind::Semicolon) {
+            return new SelectSemicolon($this->context, $this->end);
+        }
+
+        return SelectClause::next($this->context, $token, [
+            TokenKind::Where,
+            TokenKind::Group,
+            TokenKind::Order,
+            TokenKind::Limit,
+        ]) ?? $this->compound($token) ?? $this->endOfSelect($token, $temporaryAst);
     }
 }

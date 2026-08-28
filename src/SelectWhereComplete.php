@@ -8,8 +8,8 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api A complete WHERE expression has been consumed; the next
- * clause, the trailing semicolon, or the end of input is expected.
+ * @api The WHERE expression has been consumed; a later clause, the
+ * trailing semicolon, or the end of input is expected.
  */
 final class SelectWhereComplete extends AbstractCompleteSelect
 {
@@ -18,13 +18,23 @@ final class SelectWhereComplete extends AbstractCompleteSelect
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        return match ($token->kind) {
-            TokenKind::Limit => new SelectLimit($this->context, $token->end),
-            TokenKind::Semicolon => new SelectSemicolon(
+        if ($token->kind === TokenKind::Semicolon) {
+            return new SelectSemicolon($this->context, $this->end);
+        }
+
+        return (
+            SelectClause::next(
                 $this->context,
-                $this->end,
-            ),
-            default => $this->endOfSelect($token, $temporaryAst),
-        };
+                $token,
+                [
+                    TokenKind::Group,
+                    TokenKind::Order,
+                    TokenKind::Limit,
+                ],
+            ) ?? $this->compound($token) ?? $this->endOfSelect(
+                $token,
+                $temporaryAst,
+            )
+        );
     }
 }

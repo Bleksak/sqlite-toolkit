@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SingleSelect;
+use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
@@ -27,32 +29,82 @@ abstract class AbstractCompleteSelect implements StateInterface
     #[\Override]
     final public function build(TemporaryAstNode $temporaryAst): Select
     {
+        $compound = $this->context->compound;
+
+        return new Select(
+            ctes: [],
+            recursive: false,
+            body: $compound === null
+                ? $this->buildBody()
+                : $compound->toCompoundSelect($this->buildBody(), $this->end),
+            start: $compound->start ?? $this->context->start,
+            end: $this->end,
+        );
+    }
+
+    /** The query body of this one select, without its compound chain. */
+    final public function buildBody(): SingleSelect
+    {
         $from = [];
 
         foreach ($this->context->fromTerms as $term) {
             $from[] = $term->toFromTerm();
         }
 
-        $body = new SingleSelect(
+        return new SingleSelect(
             distinct: $this->context->distinct,
             items: $this->context->items,
             from: $from,
             where: $this->context->where,
-            groupBy: [],
-            having: null,
-            window: [],
-            orderBy: [],
+            groupBy: $this->context->groupBy,
+            having: $this->context->having,
+            window: $this->context->window,
+            orderBy: $this->context->orderBy,
             limit: self::limitNode($this->context->limit),
             start: $this->context->start,
             end: $this->end,
         );
+    }
 
-        return new Select(
-            ctes: [],
-            recursive: false,
-            body: $body,
-            start: $this->context->start,
-            end: $this->end,
+    /**
+     * The state that reads the next term of a compound chain, when
+     * $token is a compound operator. The chain is flat and left to
+     * right, so the body read so far simply becomes another term.
+     */
+    final protected function compound(Token $token): ?StateInterface
+    {
+        $op = match ($token->kind) {
+            TokenKind::Union => CompoundOp::Union,
+            TokenKind::Except => CompoundOp::Except,
+            TokenKind::Intersect => CompoundOp::Intersect,
+            default => null,
+        };
+
+        if ($op === null) {
+            return null;
+        }
+
+        $chain = $this->context->compound;
+
+        $chain = $chain === null
+            ? new CompoundContext(
+                $this->buildBody(),
+                [],
+                $op,
+                $this->context->start,
+                $token->start,
+            )
+            : $chain->withTerm($this->buildBody(), $this->end)->withOperator(
+                $op,
+                $token->start,
+            );
+
+        return new SelectCompound(
+            $chain,
+            $this->context->numbering,
+            $this->context->host,
+            $token->end,
+            $op === CompoundOp::Union,
         );
     }
 
