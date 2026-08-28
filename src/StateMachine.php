@@ -22,13 +22,15 @@ final class StateMachine
 
     /**
      * The root of the in-progress AST tree — the actual shape being
-     * built. Null while the query is empty (nothing to build).
+     * built. Empty (no children) while the query is empty (nothing
+     * to build).
      */
-    private ?TemporaryAstNode $temporaryAst = null;
+    private TemporaryAstNode $temporaryAst;
 
     public function __construct()
     {
         $this->currentState = new EmptyQuery();
+        $this->temporaryAst = new TemporaryAstNode();
     }
 
     /**
@@ -39,7 +41,10 @@ final class StateMachine
      */
     public function accept(Token $token): void
     {
-        $this->currentState = $this->currentState->next($token, $this);
+        $this->currentState = $this->currentState->next(
+            $token,
+            $this->temporaryAst,
+        );
     }
 
     /**
@@ -50,16 +55,7 @@ final class StateMachine
      */
     public function build(): StatementInterface
     {
-        return $this->currentState->build();
-    }
-
-    /**
-     * State-facing: installs the root of the in-progress tree.
-     * Called once, when the first statement starts.
-     */
-    public function setRoot(TemporaryAstNode $node): void
-    {
-        $this->temporaryAst = $node;
+        return $this->currentState->build($this->temporaryAst);
     }
 
     /** The error for a token that is not accepted in this state. */

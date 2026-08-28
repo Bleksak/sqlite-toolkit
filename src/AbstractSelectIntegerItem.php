@@ -21,7 +21,6 @@ use Bleksak\SqliteParser\Lexer\Token;
 abstract class AbstractSelectIntegerItem implements StateInterface
 {
     public function __construct(
-        public TemporaryAstNode $node,
         /** Offset of the SELECT keyword. */
         public int $start,
         /** Offset just after the last consumed token. */
@@ -29,9 +28,9 @@ abstract class AbstractSelectIntegerItem implements StateInterface
     ) {}
 
     #[\Override]
-    final public function build(): StatementInterface
+    final public function build(TemporaryAstNode $temporaryAst): StatementInterface
     {
-        $token = $this->node->children[0];
+        $token = $temporaryAst->children[0];
         \assert($token instanceof Token);
 
         $item = new SelectItem(

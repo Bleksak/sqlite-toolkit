@@ -14,11 +14,12 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SelectItemInteger extends AbstractSelectIntegerItem
 {
     #[\Override]
-    public function next(Token $token, StateMachine $machine): StateInterface
-    {
+    public function next(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): StateInterface {
         return match ($token->kind) {
             TokenKind::Semicolon => new SelectItemIntegerSemicolon(
-                $this->node,
                 $this->start,
                 $this->end,
             ),

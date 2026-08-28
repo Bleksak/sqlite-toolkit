@@ -15,7 +15,6 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SelectCoreStart implements StateInterface
 {
     public function __construct(
-        public TemporaryAstNode $node,
         /** Offset of the SELECT keyword. */
         public int $start,
         /** Offset just after the last consumed token. */
@@ -23,24 +22,28 @@ final class SelectCoreStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token, StateMachine $machine): StateInterface
-    {
+    public function next(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): StateInterface {
         return match ($token->kind) {
-            TokenKind::Integer => $this->integer($token),
+            TokenKind::Integer => $this->integer($token, $temporaryAst),
             default => throw StateMachine::unexpected($token),
         };
     }
 
     #[\Override]
-    public function build(): StatementInterface
+    public function build(TemporaryAstNode $temporaryAst): StatementInterface
     {
         throw StateMachine::incomplete($this->end);
     }
 
-    private function integer(Token $token): SelectItemInteger
-    {
-        $this->node->children[] = $token;
+    private function integer(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): SelectItemInteger {
+        $temporaryAst->children[] = $token;
 
-        return new SelectItemInteger($this->node, $this->start, $token->end);
+        return new SelectItemInteger($this->start, $token->end);
     }
 }

@@ -15,20 +15,19 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class EmptyQuery implements StateInterface
 {
     #[\Override]
-    public function next(Token $token, StateMachine $machine): StateInterface
-    {
+    public function next(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): StateInterface {
         if ($token->kind !== TokenKind::Select) {
             throw StateMachine::unexpected($token);
         }
 
-        $node = new TemporaryAstNode();
-        $machine->setRoot($node);
-
-        return new SelectCoreStart($node, $token->start, $token->end);
+        return new SelectCoreStart($token->start, $token->end);
     }
 
     #[\Override]
-    public function build(): StatementInterface
+    public function build(TemporaryAstNode $temporaryAst): StatementInterface
     {
         throw StateMachine::incomplete(0);
     }
