@@ -23,15 +23,14 @@ final readonly class Rollback extends AbstractAstNode implements
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        return \implode(' ', \array_filter(
-            [
-                $this->part('ROLLBACK', $indent),
-                $this->part(
-                    $this->name === null ? '' : $this->name->toQuery($indent),
-                    $indent,
-                ),
-            ],
-            static fn(string $p): bool => $p !== '',
-        ));
+        // A transaction name may only follow the TRANSACTION keyword.
+        return (
+            'ROLLBACK'
+            . (
+                $this->name === null
+                    ? ''
+                    : ' TRANSACTION ' . $this->name->toQuery($indent)
+            )
+        );
     }
 }

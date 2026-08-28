@@ -27,6 +27,7 @@ final class SelectHavingComplete extends AbstractCompleteSelect
                 $this->context,
                 $token,
                 [
+                    TokenKind::Window,
                     TokenKind::Order,
                     TokenKind::Limit,
                 ],

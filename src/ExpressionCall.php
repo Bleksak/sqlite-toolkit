@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
+use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
@@ -33,11 +34,12 @@ final class ExpressionCall
         ExpressionStack $stack,
         ExpressionHostInterface $host,
         Token $token,
-    ): ExpressionOperator {
+    ): ExpressionCallClosed {
         $frame = $stack->closeFrame(empty: true);
 
-        $stack->pushOperand(ExpressionFrameBuilder::of($frame, $token->end));
+        $call = ExpressionFrameBuilder::of($frame, $token->end);
+        \assert($call instanceof Call);
 
-        return new ExpressionOperator($stack, $host, $token->end);
+        return new ExpressionCallClosed($stack, $host, $call);
     }
 }

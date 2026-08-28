@@ -19,6 +19,24 @@ final class ColumnConstraint
     private function __construct() {}
 
     /**
+     * Whether a word that is otherwise a legal name starts a column
+     * constraint. A declared type is a run of words, so it has to stop
+     * before these: without that, "a INT GENERATED ALWAYS AS (…)"
+     * reads its type as "INT GENERATED ALWAYS". The other constraint
+     * keywords are never names, so they end the type on their own.
+     */
+    public static function startsWithName(TokenKind $kind): bool
+    {
+        return match ($kind) {
+            TokenKind::Generated,
+            TokenKind::Deferrable,
+            TokenKind::Initially,
+                => true,
+            default => false,
+        };
+    }
+
+    /**
      * The state $token starts, or null when it starts no constraint
      * and therefore ends the column.
      */

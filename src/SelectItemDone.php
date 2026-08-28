@@ -34,6 +34,7 @@ final class SelectItemDone extends AbstractCompleteSelect
         return SelectClause::next($this->context, $token, [
             TokenKind::Where,
             TokenKind::Group,
+            TokenKind::Window,
             TokenKind::Order,
             TokenKind::Limit,
         ]) ?? $this->compound($token) ?? $this->endOfSelect($token, $temporaryAst);

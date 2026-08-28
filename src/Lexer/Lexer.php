@@ -687,13 +687,4 @@ final readonly class Lexer implements LexerInterface
 
         return ($pos + 1) < $len ? $pos + 2 : $len;
     }
-
-    private function expHasDigit(string $sql, int $len, int $k): bool
-    {
-        if ($k < $len && ($sql[$k] === '+' || $sql[$k] === '-')) {
-            $k++;
-        }
-
-        return $k < $len && \ctype_digit($sql[$k]);
-    }
 }

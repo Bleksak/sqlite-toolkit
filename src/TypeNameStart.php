@@ -18,7 +18,10 @@ final class TypeNameStart extends AbstractTypeName
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if (!$token->kind->isName()) {
+        if (
+            !$token->kind->isName()
+            || ColumnConstraint::startsWithName($token->kind)
+        ) {
             return $this->endOfType($token, $temporaryAst);
         }
 

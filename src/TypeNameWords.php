@@ -23,7 +23,10 @@ final class TypeNameWords extends AbstractTypeName
             return new TypeNameParen($this->host, $this->type);
         }
 
-        if (!$token->kind->isName()) {
+        if (
+            !$token->kind->isName()
+            || ColumnConstraint::startsWithName($token->kind)
+        ) {
             return $this->endOfType($token, $temporaryAst);
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
@@ -203,11 +204,13 @@ final class ExpressionOperator implements StateInterface
         }
 
         $frame = $this->stack->closeFrame();
+        $closed = ExpressionFrameBuilder::of($frame, $token->end);
 
-        $this->stack->pushOperand(ExpressionFrameBuilder::of(
-            $frame,
-            $token->end,
-        ));
+        if ($closed instanceof Call) {
+            return new ExpressionCallClosed($this->stack, $this->host, $closed);
+        }
+
+        $this->stack->pushOperand($closed);
 
         return new self($this->stack, $this->host, $token->end);
     }

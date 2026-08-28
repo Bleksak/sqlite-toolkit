@@ -22,19 +22,11 @@ final class SelectGroupComplete extends AbstractCompleteSelect
             return new SelectSemicolon($this->context, $this->end);
         }
 
-        return (
-            SelectClause::next(
-                $this->context,
-                $token,
-                [
-                    TokenKind::Having,
-                    TokenKind::Order,
-                    TokenKind::Limit,
-                ],
-            ) ?? $this->compound($token) ?? $this->endOfSelect(
-                $token,
-                $temporaryAst,
-            )
-        );
+        return SelectClause::next($this->context, $token, [
+            TokenKind::Having,
+            TokenKind::Window,
+            TokenKind::Order,
+            TokenKind::Limit,
+        ]) ?? $this->compound($token) ?? $this->endOfSelect($token, $temporaryAst);
     }
 }

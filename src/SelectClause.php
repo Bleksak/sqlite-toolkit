@@ -37,6 +37,7 @@ final class SelectClause
             TokenKind::Where => SelectWhereHost::begin($context, $token->end),
             TokenKind::Group => new SelectGroup($context, $token->end),
             TokenKind::Having => SelectHavingHost::begin($context, $token->end),
+            TokenKind::Window => new SelectWindow($context, $token->end),
             TokenKind::Order => new SelectOrder($context, $token->end),
             TokenKind::Limit => new SelectLimit($context, $token->end),
             default => null,
