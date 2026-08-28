@@ -30,6 +30,12 @@ final class SelectItemIdentifierAliased extends AbstractSelectItem
                 $token->end,
                 $this->distinct,
             ),
+            TokenKind::Limit => new SelectLimit(
+                $this->start,
+                $token->end,
+                $this->distinct,
+                $this->completedTerms(),
+            ),
             TokenKind::Semicolon => new SelectItemIdentifierSemicolon(
                 $this->start,
                 $this->end,

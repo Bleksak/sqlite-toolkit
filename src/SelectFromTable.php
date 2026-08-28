@@ -44,6 +44,12 @@ final class SelectFromTable extends AbstractSelectItem
                 $this->fromTerms,
                 $this->fromComma,
             ),
+            TokenKind::Limit => new SelectLimit(
+                $this->start,
+                $token->end,
+                $this->distinct,
+                $this->completedTerms(),
+            ),
             TokenKind::Semicolon => new SelectFromTableSemicolon(
                 $this->start,
                 $this->end,

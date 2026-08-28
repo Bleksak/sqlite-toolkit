@@ -7,10 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
+use Bleksak\SqliteParser\Ast\FloatLiteral;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\Join;
+use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
@@ -25,7 +27,8 @@ use Bleksak\SqliteParser\Lexer\Token;
  * identifiers, in any order, each with an optional alias, with an
  * optional ALL/DISTINCT modifier and a FROM clause of comma-
  * separated table terms, each optionally database-qualified and
- * aliased; the statement is complete and build() assembles it.
+ * aliased, and an optional LIMIT clause; the statement is complete
+ * and build() assembles it.
  *
  * The item nodes of the temporary tree hold an item token and, when
  * consumed, the alias token or the star token of a qualified star
@@ -52,6 +55,8 @@ abstract class AbstractSelectItem implements StateInterface
         public array $fromTerms = [],
         /** The comma token joining the in-progress from-term, if any. */
         public ?Token $fromComma = null,
+        /** The LIMIT clause, if one was consumed. */
+        public ?LimitContext $limit = null,
     ) {}
 
     #[\Override]
@@ -77,7 +82,7 @@ abstract class AbstractSelectItem implements StateInterface
                     starTable: self::nameOf($item),
                     alias: $alias === null ? null : self::nameOf($alias),
                     start: $item->start,
-                    end: $alias?->end ?? $second->end,
+                    end: $alias->end ?? $second->end,
                 );
 
                 continue;
@@ -88,23 +93,13 @@ abstract class AbstractSelectItem implements StateInterface
                 starTable: null,
                 alias: $second === null ? null : self::nameOf($second),
                 start: $item->start,
-                end: $second?->end ?? $item->end,
-            );
-        }
-
-        $terms = $this->fromTerms;
-        if ($this->fromTable !== null) {
-            $terms[] = new FromTermContext(
-                $this->fromTable,
-                $this->fromDb,
-                $this->fromAlias,
-                $this->fromComma,
+                end: $second->end ?? $item->end,
             );
         }
 
         $from = [];
 
-        foreach ($terms as $term) {
+        foreach ($this->completedTerms() as $term) {
             $from[] = self::fromTerm($term);
         }
 
@@ -117,7 +112,7 @@ abstract class AbstractSelectItem implements StateInterface
             having: null,
             window: [],
             orderBy: [],
-            limit: null,
+            limit: $this->limit === null ? null : self::limitNode($this->limit),
             start: $this->start,
             end: $this->end,
         );
@@ -158,6 +153,25 @@ abstract class AbstractSelectItem implements StateInterface
         $node = $temporaryAst->children[$last];
         \assert($node instanceof TemporaryAstNode);
         $node->children[] = $token;
+    }
+
+    /**
+     * Whether a token is a limit-expression: an integer or real
+     * literal, a TRUE/FALSE boolean literal, or a bound parameter.
+     * The spec allows any expression there; the general expression
+     * grammar is not parsed yet.
+     */
+    public static function isLimitValue(TokenKind $kind): bool
+    {
+        return match ($kind) {
+            TokenKind::Integer,
+            TokenKind::Real,
+            TokenKind::True,
+            TokenKind::False,
+            TokenKind::Variable,
+                => true,
+            default => false,
+        };
     }
 
     /**
@@ -220,12 +234,15 @@ abstract class AbstractSelectItem implements StateInterface
     /**
      * The completed from-terms: the terms so far plus the in-
      * progress term, which is complete once joined or terminated.
+     * Empty when the select has no FROM clause.
      *
      * @return list<FromTermContext>
      */
     final protected function completedTerms(): array
     {
-        \assert($this->fromTable !== null);
+        if ($this->fromTable === null) {
+            return $this->fromTerms;
+        }
 
         return [
             ...$this->fromTerms,
@@ -233,6 +250,7 @@ abstract class AbstractSelectItem implements StateInterface
                 $this->fromTable,
                 $this->fromDb,
                 $this->fromAlias,
+                $this->fromComma,
             ),
         ];
     }
@@ -245,7 +263,7 @@ abstract class AbstractSelectItem implements StateInterface
     private static function fromTerm(FromTermContext $term): FromTerm
     {
         $table = $term->table;
-        $end = $term->alias?->end ?? $table->end;
+        $end = $term->alias->end ?? $table->end;
 
         $source = new FromSource(
             name: self::nameOf($table),
@@ -273,5 +291,39 @@ abstract class AbstractSelectItem implements StateInterface
             start: $table->start,
             end: $end,
         );
+    }
+
+    /** The Limit a completed LIMIT clause builds. */
+    private static function limitNode(LimitContext $limit): Limit
+    {
+        $numbering = new ParameterNumbering();
+
+        return new Limit(
+            count: self::limitExpr($limit->count, $numbering),
+            offset: $limit->offset === null
+                ? null
+                : self::limitExpr($limit->offset, $numbering),
+            start: $limit->count->start,
+            end: $limit->offset->end ?? $limit->count->end,
+        );
+    }
+
+    /**
+     * The expression a limit-expression token builds. The calling
+     * state guarantees isLimitValue() accepts the token.
+     */
+    private static function limitExpr(
+        Token $token,
+        ParameterNumbering $numbering,
+    ): AbstractExpr {
+        return match ($token->kind) {
+            TokenKind::Real => new FloatLiteral(
+                value: \str_replace('_', '', $token->text),
+                start: $token->start,
+                end: $token->end,
+            ),
+            TokenKind::Variable => $numbering->parameter($token),
+            default => self::itemExpr($token),
+        };
     }
 }

@@ -844,6 +844,97 @@ final class ParseQueryTest extends TestCase
                 );
             },
         ];
+        yield 'limit without from' => [
+            'SELECT 1 LIMIT 2',
+            static function (StatementInterface $s): void {
+                $one = self::single($s);
+                self::assertCount(0, $one->from);
+                self::assertSame(
+                    '2',
+                    self::lit(
+                        $one->limit?->count,
+                        IntegerLiteral::class,
+                    )->value,
+                );
+            },
+        ];
+        yield 'limit after table alias' => [
+            'SELECT * FROM t AS x LIMIT 1',
+            static function (StatementInterface $s): void {
+                self::assertSame('x', self::from($s)[0]->alias?->text);
+                self::assertNotNull(self::single($s)->limit);
+            },
+        ];
+        yield 'limit after distinct' => [
+            'SELECT DISTINCT a FROM t LIMIT 1',
+            static function (StatementInterface $s): void {
+                $one = self::single($s);
+                self::assertSame(Distinct::Distinct, $one->distinct);
+                self::assertNotNull($one->limit);
+            },
+        ];
+        yield 'limit trailing semicolon' => [
+            'SELECT a FROM t LIMIT 5;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    '5',
+                    self::lit(
+                        self::single($s)->limit?->count,
+                        IntegerLiteral::class,
+                    )->value,
+                );
+            },
+        ];
+        yield 'limit offset trailing semicolon' => [
+            'SELECT a FROM t LIMIT 5 OFFSET 3;',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    '3',
+                    self::lit(
+                        self::single($s)->limit?->offset,
+                        IntegerLiteral::class,
+                    )->value,
+                );
+            },
+        ];
+        yield 'limit real literal' => [
+            'SELECT a FROM t LIMIT 1.5',
+            static function (StatementInterface $s): void {
+                self::assertSame(
+                    '1.5',
+                    self::lit(
+                        self::single($s)->limit?->count,
+                        FloatLiteral::class,
+                    )->value,
+                );
+            },
+        ];
+        yield 'limit parameter numbering' => [
+            'SELECT a FROM t LIMIT ? OFFSET :n',
+            static function (StatementInterface $s): void {
+                $limit = self::single($s)->limit;
+                $count = self::lit($limit?->count, Parameter::class);
+                self::assertSame('?', $count->prefix);
+                self::assertSame(1, $count->index);
+                $offset = self::lit($limit?->offset, Parameter::class);
+                self::assertSame('n', $offset->name);
+                self::assertSame(2, $offset->index);
+            },
+        ];
+        yield 'limit indexed parameter numbering' => [
+            'SELECT a FROM t LIMIT ?7 OFFSET ?',
+            static function (StatementInterface $s): void {
+                $limit = self::single($s)->limit;
+                self::assertSame(
+                    7,
+                    self::lit($limit?->count, Parameter::class)->index,
+                );
+                self::assertSame(
+                    8,
+                    self::lit($limit?->offset, Parameter::class)->index,
+                );
+            },
+        ];
         yield 'literals' => [
             'SELECT 1, 3.14, .5, 1., 1e5, 1.e5, 2.5e-3, 0x1F, 1_000, 0x1_F, \'it\'\'s\', X\'FF01\', NULL FROM t',
             static function (StatementInterface $s): void {
@@ -1379,6 +1470,16 @@ final class ParseQueryTest extends TestCase
             'SELECT * FROM a, b',
             static function (StatementInterface $s): void {
                 self::assertSame(JoinType::Comma, self::joinType($s));
+            },
+        ];
+        yield 'comma join three terms' => [
+            'SELECT * FROM a, b, c',
+            static function (StatementInterface $s): void {
+                $from = self::from($s);
+                self::assertCount(3, $from);
+                self::assertNull($from[0]->join);
+                self::assertSame(JoinType::Comma, $from[1]->join?->type);
+                self::assertSame(JoinType::Comma, $from[2]->join?->type);
             },
         ];
         yield 'nested join parens' => [
@@ -4168,6 +4269,21 @@ final class ParseQueryTest extends TestCase
         yield 'cast bare column' => ['SELECT cast FROM t;'];
         yield 'case as column name' => ['CREATE TABLE t (case INT);'];
         yield 'two statements' => ['BEGIN; COMMIT'];
+        yield 'limit without expression' => ['SELECT a FROM t LIMIT'];
+        yield 'limit offset without expression' => [
+            'SELECT a FROM t LIMIT 5 OFFSET',
+        ];
+        yield 'limit comma without expression' => [
+            'SELECT a FROM t LIMIT 5,',
+        ];
+        yield 'offset without limit' => ['SELECT a FROM t OFFSET 5'];
+        yield 'limit three expressions' => ['SELECT a FROM t LIMIT 1, 2, 3'];
+        yield 'limit comma form then offset' => [
+            'SELECT a FROM t LIMIT 1, 2 OFFSET 3',
+        ];
+        yield 'limit before from' => ['SELECT a LIMIT 1 FROM t'];
+        yield 'repeated limit' => ['SELECT a FROM t LIMIT 1 LIMIT 2'];
+        yield 'limit bare column' => ['SELECT a FROM t LIMIT a'];
     }
 
     #[DataProvider('invalidQueries')]

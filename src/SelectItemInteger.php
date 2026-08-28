@@ -35,6 +35,12 @@ final class SelectItemInteger extends AbstractSelectItem
                 $token->end,
                 $this->distinct,
             ),
+            TokenKind::Limit => new SelectLimit(
+                $this->start,
+                $token->end,
+                $this->distinct,
+                $this->completedTerms(),
+            ),
             TokenKind::Semicolon => new SelectItemIntegerSemicolon(
                 $this->start,
                 $this->end,
