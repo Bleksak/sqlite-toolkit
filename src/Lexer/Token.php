@@ -183,6 +183,7 @@ final readonly class Token
             TokenKind::StringLiteral => \str_replace("''", "'", $inner),
             TokenKind::DoubleQuoted => \str_replace('""', '"', $inner),
             TokenKind::Backquoted => \str_replace('``', '`', $inner),
+            TokenKind::Bracket => \str_replace(']]', ']', $inner),
             default => $inner,
         };
     }

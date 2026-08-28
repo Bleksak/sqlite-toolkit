@@ -21,6 +21,11 @@ final class SelectItemIdentifier extends AbstractSelectItem
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
+            TokenKind::As => new SelectItemIdentifierAs(
+                $this->start,
+                $token->end,
+                $this->distinct,
+            ),
             TokenKind::Comma => new SelectItemIdentifierComma(
                 $this->start,
                 $token->end,
@@ -37,7 +42,23 @@ final class SelectItemIdentifier extends AbstractSelectItem
                 null,
                 $this->distinct,
             ),
-            default => throw StateMachine::unexpected($token),
+            default => $token->kind->isName()
+                ? $this->aliased($token, $temporaryAst)
+                : throw StateMachine::unexpected($token),
         };
+    }
+
+    private function aliased(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): SelectItemIdentifierAliased {
+        AbstractSelectItem::addAlias($token, $temporaryAst);
+
+        return new SelectItemIdentifierAliased(
+            $this->start,
+            $token->end,
+            null,
+            $this->distinct,
+        );
     }
 }

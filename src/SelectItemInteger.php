@@ -20,6 +20,11 @@ final class SelectItemInteger extends AbstractSelectItem
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
+            TokenKind::As => new SelectItemIntegerAs(
+                $this->start,
+                $token->end,
+                $this->distinct,
+            ),
             TokenKind::Comma => new SelectItemIntegerComma(
                 $this->start,
                 $token->end,
@@ -36,7 +41,23 @@ final class SelectItemInteger extends AbstractSelectItem
                 null,
                 $this->distinct,
             ),
-            default => throw StateMachine::unexpected($token),
+            default => $token->kind->isName()
+                ? $this->aliased($token, $temporaryAst)
+                : throw StateMachine::unexpected($token),
         };
+    }
+
+    private function aliased(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): SelectItemIntegerAliased {
+        AbstractSelectItem::addAlias($token, $temporaryAst);
+
+        return new SelectItemIntegerAliased(
+            $this->start,
+            $token->end,
+            null,
+            $this->distinct,
+        );
     }
 }

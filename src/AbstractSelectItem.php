@@ -20,9 +20,12 @@ use Bleksak\SqliteParser\Lexer\Token;
 /**
  * A SELECT whose select-list items are all stars, integer literals
  * (a TRUE/FALSE boolean literal is one of them) or identifiers, in
- * any order, with an optional ALL/DISTINCT modifier and at most one
- * bare FROM table; the statement is complete and build() assembles
- * it.
+ * any order, each with an optional alias, with an optional
+ * ALL/DISTINCT modifier and at most one bare FROM table; the
+ * statement is complete and build() assembles it.
+ *
+ * The item nodes of the temporary tree hold an item token and,
+ * when an alias was consumed, the alias token right after it.
  *
  * @internal
  */
@@ -45,14 +48,18 @@ abstract class AbstractSelectItem implements StateInterface
         $items = [];
 
         foreach ($temporaryAst->children as $child) {
-            \assert($child instanceof Token);
+            \assert($child instanceof TemporaryAstNode);
+            $item = $child->children[0];
+            \assert($item instanceof Token);
+            $alias = $child->children[1] ?? null;
+            \assert($alias === null || $alias instanceof Token);
 
             $items[] = new SelectItem(
-                expr: self::itemExpr($child),
+                expr: self::itemExpr($item),
                 starTable: null,
-                alias: null,
-                start: $child->start,
-                end: $child->end,
+                alias: $alias === null ? null : self::aliasName($alias),
+                start: $item->start,
+                end: $alias?->end ?? $item->end,
             );
         }
 
@@ -81,6 +88,32 @@ abstract class AbstractSelectItem implements StateInterface
             start: $this->start,
             end: $this->end,
         );
+    }
+
+    /**
+     * Pushes the just-consumed item token as a new item node (a
+     * child node whose first child is the item token); an alias
+     * token, when consumed, is appended to the same node.
+     */
+    public static function addItem(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): void {
+        $node = new TemporaryAstNode();
+        $node->children[] = $token;
+        $temporaryAst->children[] = $node;
+    }
+
+    /** Appends the just-consumed alias token to the last item node. */
+    public static function addAlias(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): void {
+        $last = \array_key_last($temporaryAst->children);
+        \assert($last !== null);
+        $node = $temporaryAst->children[$last];
+        \assert($node instanceof TemporaryAstNode);
+        $node->children[] = $token;
     }
 
     /**
@@ -118,6 +151,26 @@ abstract class AbstractSelectItem implements StateInterface
                 $token->kind->value,
             )),
         };
+    }
+
+    /** The Name an alias token builds. */
+    private static function aliasName(Token $token): Name
+    {
+        $text = match ($token->kind) {
+            TokenKind::StringLiteral,
+            TokenKind::DoubleQuoted,
+            TokenKind::Backquoted,
+            TokenKind::Bracket,
+                => $token->unquoted(),
+            default => $token->text,
+        };
+
+        return new Name(
+            text: $text,
+            quoted: $text !== $token->text,
+            start: $token->start,
+            end: $token->end,
+        );
     }
 
     /** The FromTerm a bare FROM table token builds. */

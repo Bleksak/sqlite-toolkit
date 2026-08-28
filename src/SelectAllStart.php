@@ -48,7 +48,7 @@ final class SelectAllStart implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): SelectItemInteger {
-        $temporaryAst->children[] = $token;
+        AbstractSelectItem::addItem($token, $temporaryAst);
 
         return new SelectItemInteger(
             $this->start,
@@ -62,7 +62,7 @@ final class SelectAllStart implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): SelectItemIdentifier {
-        $temporaryAst->children[] = $token;
+        AbstractSelectItem::addItem($token, $temporaryAst);
 
         return new SelectItemIdentifier(
             $this->start,
@@ -76,7 +76,7 @@ final class SelectAllStart implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): SelectItemStar {
-        $temporaryAst->children[] = $token;
+        AbstractSelectItem::addItem($token, $temporaryAst);
 
         return new SelectItemStar(
             $this->start,

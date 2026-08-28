@@ -205,6 +205,98 @@ enum TokenKind: string
         return isset(Token::KEYWORDS[$this->value]);
     }
 
+    /**
+     * The 58 never-name keywords, plus the keyword forms of the
+     * context-sensitive words (never names; their demoted identifier
+     * forms are).
+     *
+     * @var list<self>
+     */
+    private const array NEVER_NAME = [
+        self::Add,
+        self::All,
+        self::Alter,
+        self::And,
+        self::As,
+        self::Autoincrement,
+        self::Between,
+        self::Case,
+        self::Check,
+        self::Collate,
+        self::Commit,
+        self::Constraint,
+        self::Create,
+        self::Default,
+        self::Deferrable,
+        self::Delete,
+        self::Distinct,
+        self::Drop,
+        self::Else,
+        self::Escape,
+        self::Except,
+        self::Exists,
+        self::Foreign,
+        self::From,
+        self::Group,
+        self::Having,
+        self::In,
+        self::Index,
+        self::Insert,
+        self::Intersect,
+        self::Into,
+        self::Is,
+        self::Isnull,
+        self::Join,
+        self::Limit,
+        self::Not,
+        self::Nothing,
+        self::Notnull,
+        self::Null,
+        self::On,
+        self::Or,
+        self::Order,
+        self::Primary,
+        self::References,
+        self::Returning,
+        self::Select,
+        self::Set,
+        self::Table,
+        self::Then,
+        self::To,
+        self::Transaction,
+        self::Union,
+        self::Unique,
+        self::Update,
+        self::Using,
+        self::Values,
+        self::When,
+        self::Where,
+        self::Window,
+        self::Over,
+        self::Filter,
+    ];
+
+    /**
+     * Whether this token kind is a legal name (alias, table, column
+     * or pragma name): any identifier (quoted or not), a string
+     * literal, TRUE/FALSE, or a keyword outside the never-name set.
+     */
+    public function isName(): bool
+    {
+        return match ($this) {
+            self::Identifier,
+            self::True,
+            self::False,
+            self::StringLiteral,
+            self::DoubleQuoted,
+            self::Backquoted,
+            self::Bracket,
+                => true,
+            default => $this->isKeyword()
+                && !\in_array($this, self::NEVER_NAME, true),
+        };
+    }
+
     /** Cross, full, inner, left, natural, outer, right. */
     public function isJoinKeyword(): bool
     {
