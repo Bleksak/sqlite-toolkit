@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Tests;
 
+use Bleksak\SqliteParser\Ast\Select;
+use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token;
 use Bleksak\SqliteParser\ParseError;
+use Bleksak\SqliteParser\Parser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -17,6 +20,71 @@ final class LexerTest extends TestCase
     private function tokenize(string $sql): array
     {
         return \array_values(\iterator_to_array(new Lexer($sql)->tokens()));
+    }
+
+    /**
+     * The chunk the lexer hands over is a batch, not a window: where
+     * its edge falls must not change a single token. These walk an
+     * input long enough to cross several edges and compare the chunked
+     * stream against the flat one token for token.
+     */
+    public function testChunkBoundariesDoNotChangeTheTokenStream(): void
+    {
+        // Long enough for several chunks, and with the words that are
+        // keywords only in one position spread through it, so an edge
+        // lands between one and the token it is decided by.
+        $sql = \str_repeat(
+            'SELECT sum(a) OVER (PARTITION BY b) AS over, window, filter '
+            . "FROM t WHERE x IN ('y', 'z');\n",
+            300,
+        );
+
+        $flat = $this->tokenize($sql);
+        $chunked = [];
+
+        foreach (new Lexer($sql)->tokenChunks() as $chunk) {
+            foreach ($chunk as $token) {
+                $chunked[] = $token;
+            }
+        }
+
+        self::assertGreaterThan(4096, \count($flat), 'crosses several chunks');
+        self::assertEquals($flat, $chunked);
+    }
+
+    public function testStatementSpanningChunksParsesAsOneStatement(): void
+    {
+        // One statement far longer than a chunk: the machine must not
+        // notice where the lexer stopped to hand tokens over.
+        $columns = \implode(', ', \array_map(
+            static fn(int $i): string => "c{$i} + {$i}",
+            \range(1, 5000),
+        ));
+
+        $nodes = new Parser()->parse("SELECT {$columns} FROM t");
+
+        self::assertCount(1, $nodes);
+        self::assertInstanceOf(Select::class, $nodes[0]);
+
+        $body = $nodes[0]->body;
+
+        self::assertInstanceOf(SingleSelect::class, $body);
+        self::assertCount(5000, $body->items);
+    }
+
+    public function testChunkEdgeOnAStatementTerminator(): void
+    {
+        // Walk the edge across a statement boundary: with a chunk of
+        // 1024, padding the first statement by one token at a time puts
+        // the edge on the semicolon, either side of it, and past it.
+        for ($pad = 1018; $pad <= 1030; $pad++) {
+            $filler = \implode(' + ', \array_fill(0, $pad, '1'));
+            $sql = "SELECT {$filler}; SELECT 2; SELECT 3";
+
+            $nodes = new Parser()->parse($sql);
+
+            self::assertCount(3, $nodes, "padding {$pad}");
+        }
     }
 
     public function testSelectOne(): void

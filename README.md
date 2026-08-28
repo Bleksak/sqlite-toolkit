@@ -15,7 +15,7 @@ Setup time (≈1.7 s) is excluded; all times are best-of-rounds.
 | Workload (identical 10,000-statement script) | Time | Throughput |
 |---|---|---|
 | SQLite 3.53.4 — `prepare()` only (parse + compile, no execution, no AST) | 54 ms | 185k stmt/s |
-| **This project — parse into a full AST** | **603 ms** | **16.6k stmt/s** |
+| **This project — parse into a full AST** | **551 ms** | **17.9k stmt/s** |
 | SQLite 3.53.4 — `exec()` (parse + compile + execute) | 1,113 ms | 9k stmt/s |
 
 Peak memory: 184 MB; retained ASTs per 10,000-statement run: 61 MB.

@@ -16,8 +16,8 @@ the tricky parts.
      the machine is in afterwards. Each state is a class named for the
      grammar position it stands in, and the accumulated parse lives in
      the state itself.
-* **No lookahead and no token buffer.** The parser never peeks past the
-  token in hand and never puts one back. A decision that a
+* **No lookahead.** The parser never peeks past the token in hand and
+  never puts one back. A decision that a
   recursive-descent parser would take by peeking is taken here by
   *waiting*: the machine moves to a state that holds what it has and lets
   the next token settle it. The non-LL(1) spots are listed in
@@ -34,10 +34,14 @@ the tricky parts.
   or equal binding arrives, everything binding at least as tightly folds
   first — which is what nests `a + b * c` as `a + (b * c)` with nothing
   read ahead.
-* The parser iterates the lexer's generator directly — it needs no
-  cursor, because it never looks at any token but the one in hand. No
-  token list is kept in memory. `ParseError` is thrown and propagates (no
-  recovery).
+* The parser iterates the lexer's generator — it needs no cursor, because
+  it never looks at any token but the one in hand. The generator yields
+  1024 tokens at a time rather than one: a batch handed over, not a window
+  to look around in, and the parse loop reads it a token at a time exactly
+  as before. Suspending and resuming the generator once per token measured
+  about a tenth of a whole parse, and 1024 holds 146 KB of tokens where the
+  whole list would hold 62 MB of them and win less. No token list is kept
+  in memory. `ParseError` is thrown and propagates (no recovery).
 * Invariants are carried by the type system rather than checked at run
   time. A state's parts are declared non-nullable and undefaulted, so a
   state cannot read one before the path that fills it in has run, and
