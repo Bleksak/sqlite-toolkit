@@ -39,6 +39,8 @@ final class SelectFrom implements StateInterface
             $this->distinct,
             null,
             null,
+            [],
+            null,
         );
     }
 

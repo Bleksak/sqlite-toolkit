@@ -6,9 +6,11 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
+use Bleksak\SqliteParser\Ast\Enum\JoinType;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\IntegerLiteral;
+use Bleksak\SqliteParser\Ast\Join;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
@@ -21,8 +23,9 @@ use Bleksak\SqliteParser\Lexer\Token;
  * A SELECT whose select-list items are all stars, qualified stars,
  * integer literals (a TRUE/FALSE boolean literal is one of them) or
  * identifiers, in any order, each with an optional alias, with an
- * optional ALL/DISTINCT modifier and at most one bare FROM table;
- * the statement is complete and build() assembles it.
+ * optional ALL/DISTINCT modifier and a FROM clause of comma-
+ * separated table terms, each optionally database-qualified and
+ * aliased; the statement is complete and build() assembles it.
  *
  * The item nodes of the temporary tree hold an item token and, when
  * consumed, the alias token or the star token of a qualified star
@@ -45,6 +48,10 @@ abstract class AbstractSelectItem implements StateInterface
         public ?Token $fromDb = null,
         /** The alias token of the FROM table, if consumed. */
         public ?Token $fromAlias = null,
+        /** @var list<FromTermContext> */
+        public array $fromTerms = [],
+        /** The comma token joining the in-progress from-term, if any. */
+        public ?Token $fromComma = null,
     ) {}
 
     #[\Override]
@@ -85,13 +92,21 @@ abstract class AbstractSelectItem implements StateInterface
             );
         }
 
-        $from = $this->fromTable === null
-            ? []
-            : [self::fromTerm(
+        $terms = $this->fromTerms;
+        if ($this->fromTable !== null) {
+            $terms[] = new FromTermContext(
                 $this->fromTable,
                 $this->fromDb,
                 $this->fromAlias,
-            )];
+                $this->fromComma,
+            );
+        }
+
+        $from = [];
+
+        foreach ($terms as $term) {
+            $from[] = self::fromTerm($term);
+        }
 
         $body = new SingleSelect(
             distinct: $this->distinct,
@@ -203,17 +218,38 @@ abstract class AbstractSelectItem implements StateInterface
     }
 
     /**
-     * The FromTerm of the FROM clause: a table name, possibly
-     * database-qualified, with the optional alias when consumed.
+     * The completed from-terms: the terms so far plus the in-
+     * progress term, which is complete once joined or terminated.
+     *
+     * @return list<FromTermContext>
      */
-    private static function fromTerm(
-        Token $table,
-        ?Token $db,
-        ?Token $alias,
-    ): FromTerm {
+    final protected function completedTerms(): array
+    {
+        \assert($this->fromTable !== null);
+
+        return [
+            ...$this->fromTerms,
+            new FromTermContext(
+                $this->fromTable,
+                $this->fromDb,
+                $this->fromAlias,
+            ),
+        ];
+    }
+
+    /**
+     * The FromTerm a completed from-term context builds: a table
+     * name, possibly database-qualified, with the optional alias
+     * and, for non-first terms, the comma join.
+     */
+    private static function fromTerm(FromTermContext $term): FromTerm
+    {
+        $table = $term->table;
+        $end = $term->alias?->end ?? $table->end;
+
         $source = new FromSource(
             name: self::nameOf($table),
-            db: $db === null ? null : self::nameOf($db),
+            db: $term->db === null ? null : self::nameOf($term->db),
             funcArgs: [],
             select: null,
             parenTerms: [],
@@ -223,11 +259,19 @@ abstract class AbstractSelectItem implements StateInterface
 
         return new FromTerm(
             source: $source,
-            alias: $alias === null ? null : self::nameOf($alias),
+            alias: $term->alias === null ? null : self::nameOf($term->alias),
             indexHint: null,
-            join: null,
+            join: $term->joinToken === null
+                ? null
+                : new Join(
+                    type: JoinType::Comma,
+                    on: null,
+                    using: [],
+                    start: $term->joinToken->start,
+                    end: $end,
+                ),
             start: $table->start,
-            end: $alias?->end ?? $table->end,
+            end: $end,
         );
     }
 }

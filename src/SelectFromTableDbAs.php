@@ -25,6 +25,10 @@ final class SelectFromTableDbAs implements StateInterface
         public Distinct $distinct,
         /** The database-name token of the FROM clause. */
         public ?Token $fromDb,
+        /** @var list<FromTermContext> */
+        public array $fromTerms,
+        /** The comma token joining the in-progress from-term. */
+        public ?Token $fromComma,
     ) {}
 
     #[\Override]
@@ -43,6 +47,8 @@ final class SelectFromTableDbAs implements StateInterface
             $this->distinct,
             $this->fromDb,
             $token,
+            $this->fromTerms,
+            $this->fromComma,
         );
     }
 

@@ -10,7 +10,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 
 /**
  * @api SELECT, select-list items, a bare FROM table, and the table
- * alias have been consumed; the trailing semicolon is expected.
+ * alias have been consumed; a comma for the next from-term or the
+ * trailing semicolon is expected.
  */
 final class SelectFromTableAliased extends AbstractSelectItem
 {
@@ -27,6 +28,10 @@ final class SelectFromTableAliased extends AbstractSelectItem
         ?Token $fromDb,
         /** The alias token of the FROM table. */
         Token $fromAlias,
+        /** @var list<FromTermContext> */
+        public array $fromTerms,
+        /** The comma token joining the in-progress from-term. */
+        public ?Token $fromComma,
     ) {
         parent::__construct(
             $start,
@@ -35,6 +40,8 @@ final class SelectFromTableAliased extends AbstractSelectItem
             $distinct,
             $fromDb,
             $fromAlias,
+            $fromTerms,
+            $fromComma,
         );
     }
 
@@ -44,13 +51,22 @@ final class SelectFromTableAliased extends AbstractSelectItem
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
+            TokenKind::Comma => new SelectFromComma(
+                $this->start,
+                $token->end,
+                $this->distinct,
+                $this->completedTerms(),
+                $token,
+            ),
             TokenKind::Semicolon => new SelectFromTableSemicolon(
                 $this->start,
                 $this->end,
-                $this->fromTable,
+                null,
                 $this->distinct,
                 null,
-                $this->fromAlias,
+                null,
+                $this->completedTerms(),
+                null,
             ),
             default => throw StateMachine::unexpected($token),
         };

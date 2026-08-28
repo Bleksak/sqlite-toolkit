@@ -23,6 +23,10 @@ final class SelectFromTableAs implements StateInterface
         public ?Token $fromTable,
         /** The ALL/DISTINCT modifier of the select. */
         public Distinct $distinct,
+        /** @var list<FromTermContext> */
+        public array $fromTerms,
+        /** The comma token joining the in-progress from-term. */
+        public ?Token $fromComma,
     ) {}
 
     #[\Override]
@@ -41,6 +45,8 @@ final class SelectFromTableAs implements StateInterface
             $this->distinct,
             null,
             $token,
+            $this->fromTerms,
+            $this->fromComma,
         );
     }
 

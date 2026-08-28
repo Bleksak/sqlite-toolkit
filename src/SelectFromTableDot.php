@@ -24,6 +24,10 @@ final class SelectFromTableDot implements StateInterface
         public ?Token $fromTable,
         /** The ALL/DISTINCT modifier of the select. */
         public Distinct $distinct,
+        /** @var list<FromTermContext> */
+        public array $fromTerms,
+        /** The comma token joining the in-progress from-term. */
+        public ?Token $fromComma,
     ) {}
 
     #[\Override]
@@ -42,6 +46,8 @@ final class SelectFromTableDot implements StateInterface
             $this->distinct,
             $this->fromTable,
             null,
+            $this->fromTerms,
+            $this->fromComma,
         );
     }
 

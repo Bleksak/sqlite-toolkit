@@ -9,8 +9,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 
 /**
  * @api SELECT, select-list items, and a database-qualified FROM
- * table have been consumed; the table alias or the trailing
- * semicolon is expected.
+ * table have been consumed; the table alias, a comma for the next
+ * from-term, or the trailing semicolon is expected.
  */
 final class SelectFromTableDb extends AbstractSelectItem
 {
@@ -26,13 +26,24 @@ final class SelectFromTableDb extends AbstractSelectItem
                 $this->fromTable,
                 $this->distinct,
                 $this->fromDb,
+                $this->fromTerms,
+                $this->fromComma,
+            ),
+            TokenKind::Comma => new SelectFromComma(
+                $this->start,
+                $token->end,
+                $this->distinct,
+                $this->completedTerms(),
+                $token,
             ),
             TokenKind::Semicolon => new SelectFromTableSemicolon(
                 $this->start,
                 $this->end,
-                $this->fromTable,
+                null,
                 $this->distinct,
-                $this->fromDb,
+                null,
+                null,
+                $this->completedTerms(),
                 null,
             ),
             default => $token->kind->isName()
@@ -50,6 +61,8 @@ final class SelectFromTableDb extends AbstractSelectItem
             $this->distinct,
             $this->fromDb,
             $token,
+            $this->fromTerms,
+            $this->fromComma,
         );
     }
 }
