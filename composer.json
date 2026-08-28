@@ -15,7 +15,8 @@
         }
     },
     "suggest": {
-        "ext-apcu": "To cache parsed ASTs between requests with ApcuAstCache (about 5x faster than parsing). Not needed otherwise: MemoryAstCache requires no extension."
+        "ext-apcu": "To cache parsed ASTs between requests with ApcuAstCache (about 5x faster than parsing). Not needed otherwise: MemoryAstCache requires no extension.",
+        "ext-igbinary": "With ext-apcu and apc.serializer=igbinary, cached ASTs deserialize faster and take a third of the space. A fetch costs only what deserializing costs, so this is what moves that number."
     },
     "authors": [
         {

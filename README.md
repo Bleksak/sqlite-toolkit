@@ -62,9 +62,10 @@ migration:
 
 | | Time | Speedup |
 |---|---|---|
-| No cache | 112.2 ms | 1.0x |
+| No cache | 112.0 ms | 1.0x |
 | `MemoryAstCache` | **0.9 ms** | **130x** |
-| `ApcuAstCache` | 29.5 ms | 3.8x |
+| `ApcuAstCache` | 29.1 ms | 3.8x |
+| `ApcuAstCache`, `apc.serializer=igbinary` | 21.7 ms | 5.2x |
 | `MemoryAstCache` in front of `ApcuAstCache` | 1.0 ms | 115x |
 
 Which to use depends on how long your processes live. In a worker that stays
@@ -75,10 +76,15 @@ what a cold process gets, and it is the honest number for PHP-FPM.
 
 `ext-apcu` is a suggestion, never a requirement: `ApcuAstCache` is the only
 file that knows APCu exists, it refuses to construct without it rather than
-pretending to cache, and `MemoryAstCache` needs no extension at all. An APCu
-fetch costs exactly what deserializing the AST costs — the shared-memory read
-does not show up beside it — so a faster serializer is the thing that moves
-that number.
+pretending to cache, and `MemoryAstCache` needs no extension at all.
+
+An APCu fetch costs exactly what deserializing the AST costs — the
+shared-memory read does not show up beside it — which makes the serializer
+the thing worth changing. With `ext-igbinary` installed and
+`apc.serializer=igbinary` set, the large statement above deserializes in
+8.7 us rather than 14.1, entries take 2,613 bytes rather than 7,929, and the
+cache goes from 3.8x to 5.2x. Nothing in the library knows about it; it is a
+php.ini line.
 
 Caching is safe because every AST node is `readonly`. A hit hands back the
 same nodes to every caller and nobody can change them underneath anyone else,
