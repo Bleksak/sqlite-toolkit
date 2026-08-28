@@ -24,7 +24,10 @@ final class SelectItemDone extends AbstractCompleteSelect
                 $this->context,
                 $token->end,
             ),
-            TokenKind::From => new SelectFrom($this->context, $token->end),
+            TokenKind::From => SelectFromHost::begin(
+                $this->context,
+                $token->end,
+            ),
             TokenKind::Where => SelectWhereHost::begin(
                 $this->context,
                 $token->end,
