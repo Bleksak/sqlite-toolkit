@@ -316,7 +316,6 @@ final class ExpressionStack
     }
 
     /** Folds the operator on top into its operands. */
-    /** Folds the operator on top into its operands. */
     private function foldOnce(): void
     {
         $operator = $this->operators[$this->topIndex()];
