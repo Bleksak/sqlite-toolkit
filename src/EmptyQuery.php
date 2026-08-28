@@ -23,7 +23,10 @@ final class EmptyQuery implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        return new SelectCoreStart($token->start, $token->end);
+        return new SelectCoreStart(
+            new SelectContext($token->start),
+            $token->end,
+        );
     }
 
     #[\Override]

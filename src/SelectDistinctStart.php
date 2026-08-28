@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
@@ -16,8 +14,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SelectDistinctStart implements StateInterface
 {
     public function __construct(
-        /** Offset of the SELECT keyword. */
-        public int $start,
+        /** The clauses of the select read so far. */
+        public SelectContext $context,
         /** Offset just after DISTINCT. */
         public int $end,
     ) {}
@@ -27,62 +25,15 @@ final class SelectDistinctStart implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        return match ($token->kind) {
-            TokenKind::Integer,
-            TokenKind::True,
-            TokenKind::False,
-                => $this->integer($token, $temporaryAst),
-            TokenKind::Identifier => $this->identifier($token, $temporaryAst),
-            TokenKind::Star => $this->star($token, $temporaryAst),
-            default => throw StateMachine::unexpected($token),
-        };
+        return SelectItemHost::begin($this->context, $this->end)->next(
+            $token,
+            $temporaryAst,
+        );
     }
 
     #[\Override]
     public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
-    }
-
-    private function integer(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): SelectItemInteger {
-        AbstractSelectItem::addItem($token, $temporaryAst);
-
-        return new SelectItemInteger(
-            $this->start,
-            $token->end,
-            null,
-            Distinct::Distinct,
-        );
-    }
-
-    private function identifier(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): SelectItemIdentifier {
-        AbstractSelectItem::addItem($token, $temporaryAst);
-
-        return new SelectItemIdentifier(
-            $this->start,
-            $token->end,
-            null,
-            Distinct::Distinct,
-        );
-    }
-
-    private function star(
-        Token $token,
-        TemporaryAstNode $temporaryAst,
-    ): SelectItemStar {
-        AbstractSelectItem::addItem($token, $temporaryAst);
-
-        return new SelectItemStar(
-            $this->start,
-            $token->end,
-            null,
-            Distinct::Distinct,
-        );
     }
 }

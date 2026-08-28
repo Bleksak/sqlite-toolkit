@@ -52,6 +52,7 @@ final class ExpressionOperand implements StateInterface
             TokenKind::BitNot => $this->prefix(UnaryOperator::BitNot, $token),
             TokenKind::Not => $this->prefix(UnaryOperator::Not, $token),
             TokenKind::LeftParen => $this->open($token),
+            TokenKind::Star => $this->star($token),
             default => $token->kind->isExpressionName()
                 ? new ExpressionName($this->stack, $this->host, $token)
                 : throw StateMachine::unexpected($token),
@@ -69,6 +70,23 @@ final class ExpressionOperand implements StateInterface
         $this->stack->pushPrefix(new PendingUnary($op, $token->start));
 
         return new self($this->stack, $this->host, $token->end);
+    }
+
+    /**
+     * A "*" here is the select-list star, but only where the host
+     * allows it and only as the whole item — "a * b" reaches the
+     * operator position instead, and "-*" is a syntax error.
+     */
+    private function star(Token $token): StateInterface
+    {
+        if (
+            !$this->host instanceof StarHostInterface
+            || !$this->stack->atStart()
+        ) {
+            throw StateMachine::unexpected($token);
+        }
+
+        return $this->host->star($token);
     }
 
     private function open(Token $token): self

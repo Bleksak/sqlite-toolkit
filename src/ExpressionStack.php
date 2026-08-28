@@ -57,6 +57,20 @@ final class ExpressionStack
         return $this->frames !== [];
     }
 
+    /**
+     * Whether nothing has been read yet, so the next token starts the
+     * whole expression. Only there can "*" be the select-list star
+     * rather than multiplication.
+     */
+    public function atStart(): bool
+    {
+        return (
+            $this->operands === []
+            && $this->operators === []
+            && $this->frames === []
+        );
+    }
+
     /** Pushes a completed operand. */
     public function pushOperand(AbstractExpr $operand): void
     {

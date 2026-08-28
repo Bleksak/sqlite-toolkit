@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteParser\Ast\AbstractExpr;
 
 /**
- * The LIMIT clause as it is being assembled: the limit-expression
- * token and, once consumed, the offset-expression token — the one
- * after OFFSET or the second one of "LIMIT a, b".
+ * The LIMIT clause as it is being assembled: the limit expression
+ * and, once read, the offset expression — the one after OFFSET or
+ * the second one of "LIMIT a, b".
  *
  * @internal
  */
-final class LimitContext
+final readonly class LimitContext
 {
     public function __construct(
-        /** The limit-expression token. */
-        public Token $count,
-        /** The offset-expression token, if one was consumed. */
-        public ?Token $offset = null,
+        /** The limit expression. */
+        public AbstractExpr $count,
+        /** The offset expression, if one was read. */
+        public ?AbstractExpr $offset = null,
     ) {}
 }

@@ -1660,10 +1660,7 @@ final class ParseQueryTest extends TestCase
                 ] as $i => $expected) {
                     self::assertSame(
                         $expected,
-                        self::lit(
-                            $exprs[$i + 1],
-                            DotPath::class,
-                        )->parts[0]->text,
+                        self::lit($exprs[$i + 1], Name::class)->text,
                         "column {$expected}",
                     );
                 }
@@ -3813,7 +3810,11 @@ final class ParseQueryTest extends TestCase
         yield 'collate right of concat' => [
             'a || b COLLATE x',
             static function (AbstractExpr $e): void {
-                self::assertInstanceOf(CollateExpr::class, $e);
+                self::assertSame(BinaryOperator::Concat, self::bin($e)->op);
+                self::assertInstanceOf(
+                    CollateExpr::class,
+                    self::bin($e)->right,
+                );
             },
         ];
         yield 'precedence: equality looser than comparison' => [
@@ -3912,7 +3913,7 @@ final class ParseQueryTest extends TestCase
                 $like = $e;
                 self::assertSame(LikeOp::Like, $like->op);
                 self::assertFalse($like->not);
-                self::assertInstanceOf(DotPath::class, $like->escape);
+                self::assertInstanceOf(Name::class, $like->escape);
             },
         ];
         yield 'not like' => [
@@ -4286,7 +4287,6 @@ final class ParseQueryTest extends TestCase
         ];
         yield 'limit before from' => ['SELECT a LIMIT 1 FROM t'];
         yield 'repeated limit' => ['SELECT a FROM t LIMIT 1 LIMIT 2'];
-        yield 'limit bare column' => ['SELECT a FROM t LIMIT a'];
     }
 
     #[DataProvider('invalidQueries')]

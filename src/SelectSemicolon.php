@@ -7,10 +7,10 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SELECT, a single integer-literal item, and the trailing
- * semicolon have been consumed; only the end of input is expected.
+ * @api The trailing semicolon has been consumed; only the end of
+ * input is expected.
  */
-final class SelectItemIntegerSemicolon extends AbstractSelectItem
+final class SelectSemicolon extends AbstractCompleteSelect
 {
     #[\Override]
     public function next(

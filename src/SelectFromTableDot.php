@@ -5,28 +5,23 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SELECT, select-list items, a bare FROM table, and the dot
- * of a database qualification have been consumed; the database
- * name is expected.
+ * @api A FROM table and the dot of a database qualification have been
+ * consumed; the table name is expected. What was read before the dot
+ * turns out to be the database name.
  */
 final class SelectFromTableDot implements StateInterface
 {
     public function __construct(
-        /** Offset of the SELECT keyword. */
-        public int $start,
+        /** The clauses of the select read so far. */
+        public SelectContext $context,
         /** Offset just after the dot. */
         public int $end,
-        /** The table-name token of the FROM clause. */
-        public ?Token $fromTable,
-        /** The ALL/DISTINCT modifier of the select. */
-        public Distinct $distinct,
-        /** @var list<FromTermContext> */
-        public array $fromTerms,
-        /** The comma token joining the in-progress from-term. */
+        /** The database-name token. */
+        public Token $fromDb,
+        /** The comma token that joined this term, if not the first. */
         public ?Token $fromComma,
     ) {}
 
@@ -40,13 +35,11 @@ final class SelectFromTableDot implements StateInterface
         }
 
         return new SelectFromTableDb(
-            $this->start,
+            $this->context,
             $token->end,
             $token,
-            $this->distinct,
-            $this->fromTable,
+            $this->fromDb,
             null,
-            $this->fromTerms,
             $this->fromComma,
         );
     }

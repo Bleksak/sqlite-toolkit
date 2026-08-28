@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
@@ -29,6 +30,10 @@ final class ExpressionNameDot implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
+        if ($token->kind === TokenKind::Star) {
+            return $this->qualifiedStar($token);
+        }
+
         if (!$token->kind->isName()) {
             throw StateMachine::unexpected($token);
         }
@@ -45,5 +50,21 @@ final class ExpressionNameDot implements StateInterface
     public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
+    }
+
+    /**
+     * "table.*" is a select-list item of its own, so it is only legal
+     * where the host allows it and only as the whole item.
+     */
+    private function qualifiedStar(Token $token): StateInterface
+    {
+        if (
+            !$this->host instanceof StarHostInterface
+            || !$this->stack->atStart()
+        ) {
+            throw StateMachine::unexpected($token);
+        }
+
+        return $this->host->qualifiedStar($this->first, $token);
     }
 }

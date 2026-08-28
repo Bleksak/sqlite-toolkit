@@ -5,27 +5,24 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SELECT, select-list items, a bare FROM table, and AS have
- * been consumed; the table alias is expected.
+ * @api A FROM table and AS have been consumed; the table alias is
+ * expected.
  */
 final class SelectFromTableAs implements StateInterface
 {
     public function __construct(
-        /** Offset of the SELECT keyword. */
-        public int $start,
+        /** The clauses of the select read so far. */
+        public SelectContext $context,
         /** Offset just after AS. */
         public int $end,
-        /** The table-name token of the FROM clause. */
-        public ?Token $fromTable,
-        /** The ALL/DISTINCT modifier of the select. */
-        public Distinct $distinct,
-        /** @var list<FromTermContext> */
-        public array $fromTerms,
-        /** The comma token joining the in-progress from-term. */
+        /** The table-name token. */
+        public Token $fromTable,
+        /** Its database-name token, if the table is qualified. */
+        public ?Token $fromDb,
+        /** The comma token that joined this term, if not the first. */
         public ?Token $fromComma,
     ) {}
 
@@ -39,13 +36,11 @@ final class SelectFromTableAs implements StateInterface
         }
 
         return new SelectFromTableAliased(
-            $this->start,
+            $this->context,
             $token->end,
             $this->fromTable,
-            $this->distinct,
-            null,
+            $this->fromDb,
             $token,
-            $this->fromTerms,
             $this->fromComma,
         );
     }

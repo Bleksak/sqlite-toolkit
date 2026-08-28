@@ -5,22 +5,21 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SELECT, select-list items, and FROM have been consumed; the
- * from-term (table name, possibly database-qualified) is expected.
+ * @api FROM has been consumed; the from-term (a table name, possibly
+ * database-qualified) is expected.
  */
 final class SelectFrom implements StateInterface
 {
     public function __construct(
-        /** Offset of the SELECT keyword. */
-        public int $start,
+        /** The clauses of the select read so far. */
+        public SelectContext $context,
         /** Offset just after FROM. */
         public int $end,
-        /** The ALL/DISTINCT modifier of the select. */
-        public Distinct $distinct,
+        /** The comma token joining this term, if it is not the first. */
+        public ?Token $comma = null,
     ) {}
 
     #[\Override]
@@ -33,14 +32,12 @@ final class SelectFrom implements StateInterface
         }
 
         return new SelectFromTable(
-            $this->start,
+            $this->context,
             $token->end,
             $token,
-            $this->distinct,
             null,
             null,
-            [],
-            null,
+            $this->comma,
         );
     }
 

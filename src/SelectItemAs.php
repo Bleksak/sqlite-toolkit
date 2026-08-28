@@ -5,22 +5,19 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SELECT, an integer-literal select-list item, and AS have
- * been consumed; the alias name is expected.
+ * @api A select-list item and AS have been consumed; the alias name
+ * is expected.
  */
-final class SelectItemIntegerAs implements StateInterface
+final class SelectItemAs implements StateInterface
 {
     public function __construct(
-        /** Offset of the SELECT keyword. */
-        public int $start,
+        /** The clauses of the select, with this item already added. */
+        public SelectContext $context,
         /** Offset just after AS. */
         public int $end,
-        /** The ALL/DISTINCT modifier of the select. */
-        public Distinct $distinct,
     ) {}
 
     #[\Override]
@@ -32,13 +29,9 @@ final class SelectItemIntegerAs implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        AbstractSelectItem::addToLastItem($token, $temporaryAst);
-
-        return new SelectItemIntegerAliased(
-            $this->start,
+        return new SelectItemDone(
+            $this->context->withAliasedLastItem(ExpressionPath::name($token)),
             $token->end,
-            null,
-            $this->distinct,
         );
     }
 
