@@ -13,14 +13,15 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
+use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * A SELECT whose select-list items are all integer literals (a
- * TRUE/FALSE boolean literal is one of them) or identifiers, in any
- * order, with at most one bare FROM table; the statement is complete
- * and build() assembles it.
+ * A SELECT whose select-list items are all stars, integer literals
+ * (a TRUE/FALSE boolean literal is one of them) or identifiers, in
+ * any order, with at most one bare FROM table; the statement is
+ * complete and build() assembles it.
  *
  * @internal
  */
@@ -108,6 +109,7 @@ abstract class AbstractSelectItem implements StateInterface
                 start: $token->start,
                 end: $token->end,
             ),
+            TokenKind::Star => new Star(start: $token->start, end: $token->end),
             default => throw new \LogicException(\sprintf(
                 'unreachable: item token %s',
                 $token->kind->value,

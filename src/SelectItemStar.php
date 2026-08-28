@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bleksak\SqliteParser;
+
+use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
+use Bleksak\SqliteParser\Lexer\Token;
+
+/**
+ * @api SELECT and a star select-list item have been consumed; a
+ * comma, FROM, the trailing semicolon, or the end of input is
+ * expected.
+ */
+final class SelectItemStar extends AbstractSelectItem
+{
+    #[\Override]
+    public function next(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): StateInterface {
+        return match ($token->kind) {
+            TokenKind::Comma => new SelectItemStarComma(
+                $this->start,
+                $token->end,
+            ),
+            TokenKind::From => new SelectFrom($this->start, $token->end),
+            TokenKind::Semicolon => new SelectItemStarSemicolon(
+                $this->start,
+                $this->end,
+            ),
+            default => throw StateMachine::unexpected($token),
+        };
+    }
+}

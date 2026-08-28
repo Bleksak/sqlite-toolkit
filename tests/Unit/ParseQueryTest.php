@@ -199,7 +199,10 @@ final class ParseQueryTest extends TestCase
                 $item = self::single($s)->items[0];
                 self::assertInstanceOf(Star::class, $item->expr);
                 self::assertNull($item->starTable);
-                self::assertSame('TRUE', self::from($s)[0]->source->name?->text);
+                self::assertSame(
+                    'TRUE',
+                    self::from($s)[0]->source->name?->text,
+                );
             },
         ];
         yield 'star from false table' => [
@@ -208,7 +211,10 @@ final class ParseQueryTest extends TestCase
                 $item = self::single($s)->items[0];
                 self::assertInstanceOf(Star::class, $item->expr);
                 self::assertNull($item->starTable);
-                self::assertSame('FALSE', self::from($s)[0]->source->name?->text);
+                self::assertSame(
+                    'FALSE',
+                    self::from($s)[0]->source->name?->text,
+                );
             },
         ];
         yield 'aliases' => [

@@ -32,6 +32,7 @@ final class SelectCoreStart implements StateInterface
             TokenKind::False,
                 => $this->integer($token, $temporaryAst),
             TokenKind::Identifier => $this->identifier($token, $temporaryAst),
+            TokenKind::Star => $this->star($token, $temporaryAst),
             default => throw StateMachine::unexpected($token),
         };
     }
@@ -58,5 +59,14 @@ final class SelectCoreStart implements StateInterface
         $temporaryAst->children[] = $token;
 
         return new SelectItemIdentifier($this->start, $token->end);
+    }
+
+    private function star(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): SelectItemStar {
+        $temporaryAst->children[] = $token;
+
+        return new SelectItemStar($this->start, $token->end);
     }
 }
