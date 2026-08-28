@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
-use Bleksak\SqliteParser\Ast\Precedence;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -242,84 +241,68 @@ final class ExpressionOperator implements StateInterface
     }
 
     /** The pending operator a plain infix token pushes, if it is one. */
+    /**
+     * The plain binary operators, by the spelling of the token that
+     * starts one.
+     *
+     * A map rather than a match because a match over enum cases is a
+     * linear scan. This is asked of every token that no operator form
+     * above claimed, and most of those are not operators at all — they
+     * end the expression — so most of the asking was eighteen
+     * comparisons on the way to null. It is one lookup either way now.
+     *
+     * @var array<string, BinaryOperator>
+     */
+    private const array BINARY_OPERATORS = [
+        TokenKind::Or->value => BinaryOperator::Or,
+        TokenKind::Equal->value => BinaryOperator::Equal,
+        TokenKind::NotEqual->value => BinaryOperator::NotEqual,
+        TokenKind::LessThan->value => BinaryOperator::Less,
+        TokenKind::LessEqual->value => BinaryOperator::LessEqual,
+        TokenKind::GreaterThan->value => BinaryOperator::Greater,
+        TokenKind::GreaterEqual->value => BinaryOperator::GreaterEqual,
+        TokenKind::BitAnd->value => BinaryOperator::BitAnd,
+        TokenKind::BitOr->value => BinaryOperator::BitOr,
+        TokenKind::LeftShift->value => BinaryOperator::ShiftLeft,
+        TokenKind::RightShift->value => BinaryOperator::ShiftRight,
+        TokenKind::Plus->value => BinaryOperator::Plus,
+        TokenKind::Minus->value => BinaryOperator::Minus,
+        TokenKind::Star->value => BinaryOperator::Multiply,
+        TokenKind::Slash->value => BinaryOperator::Divide,
+        TokenKind::Percent->value => BinaryOperator::Modulo,
+        TokenKind::Concat->value => BinaryOperator::Concat,
+        // Pointer is missing on purpose: one token kind spells two
+        // operators, and only the text says which. See pointer().
+    ];
+
     private static function binaryOperator(Token $token): ?PendingBinary
     {
-        return match ($token->kind) {
-            TokenKind::Or => new PendingBinary(
-                BinaryOperator::Or,
-                Precedence::Or,
-            ),
-            TokenKind::Equal => new PendingBinary(
-                BinaryOperator::Equal,
-                Precedence::Equality,
-            ),
-            TokenKind::NotEqual => new PendingBinary(
-                BinaryOperator::NotEqual,
-                Precedence::Equality,
-            ),
-            TokenKind::LessThan => new PendingBinary(
-                BinaryOperator::Less,
-                Precedence::Comparison,
-            ),
-            TokenKind::LessEqual => new PendingBinary(
-                BinaryOperator::LessEqual,
-                Precedence::Comparison,
-            ),
-            TokenKind::GreaterThan => new PendingBinary(
-                BinaryOperator::Greater,
-                Precedence::Comparison,
-            ),
-            TokenKind::GreaterEqual => new PendingBinary(
-                BinaryOperator::GreaterEqual,
-                Precedence::Comparison,
-            ),
-            TokenKind::BitAnd => new PendingBinary(
-                BinaryOperator::BitAnd,
-                Precedence::Bitwise,
-            ),
-            TokenKind::BitOr => new PendingBinary(
-                BinaryOperator::BitOr,
-                Precedence::Bitwise,
-            ),
-            TokenKind::LeftShift => new PendingBinary(
-                BinaryOperator::ShiftLeft,
-                Precedence::Bitwise,
-            ),
-            TokenKind::RightShift => new PendingBinary(
-                BinaryOperator::ShiftRight,
-                Precedence::Bitwise,
-            ),
-            TokenKind::Plus => new PendingBinary(
-                BinaryOperator::Plus,
-                Precedence::Additive,
-            ),
-            TokenKind::Minus => new PendingBinary(
-                BinaryOperator::Minus,
-                Precedence::Additive,
-            ),
-            TokenKind::Star => new PendingBinary(
-                BinaryOperator::Multiply,
-                Precedence::Multiplicative,
-            ),
-            TokenKind::Slash => new PendingBinary(
-                BinaryOperator::Divide,
-                Precedence::Multiplicative,
-            ),
-            TokenKind::Percent => new PendingBinary(
-                BinaryOperator::Modulo,
-                Precedence::Multiplicative,
-            ),
-            TokenKind::Concat => new PendingBinary(
-                BinaryOperator::Concat,
-                Precedence::Concat,
-            ),
-            TokenKind::Pointer => new PendingBinary(
-                $token->text === BinaryOperator::ArrowArrow->value
-                    ? BinaryOperator::ArrowArrow
-                    : BinaryOperator::Arrow,
-                Precedence::Concat,
-            ),
-            default => null,
-        };
+        $operator = self::BINARY_OPERATORS[$token->kind->value] ?? null;
+
+        if ($operator === null) {
+            return $token->kind === TokenKind::Pointer
+                ? self::pending(self::pointer($token))
+                : null;
+        }
+
+        return self::pending($operator);
+    }
+
+    /** "->" and "->>" are one token kind; the text tells them apart. */
+    private static function pointer(Token $token): BinaryOperator
+    {
+        return $token->text === BinaryOperator::ArrowArrow->value
+            ? BinaryOperator::ArrowArrow
+            : BinaryOperator::Arrow;
+    }
+
+    /**
+     * An operator waiting for its right operand. How tightly it binds
+     * is the operator's own answer, so this does not have to hold a
+     * second copy of the table that says.
+     */
+    private static function pending(BinaryOperator $operator): PendingBinary
+    {
+        return new PendingBinary($operator, $operator->precedence());
     }
 }
