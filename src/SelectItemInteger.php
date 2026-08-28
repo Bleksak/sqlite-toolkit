@@ -12,7 +12,7 @@ use Bleksak\SqliteParser\Lexer\Token;
  * consumed; a comma, the trailing semicolon, or the end of input is
  * expected.
  */
-final class SelectItemInteger extends AbstractSelectIntegerItem
+final class SelectItemInteger extends AbstractSelectItem
 {
     #[\Override]
     public function next(
