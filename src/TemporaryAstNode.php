@@ -11,7 +11,7 @@ use Bleksak\SqliteParser\Lexer\Token;
  * the actual shape of the statement; build() finalizes it into the
  * AST.
  */
-final class TempAstNode
+final class TemporaryAstNode
 {
     /**
      * The children of this node, in source order: raw tokens and

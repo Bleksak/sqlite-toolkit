@@ -12,7 +12,7 @@ use Bleksak\SqliteParser\Lexer\Token;
  *
  * The Parser asks the token stream for tokens and feeds each one to
  * accept(). The machine keeps $currentState — the state object that
- * holds the accumulated parse — and $tempAst, the root of the
+ * holds the accumulated parse — and $temporaryAst, the root of the
  * in-progress AST tree. When the stream is exhausted, build()
  * finalizes the tree and returns the AST.
  */
@@ -24,7 +24,7 @@ final class StateMachine
      * The root of the in-progress AST tree — the actual shape being
      * built. Null while the query is empty (nothing to build).
      */
-    private ?TempAstNode $tempAst = null;
+    private ?TemporaryAstNode $temporaryAst = null;
 
     public function __construct()
     {
