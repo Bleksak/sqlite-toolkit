@@ -34,6 +34,13 @@ the tricky parts.
   cannot use; the host's state then consumes that token. That is what
   lets a nested select end at `)` in a subquery and at `;` at the top
   level without either side knowing about the other.
+* A `match` over enum cases is a linear scan of the arms, not a jump
+  table — PHP builds one only for literal ints and strings. It costs
+  about 4 ns an arm, and a `default` pays for every arm above it. It
+  does not matter in most states, which dispatch on one or two kinds,
+  but the arms of the two hot expression states are ordered by measured
+  frequency and the comments there say so. Reordering them was worth
+  5%; if you add an arm, add it in its place rather than at the end.
 * Expressions fold by an operand stack and a stack of operators that have
   been read but whose operands are not all in yet. When a token of looser
   or equal binding arrives, everything binding at least as tightly folds

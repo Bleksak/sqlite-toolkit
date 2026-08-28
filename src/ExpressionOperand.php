@@ -31,6 +31,15 @@ final class ExpressionOperand implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
+        // Much the commonest operand is a bare name, and it is the one
+        // kind that misses every arm below on its way to the default:
+        // it is not a term, so isTerm() scans its whole list to say so,
+        // and then the match scans its own. Answered here in one
+        // comparison instead.
+        if ($token->kind === TokenKind::Identifier) {
+            return new ExpressionName($this->stack, $this->host, $token);
+        }
+
         if (ExpressionTerm::isTerm($token->kind)) {
             $this->stack->pushOperand(ExpressionTerm::of(
                 $token,
