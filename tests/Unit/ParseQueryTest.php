@@ -1388,7 +1388,7 @@ final class ParseQueryTest extends TestCase
                 $expr = self::single($s)->items[0]->expr;
                 self::assertInstanceOf(CaseExpr::class, $expr);
                 $case = $expr;
-                self::assertInstanceOf(DotPath::class, $case->operand);
+                self::assertInstanceOf(Name::class, $case->operand);
                 self::assertCount(2, $case->whens);
                 self::assertNull($case->elseExpr);
             },

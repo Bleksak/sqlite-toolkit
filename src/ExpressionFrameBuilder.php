@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
+use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 
@@ -32,6 +33,23 @@ final class ExpressionFrameBuilder
                 ),
                 not: $frame->inNot,
                 start: $frame->inLeft->start,
+                end: $end,
+            );
+        }
+
+        if ($frame->kind === ExpressionFrameKind::CallArguments) {
+            $call = $frame->call;
+            \assert($call !== null);
+
+            return new Call(
+                name: ExpressionPath::name($call->name),
+                args: $frame->items,
+                star: $call->star,
+                distinct: $call->distinct,
+                orderBy: $call->orderBy,
+                filter: null,
+                window: null,
+                start: $call->name->start,
                 end: $end,
             );
         }

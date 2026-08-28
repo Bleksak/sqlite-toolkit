@@ -6,6 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
+use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Ast\Precedence;
@@ -71,6 +72,7 @@ final class ExpressionOperator implements StateInterface
             TokenKind::Regexp => $this->like(LikeOp::Regexp, $token, false),
             TokenKind::Match => $this->like(LikeOp::Match, $token, false),
             TokenKind::Escape => $this->escape($token),
+            TokenKind::Order => $this->order($token, $temporaryAst),
             TokenKind::Comma => $this->comma($token, $temporaryAst),
             TokenKind::RightParen => $this->close($token, $temporaryAst),
             default => $this->stack->inFrame()
@@ -149,12 +151,42 @@ final class ExpressionOperator implements StateInterface
         return new ExpressionOperand($this->stack, $this->host, $token->end);
     }
 
+    /**
+     * ORDER inside a call's argument list starts the ordered
+     * aggregate's sort list; anywhere else it is the select's ORDER
+     * BY, which ends the expression.
+     */
+    private function order(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): StateInterface {
+        if (
+            !$this->stack->inFrame()
+            || $this->stack->currentFrame()->kind
+                !== ExpressionFrameKind::CallArguments
+        ) {
+            return $this->finish()->next($token, $temporaryAst);
+        }
+
+        $this->stack->separateItem();
+
+        return new ExpressionCallOrder($this->stack, $this->host, $token->end);
+    }
+
     private function comma(
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         if (!$this->stack->inFrame()) {
             return $this->finish()->next($token, $temporaryAst);
+        }
+
+        $call = $this->stack->currentFrame()->call;
+
+        if ($call?->distinct === Distinct::Distinct) {
+            // A DISTINCT aggregate takes exactly one argument; the
+            // engine rejects a second one for every function.
+            throw StateMachine::unexpected($token);
         }
 
         $this->stack->separateItem();

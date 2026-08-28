@@ -196,6 +196,7 @@ final class ExpressionStack
         ExpressionFrameKind $kind = ExpressionFrameKind::Group,
         ?AbstractExpr $inLeft = null,
         bool $inNot = false,
+        ?CallContext $call = null,
     ): void {
         $this->frames[] = new ExpressionFrame(
             operands: $this->operands,
@@ -204,6 +205,7 @@ final class ExpressionStack
             kind: $kind,
             inLeft: $inLeft,
             inNot: $inNot,
+            call: $call,
         );
 
         $this->operands = [];

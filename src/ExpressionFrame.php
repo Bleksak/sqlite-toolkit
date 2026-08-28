@@ -30,5 +30,7 @@ final class ExpressionFrame
         public ?AbstractExpr $inLeft = null,
         /** Whether that IN was negated. */
         public bool $inNot = false,
+        /** The call whose argument list this frame is. */
+        public ?CallContext $call = null,
     ) {}
 }

@@ -16,4 +16,6 @@ enum ExpressionFrameKind
     case Group;
     /** The right-hand side of "IN (…)". */
     case InList;
+    /** The argument list of a function call. */
+    case CallArguments;
 }

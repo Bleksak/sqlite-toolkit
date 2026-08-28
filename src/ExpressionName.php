@@ -29,6 +29,20 @@ final class ExpressionName implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
+        if ($token->kind === TokenKind::LeftParen) {
+            $this->stack->openFrame(
+                $token->start,
+                ExpressionFrameKind::CallArguments,
+                call: new CallContext($this->name),
+            );
+
+            return new ExpressionCallOpen(
+                $this->stack,
+                $this->host,
+                $token->end,
+            );
+        }
+
         if ($token->kind === TokenKind::Dot) {
             return new ExpressionNameDot(
                 $this->stack,
