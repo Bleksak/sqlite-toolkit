@@ -193,6 +193,24 @@ final class ParseQueryTest extends TestCase
                 self::assertSame('t', $item->starTable?->text);
             },
         ];
+        yield 'star from true table' => [
+            'SELECT * FROM TRUE',
+            static function (StatementInterface $s): void {
+                $item = self::single($s)->items[0];
+                self::assertInstanceOf(Star::class, $item->expr);
+                self::assertNull($item->starTable);
+                self::assertSame('TRUE', self::from($s)[0]->source->name?->text);
+            },
+        ];
+        yield 'star from false table' => [
+            'SELECT * FROM FALSE',
+            static function (StatementInterface $s): void {
+                $item = self::single($s)->items[0];
+                self::assertInstanceOf(Star::class, $item->expr);
+                self::assertNull($item->starTable);
+                self::assertSame('FALSE', self::from($s)[0]->source->name?->text);
+            },
+        ];
         yield 'aliases' => [
             "SELECT 1 AS x, 2 y, 3 AS 'z' FROM t",
             static function (StatementInterface $s): void {
