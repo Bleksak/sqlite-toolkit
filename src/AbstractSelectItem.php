@@ -18,14 +18,15 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * A SELECT whose select-list items are all stars, integer literals
- * (a TRUE/FALSE boolean literal is one of them) or identifiers, in
- * any order, each with an optional alias, with an optional
- * ALL/DISTINCT modifier and at most one bare FROM table; the
- * statement is complete and build() assembles it.
+ * A SELECT whose select-list items are all stars, qualified stars,
+ * integer literals (a TRUE/FALSE boolean literal is one of them) or
+ * identifiers, in any order, each with an optional alias, with an
+ * optional ALL/DISTINCT modifier and at most one bare FROM table;
+ * the statement is complete and build() assembles it.
  *
- * The item nodes of the temporary tree hold an item token and,
- * when an alias was consumed, the alias token right after it.
+ * The item nodes of the temporary tree hold an item token and, when
+ * consumed, the alias token or the star token of a qualified star
+ * right after it.
  *
  * @internal
  */
@@ -51,15 +52,32 @@ abstract class AbstractSelectItem implements StateInterface
             \assert($child instanceof TemporaryAstNode);
             $item = $child->children[0];
             \assert($item instanceof Token);
-            $alias = $child->children[1] ?? null;
-            \assert($alias === null || $alias instanceof Token);
+            $second = $child->children[1] ?? null;
+            \assert($second === null || $second instanceof Token);
+
+            if ($second !== null && $second->kind === TokenKind::Star) {
+                // A qualified star: a name token followed by a star
+                // and, when an alias was consumed, the alias token.
+                $alias = $child->children[2] ?? null;
+                \assert($alias === null || $alias instanceof Token);
+
+                $items[] = new SelectItem(
+                    expr: null,
+                    starTable: self::nameOf($item),
+                    alias: $alias === null ? null : self::nameOf($alias),
+                    start: $item->start,
+                    end: $alias?->end ?? $second->end,
+                );
+
+                continue;
+            }
 
             $items[] = new SelectItem(
                 expr: self::itemExpr($item),
                 starTable: null,
-                alias: $alias === null ? null : self::aliasName($alias),
+                alias: $second === null ? null : self::nameOf($second),
                 start: $item->start,
-                end: $alias?->end ?? $item->end,
+                end: $second?->end ?? $item->end,
             );
         }
 
@@ -104,8 +122,11 @@ abstract class AbstractSelectItem implements StateInterface
         $temporaryAst->children[] = $node;
     }
 
-    /** Appends the just-consumed alias token to the last item node. */
-    public static function addAlias(
+    /**
+     * Appends the just-consumed alias token (or the star token of a
+     * qualified star) to the last item node.
+     */
+    public static function addToLastItem(
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): void {
@@ -153,8 +174,8 @@ abstract class AbstractSelectItem implements StateInterface
         };
     }
 
-    /** The Name an alias token builds. */
-    private static function aliasName(Token $token): Name
+    /** The Name a name token (alias, qualified-star table) builds. */
+    private static function nameOf(Token $token): Name
     {
         $text = match ($token->kind) {
             TokenKind::StringLiteral,

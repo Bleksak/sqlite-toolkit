@@ -32,7 +32,7 @@ final class SelectItemStarAs implements StateInterface
             throw StateMachine::unexpected($token);
         }
 
-        AbstractSelectItem::addAlias($token, $temporaryAst);
+        AbstractSelectItem::addToLastItem($token, $temporaryAst);
 
         return new SelectItemStarAliased(
             $this->start,

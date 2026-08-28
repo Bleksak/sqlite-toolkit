@@ -8,9 +8,9 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SELECT and select-list items (integer literals and
- * identifiers) have been consumed, the last one an identifier; a
- * comma, FROM, the trailing semicolon, or the end of input is
+ * @api SELECT and select-list items have been consumed, the last
+ * one an identifier; a comma, FROM, the trailing semicolon, the
+ * end of input, an alias, or the dot of a qualified star is
  * expected.
  */
 final class SelectItemIdentifier extends AbstractSelectItem
@@ -22,6 +22,11 @@ final class SelectItemIdentifier extends AbstractSelectItem
     ): StateInterface {
         return match ($token->kind) {
             TokenKind::As => new SelectItemIdentifierAs(
+                $this->start,
+                $token->end,
+                $this->distinct,
+            ),
+            TokenKind::Dot => new SelectItemIdentifierDot(
                 $this->start,
                 $token->end,
                 $this->distinct,
@@ -52,7 +57,7 @@ final class SelectItemIdentifier extends AbstractSelectItem
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): SelectItemIdentifierAliased {
-        AbstractSelectItem::addAlias($token, $temporaryAst);
+        AbstractSelectItem::addToLastItem($token, $temporaryAst);
 
         return new SelectItemIdentifierAliased(
             $this->start,

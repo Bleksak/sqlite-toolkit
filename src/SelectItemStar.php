@@ -51,7 +51,7 @@ final class SelectItemStar extends AbstractSelectItem
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): SelectItemStarAliased {
-        AbstractSelectItem::addAlias($token, $temporaryAst);
+        AbstractSelectItem::addToLastItem($token, $temporaryAst);
 
         return new SelectItemStarAliased(
             $this->start,

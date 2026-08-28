@@ -51,7 +51,7 @@ final class SelectItemInteger extends AbstractSelectItem
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): SelectItemIntegerAliased {
-        AbstractSelectItem::addAlias($token, $temporaryAst);
+        AbstractSelectItem::addToLastItem($token, $temporaryAst);
 
         return new SelectItemIntegerAliased(
             $this->start,
