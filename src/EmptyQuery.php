@@ -19,11 +19,38 @@ final class EmptyQuery implements StateInterface
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        if ($token->kind === TokenKind::Select) {
-            return new SelectCoreStart(
+        $statement = match ($token->kind) {
+            TokenKind::Select => new SelectCoreStart(
                 new SelectContext($token->start),
                 $token->end,
-            );
+            ),
+            TokenKind::Begin => new BeginStart($token->start, $token->end),
+            TokenKind::Commit, TokenKind::End => new CommitStart(
+                $token->start,
+                $token->end,
+            ),
+            TokenKind::Rollback => new RollbackStart(
+                $token->start,
+                $token->end,
+            ),
+            TokenKind::Savepoint => new SavepointStart(
+                $token->start,
+                $token->end,
+            ),
+            TokenKind::Release => new ReleaseStart($token->start, $token->end),
+            TokenKind::Vacuum => new VacuumStart($token->start, $token->end),
+            TokenKind::Analyze => new AnalyzeStart($token->start, $token->end),
+            TokenKind::Reindex => new ReindexStart($token->start, $token->end),
+            TokenKind::Attach => new AttachStart($token->start, $token->end),
+            TokenKind::Detach => new DetachStart($token->start, $token->end),
+            TokenKind::Explain => new ExplainStart($token->start, $token->end),
+            TokenKind::Drop => new DropStart($token->start, $token->end),
+            TokenKind::Pragma => new PragmaStart($token->start, $token->end),
+            default => null,
+        };
+
+        if ($statement !== null) {
+            return $statement;
         }
 
         // Not a statement: the input is a bare expression, which the
