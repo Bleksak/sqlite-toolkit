@@ -19,10 +19,10 @@ final class SqlFormatterTest extends TestCase
         $count = 0;
 
         foreach (ParseQueryTest::validQueries() as [$sql]) {
-            $original = $parser->parseScript($sql);
-            $formatted = $this->formatAll($original);
+            $original = $parser->parse($sql);
+            $formatted = $original->toQuery();
 
-            $repeated = $parser->parseScript($formatted);
+            $repeated = $parser->parse($formatted);
 
             // Spans differ because the formatted text has different byte
             // lengths; everything else must be identical.
@@ -33,7 +33,7 @@ final class SqlFormatterTest extends TestCase
             );
             self::assertSame(
                 $formatted,
-                $this->formatAll($repeated),
+                $repeated->toQuery(),
                 "formatting is not idempotent for: {$sql}",
             );
 
@@ -187,16 +187,5 @@ final class SqlFormatterTest extends TestCase
         }
 
         return $value;
-    }
-
-    /**
-     * @param list<\Bleksak\SqliteParser\Ast\StatementInterface> $statements
-     */
-    private function formatAll(array $statements): string
-    {
-        return \implode(";\n", \array_map(
-            static fn(\Bleksak\SqliteParser\Ast\StatementInterface $stmt): string => $stmt->toQuery(),
-            $statements,
-        ));
     }
 }

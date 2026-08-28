@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Tests;
 
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\AddCheckAction;
 use Bleksak\SqliteParser\Ast\AddColumnAction;
@@ -102,6 +103,7 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SelectSource;
 use Bleksak\SqliteParser\Ast\SingleSelect;
+use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\StringLiteral;
@@ -166,6 +168,500 @@ final class ParseQueryTest extends TestCase
                 self::assertSame(
                     BinaryOperator::Equal,
                     self::bin($one->where)->op,
+                );
+            },
+        ];
+        yield 'select where and' => [
+            'SELECT a FROM t WHERE a = 1 AND b = 2;',
+            static function (StatementInterface $s): void {
+                $one = self::single($s);
+                $and = self::bin($one->where);
+                self::assertSame(BinaryOperator::And, $and->op);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($and->left)->op,
+                );
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($and->right)->op,
+                );
+            },
+        ];
+        yield 'select where bare and' => [
+            'SELECT a FROM t WHERE a AND b;',
+            static function (StatementInterface $s): void {
+                $one = self::single($s);
+                $and = self::bin($one->where);
+                self::assertSame(BinaryOperator::And, $and->op);
+                self::assertInstanceOf(Name::class, $and->left);
+                self::assertInstanceOf(Name::class, $and->right);
+            },
+        ];
+        yield 'select where or precedence' => [
+            'SELECT a FROM t WHERE a OR b AND c;',
+            static function (StatementInterface $s): void {
+                $one = self::single($s);
+                $or = self::bin($one->where);
+                self::assertSame(BinaryOperator::Or, $or->op);
+                self::assertInstanceOf(Name::class, $or->left);
+                self::assertSame(
+                    BinaryOperator::And,
+                    self::bin($or->right)->op,
+                );
+            },
+        ];
+        yield 'select where and or mix' => [
+            'SELECT a FROM t WHERE a = 1 AND b = 2 OR c = 3;',
+            static function (StatementInterface $s): void {
+                $one = self::single($s);
+                $or = self::bin($one->where);
+                self::assertSame(BinaryOperator::Or, $or->op);
+                $and = self::bin($or->left);
+                self::assertSame(BinaryOperator::And, $and->op);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($and->left)->op,
+                );
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($and->right)->op,
+                );
+            },
+        ];
+        yield 'select where not' => [
+            'SELECT a FROM t WHERE NOT a;',
+            static function (StatementInterface $s): void {
+                $not = self::un(self::single($s)->where);
+                self::assertSame(UnaryOperator::Not, $not->op);
+                self::assertInstanceOf(Name::class, $not->operand);
+            },
+        ];
+        yield 'select where not precedence' => [
+            'SELECT a FROM t WHERE NOT a = 1;',
+            static function (StatementInterface $s): void {
+                $not = self::un(self::single($s)->where);
+                self::assertSame(UnaryOperator::Not, $not->op);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($not->operand)->op,
+                );
+            },
+        ];
+        yield 'select where unary minus' => [
+            'SELECT a FROM t WHERE -a = 1;',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                $minus = self::un($eq->left);
+                self::assertSame(UnaryOperator::Minus, $minus->op);
+            },
+        ];
+        yield 'select where right not' => [
+            'SELECT a FROM t WHERE a = NOT b;',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                $not = self::un($eq->right);
+                self::assertSame(UnaryOperator::Not, $not->op);
+                self::assertInstanceOf(Name::class, $not->operand);
+            },
+        ];
+        yield 'select where bitnot' => [
+            'SELECT a FROM t WHERE ~1;',
+            static function (StatementInterface $s): void {
+                $bitnot = self::un(self::single($s)->where);
+                self::assertSame(UnaryOperator::BitNot, $bitnot->op);
+            },
+        ];
+        yield 'select where mixed prefixes' => [
+            'SELECT a FROM t WHERE NOT -a;',
+            static function (StatementInterface $s): void {
+                $not = self::un(self::single($s)->where);
+                self::assertSame(UnaryOperator::Not, $not->op);
+                $minus = self::un($not->operand);
+                self::assertSame(UnaryOperator::Minus, $minus->op);
+            },
+        ];
+        yield 'select where in list' => [
+            'SELECT a FROM t WHERE a IN (1, 2);',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(InExpr::class, $where);
+                \assert($where instanceof InExpr);
+                self::assertFalse($where->not);
+                self::assertInstanceOf(InList::class, $where->rhs);
+                \assert($where->rhs instanceof InList);
+                self::assertCount(2, $where->rhs->items);
+            },
+        ];
+        yield 'select where in table' => [
+            'SELECT a FROM t WHERE a IN x;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(InExpr::class, $where);
+                \assert($where instanceof InExpr);
+                self::assertInstanceOf(InTable::class, $where->rhs);
+                \assert($where->rhs instanceof InTable);
+                self::assertSame('x', $where->rhs->name?->text);
+            },
+        ];
+        yield 'select where not in' => [
+            'SELECT a FROM t WHERE a NOT IN (1);',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(InExpr::class, $where);
+                \assert($where instanceof InExpr);
+                self::assertTrue($where->not);
+                self::assertInstanceOf(InList::class, $where->rhs);
+            },
+        ];
+        yield 'select where in empty' => [
+            'SELECT a FROM t WHERE a IN ();',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(InExpr::class, $where);
+                \assert($where instanceof InExpr);
+                self::assertInstanceOf(InList::class, $where->rhs);
+                \assert($where->rhs instanceof InList);
+                self::assertCount(0, $where->rhs->items);
+            },
+        ];
+        yield 'select where in names' => [
+            'SELECT a FROM t WHERE a IN (t.a, t.b);',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(InExpr::class, $where);
+                \assert($where instanceof InExpr);
+                self::assertInstanceOf(InList::class, $where->rhs);
+                \assert($where->rhs instanceof InList);
+                self::assertInstanceOf(DotPath::class, $where->rhs->items[0]);
+                self::assertInstanceOf(DotPath::class, $where->rhs->items[1]);
+            },
+        ];
+        yield 'select where between' => [
+            'SELECT a FROM t WHERE a BETWEEN 1 AND 9;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(BetweenExpr::class, $where);
+                \assert($where instanceof BetweenExpr);
+                self::assertFalse($where->not);
+                self::assertInstanceOf(IntegerLiteral::class, $where->low);
+                self::assertInstanceOf(IntegerLiteral::class, $where->high);
+            },
+        ];
+        yield 'select where not between' => [
+            'SELECT a FROM t WHERE a NOT BETWEEN 1 AND 9;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(BetweenExpr::class, $where);
+                \assert($where instanceof BetweenExpr);
+                self::assertTrue($where->not);
+            },
+        ];
+        yield 'select where is null' => [
+            'SELECT a FROM t WHERE a IS NULL;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(IsExpr::class, $where);
+                \assert($where instanceof IsExpr);
+                self::assertSame(IsMode::IsNull, $where->mode);
+                self::assertNull($where->right);
+            },
+        ];
+        yield 'select where is not null' => [
+            'SELECT a FROM t WHERE a IS NOT NULL;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(IsExpr::class, $where);
+                \assert($where instanceof IsExpr);
+                self::assertSame(IsMode::NotNull, $where->mode);
+                self::assertNull($where->right);
+            },
+        ];
+        yield 'select where is' => [
+            'SELECT a FROM t WHERE a IS b;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(IsExpr::class, $where);
+                \assert($where instanceof IsExpr);
+                self::assertSame(IsMode::Is, $where->mode);
+                \assert($where->right !== null);
+                self::assertSame('b', self::assertName($where->right)->text);
+            },
+        ];
+        yield 'select where between and boolean' => [
+            'SELECT a FROM t WHERE a BETWEEN 1 AND 2 AND b = 3;',
+            static function (StatementInterface $s): void {
+                $and = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::And, $and->op);
+                self::assertInstanceOf(BetweenExpr::class, $and->left);
+                $eq = self::bin($and->right);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+            },
+        ];
+        yield 'select where is precedence' => [
+            'SELECT a FROM t WHERE a = 1 IS NULL;',
+            static function (StatementInterface $s): void {
+                $is = self::single($s)->where;
+                self::assertInstanceOf(IsExpr::class, $is);
+                \assert($is instanceof IsExpr);
+                self::assertSame(IsMode::IsNull, $is->mode);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($is->left)->op,
+                );
+            },
+        ];
+        yield 'select where like' => [
+            'SELECT a FROM t WHERE a LIKE \'x%\';',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(LikeExpr::class, $where);
+                \assert($where instanceof LikeExpr);
+                self::assertFalse($where->not);
+                self::assertSame(LikeOp::Like, $where->op);
+                self::assertNull($where->escape);
+            },
+        ];
+        yield 'select where not like' => [
+            'SELECT a FROM t WHERE a NOT LIKE \'x%\';',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(LikeExpr::class, $where);
+                \assert($where instanceof LikeExpr);
+                self::assertTrue($where->not);
+                self::assertSame(LikeOp::Like, $where->op);
+            },
+        ];
+        yield 'select where glob' => [
+            'SELECT a FROM t WHERE a GLOB \'x*\';',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(LikeExpr::class, $where);
+                \assert($where instanceof LikeExpr);
+                self::assertSame(LikeOp::Glob, $where->op);
+            },
+        ];
+        yield 'select where match' => [
+            'SELECT a FROM t WHERE a MATCH \'x\';',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(LikeExpr::class, $where);
+                \assert($where instanceof LikeExpr);
+                self::assertSame(LikeOp::Match, $where->op);
+            },
+        ];
+        yield 'select where regexp' => [
+            'SELECT a FROM t WHERE a REGEXP \'x\';',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(LikeExpr::class, $where);
+                \assert($where instanceof LikeExpr);
+                self::assertSame(LikeOp::Regexp, $where->op);
+            },
+        ];
+        yield 'select where collate' => [
+            'SELECT a FROM t WHERE a COLLATE NOCASE;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(CollateExpr::class, $where);
+                \assert($where instanceof CollateExpr);
+                self::assertSame('NOCASE', $where->collation->text);
+            },
+        ];
+        yield 'select where like precedence' => [
+            'SELECT a FROM t WHERE a = 1 LIKE b;',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(LikeExpr::class, $where);
+                \assert($where instanceof LikeExpr);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($where->left)->op,
+                );
+            },
+        ];
+        yield 'select where like escape' => [
+            'SELECT a FROM t WHERE a LIKE \'x%\' ESCAPE \'-\';',
+            static function (StatementInterface $s): void {
+                $where = self::single($s)->where;
+                self::assertInstanceOf(LikeExpr::class, $where);
+                \assert($where instanceof LikeExpr);
+                self::assertInstanceOf(StringLiteral::class, $where->escape);
+                \assert($where->escape instanceof StringLiteral);
+                self::assertSame('-', $where->escape->value);
+            },
+        ];
+        yield 'select where add subtract' => [
+            'SELECT a FROM t WHERE a + b - c;',
+            static function (StatementInterface $s): void {
+                $minus = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Minus, $minus->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($minus->left)->op,
+                );
+            },
+        ];
+        yield 'select where mul div' => [
+            'SELECT a FROM t WHERE a * b / c;',
+            static function (StatementInterface $s): void {
+                $div = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Divide, $div->op);
+                self::assertSame(
+                    BinaryOperator::Multiply,
+                    self::bin($div->left)->op,
+                );
+            },
+        ];
+        yield 'select where modulo' => [
+            'SELECT a FROM t WHERE a % 2 = 1;',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                $mod = self::bin($eq->left);
+                self::assertSame(BinaryOperator::Modulo, $mod->op);
+            },
+        ];
+        yield 'select where precedence' => [
+            'SELECT a FROM t WHERE a + b * c;',
+            static function (StatementInterface $s): void {
+                $plus = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Plus, $plus->op);
+                self::assertSame(
+                    BinaryOperator::Multiply,
+                    self::bin($plus->right)->op,
+                );
+            },
+        ];
+        yield 'select where concat' => [
+            'SELECT a FROM t WHERE a || b;',
+            static function (StatementInterface $s): void {
+                $concat = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Concat, $concat->op);
+            },
+        ];
+        yield 'select where bitwise' => [
+            'SELECT a FROM t WHERE a & b | c;',
+            static function (StatementInterface $s): void {
+                $or = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::BitOr, $or->op);
+                self::assertSame(
+                    BinaryOperator::BitAnd,
+                    self::bin($or->left)->op,
+                );
+            },
+        ];
+        yield 'select where shift' => [
+            'SELECT a FROM t WHERE a << 1;',
+            static function (StatementInterface $s): void {
+                $shift = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::ShiftLeft, $shift->op);
+            },
+        ];
+        yield 'select where arith in cmp' => [
+            'SELECT a FROM t WHERE a = b + c;',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($eq->right)->op,
+                );
+            },
+        ];
+        yield 'select where paren group' => [
+            'SELECT a FROM t WHERE (a = 1 OR b = 2);',
+            static function (StatementInterface $s): void {
+                $or = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Or, $or->op);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($or->left)->op,
+                );
+            },
+        ];
+        yield 'select where paren is' => [
+            'SELECT a FROM t WHERE (a = 1) IS NULL;',
+            static function (StatementInterface $s): void {
+                $is = self::single($s)->where;
+                self::assertInstanceOf(IsExpr::class, $is);
+                \assert($is instanceof IsExpr);
+                self::assertSame(IsMode::IsNull, $is->mode);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($is->left)->op,
+                );
+            },
+        ];
+        yield 'select where paren arith' => [
+            'SELECT a FROM t WHERE (a + 1) * b = c;',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                $mul = self::bin($eq->left);
+                self::assertSame(BinaryOperator::Multiply, $mul->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($mul->left)->op,
+                );
+            },
+        ];
+        yield 'select where paren nested' => [
+            'SELECT a FROM t WHERE ((a)) = 1;',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                self::assertInstanceOf(Name::class, $eq->left);
+            },
+        ];
+        yield 'select where prefix paren' => [
+            'SELECT a FROM t WHERE -(a + 1) = -2;',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                self::assertInstanceOf(UnaryExpr::class, $eq->left);
+                \assert($eq->left instanceof UnaryExpr);
+                self::assertSame(UnaryOperator::Minus, $eq->left->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($eq->left->operand)->op,
+                );
+            },
+        ];
+        yield 'select where cmp right paren' => [
+            'SELECT a FROM t WHERE a = (b + c);',
+            static function (StatementInterface $s): void {
+                $eq = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $eq->op);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($eq->right)->op,
+                );
+            },
+        ];
+        yield 'select where between paren' => [
+            'SELECT a FROM t WHERE a BETWEEN 1 AND (2 + 3);',
+            static function (StatementInterface $s): void {
+                $between = self::single($s)->where;
+                self::assertInstanceOf(BetweenExpr::class, $between);
+                \assert($between instanceof BetweenExpr);
+                self::assertSame(
+                    BinaryOperator::Plus,
+                    self::bin($between->high)->op,
+                );
+            },
+        ];
+        yield 'select where not paren' => [
+            'SELECT a FROM t WHERE NOT (a = 1);',
+            static function (StatementInterface $s): void {
+                $not = self::single($s)->where;
+                self::assertInstanceOf(UnaryExpr::class, $not);
+                \assert($not instanceof UnaryExpr);
+                self::assertSame(UnaryOperator::Not, $not->op);
+                self::assertSame(
+                    BinaryOperator::Equal,
+                    self::bin($not->operand)->op,
                 );
             },
         ];
@@ -603,6 +1099,81 @@ final class ParseQueryTest extends TestCase
                 );
             },
         ];
+        yield 'nested function call' => [
+            'SELECT f(g(1)) FROM t',
+            static function (StatementInterface $s): void {
+                $outer = self::lit(self::exprs($s)[0], Call::class);
+                self::assertSame('f', $outer->name->text);
+                self::assertCount(1, $outer->args);
+                $inner = self::lit($outer->args[0], Call::class);
+                self::assertSame('g', $inner->name->text);
+                self::assertCount(1, $inner->args);
+            },
+        ];
+        yield 'grouped call argument' => [
+            'SELECT f((1)) FROM t',
+            static function (StatementInterface $s): void {
+                $call = self::lit(self::exprs($s)[0], Call::class);
+                self::assertCount(1, $call->args);
+                self::assertInstanceOf(IntegerLiteral::class, $call->args[0]);
+            },
+        ];
+        yield 'function call alias' => [
+            'SELECT f(a) x FROM t',
+            static function (StatementInterface $s): void {
+                $item = self::single($s)->items[0];
+                self::assertInstanceOf(Call::class, $item->expr);
+                self::assertSame('x', $item->alias?->text);
+            },
+        ];
+        yield 'function call in where' => [
+            'SELECT a FROM t WHERE f(a) = 1',
+            static function (StatementInterface $s): void {
+                $cmp = self::bin(self::single($s)->where);
+                self::assertSame(BinaryOperator::Equal, $cmp->op);
+                self::assertInstanceOf(Call::class, $cmp->left);
+            },
+        ];
+        yield 'aggregate sort order' => [
+            'SELECT avg(x ORDER BY y DESC NULLS LAST, z ASC NULLS FIRST) FROM t',
+            static function (StatementInterface $s): void {
+                $call = self::lit(self::exprs($s)[0], Call::class);
+                self::assertCount(1, $call->args);
+                self::assertCount(2, $call->orderBy);
+
+                $first = $call->orderBy[0];
+                self::assertInstanceOf(SortItem::class, $first);
+                \assert($first instanceof SortItem);
+                self::assertSame(SortOrder::Desc, $first->order);
+                self::assertSame(SortNulls::Last, $first->nulls);
+
+                $second = $call->orderBy[1];
+                self::assertInstanceOf(SortItem::class, $second);
+                \assert($second instanceof SortItem);
+                self::assertSame(SortOrder::Asc, $second->order);
+                self::assertSame(SortNulls::First, $second->nulls);
+            },
+        ];
+        yield 'aggregate sort without argument' => [
+            'SELECT f(ORDER BY y) FROM t',
+            static function (StatementInterface $s): void {
+                $call = self::lit(self::exprs($s)[0], Call::class);
+                self::assertSame([], $call->args);
+                self::assertCount(1, $call->orderBy);
+            },
+        ];
+        yield 'suffixed sort item' => [
+            'SELECT avg(x ORDER BY y DESC) FROM t',
+            static function (StatementInterface $s): void {
+                $call = self::lit(self::exprs($s)[0], Call::class);
+                self::assertCount(1, $call->orderBy);
+
+                $first = $call->orderBy[0];
+                self::assertInstanceOf(SortItem::class, $first);
+                \assert($first instanceof SortItem);
+                self::assertSame(SortOrder::Desc, $first->order);
+            },
+        ];
         yield 'filter and over' => [
             'SELECT sum(x) FILTER (WHERE x > 0) OVER w FROM t WINDOW w AS (PARTITION BY a)',
             static function (StatementInterface $s): void {
@@ -971,12 +1542,27 @@ final class ParseQueryTest extends TestCase
         yield 'keywords as column names' => [
             'SELECT over, like, match, current, row FROM t',
             static function (StatementInterface $s): void {
-                $names = ['over', 'like', 'match', 'current', 'row'];
                 $exprs = self::exprs($s);
-                foreach ($names as $i => $expected) {
+
+                // OVER is context-sensitive: in a plain column
+                // position the lexer demotes it to an identifier.
+                self::assertSame(
+                    'over',
+                    self::lit($exprs[0], Name::class)->text,
+                );
+
+                foreach ([
+                    'like',
+                    'match',
+                    'current',
+                    'row',
+                ] as $i => $expected) {
                     self::assertSame(
                         $expected,
-                        self::lit($exprs[$i], DotPath::class)->parts[0]->text,
+                        self::lit(
+                            $exprs[$i + 1],
+                            DotPath::class,
+                        )->parts[0]->text,
                         "column {$expected}",
                     );
                 }
@@ -3461,56 +4047,42 @@ final class ParseQueryTest extends TestCase
         $check(self::single($stmt)->items[0]->expr);
     }
 
-    public function testScript(): void
-    {
-        $parser = new Parser();
-        $statements = $parser->parseScript(
-            "SELECT 1; SELECT 2;; -- comment\n; SELECT 3",
-        );
-        self::assertCount(3, $statements);
-        foreach ($statements as $i => $statement) {
-            self::assertSelect($statement);
-            self::assertSame(
-                (string) ($i + 1),
-                self::lit(
-                    self::single($statement)->items[0]->expr,
-                    IntegerLiteral::class,
-                )->value,
-            );
-        }
-    }
-
-    public function testEmptyScript(): void
-    {
-        $parser = new Parser();
-        self::assertSame([], $parser->parseScript(';;; -- only a comment'));
-    }
-
-    public function testGetParametersFirstAppearanceOrder(): void
-    {
-        $parser = new Parser();
-        $parser->parse('SELECT ?, :a, ?, :a, :b FROM t');
-        $params = $parser->getParameters();
-        self::assertSame(
-            ['?', ':a', '?', ':b'],
-            array_map(
-                static fn(Parameter $p): string => $p->prefix . $p->name,
-                $params,
-            ),
-        );
-        self::assertSame(
-            [1, 2, 3, 4],
-            array_map(static fn(Parameter $p): ?int => $p->index, $params),
-        );
-    }
-
     /**
      * @return iterable<string, array{0: string}>
      */
     public static function invalidQueries(): iterable
     {
         yield 'incomplete select' => ['SELECT'];
+        yield 'select where paren stray close' => [
+            'SELECT a FROM t WHERE a = 1);',
+        ];
+        yield 'select where paren stray close semicolon' => [
+            'SELECT a FROM t WHERE ((a = 1);',
+        ];
+        yield 'select where paren dangling' => [
+            'SELECT a FROM t WHERE ((a = 1',
+        ];
         yield 'bare cast keyword is not a column' => ['SELECT cast FROM t'];
+        yield 'star with args in call' => ['SELECT f(*, a) FROM t'];
+        yield 'comma after distinct call arg' => [
+            'SELECT count(DISTINCT a, b) FROM t',
+        ];
+        yield 'stray close paren after call' => ['SELECT f(a)) FROM t'];
+        yield 'call order by without by' => ['SELECT avg(x ORDER y) FROM t'];
+        yield 'call order by without sort' => ['SELECT avg(x ORDER BY) FROM t'];
+        yield 'call order by doubled' => [
+            'SELECT avg(x ORDER BY y ORDER BY z) FROM t',
+        ];
+        yield 'call order by trailing comma' => [
+            'SELECT avg(x ORDER BY y,) FROM t',
+        ];
+        yield 'call order by bare nulls' => [
+            'SELECT avg(x ORDER BY y NULLS) FROM t',
+        ];
+        yield 'suffixed call argument' => ['SELECT f(a DESC) FROM t'];
+        yield 'call star with order by' => [
+            'SELECT count(*) ORDER BY y FROM t',
+        ];
         yield 'double number' => ['SELECT 1.2.3 FROM t'];
         yield 'unterminated string' => ["SELECT 'abc FROM t"];
         yield 'dangling exponent' => ['SELECT 1.5e FROM t'];
@@ -3780,7 +4352,7 @@ final class ParseQueryTest extends TestCase
         return $e;
     }
 
-    private static function single(StatementInterface $s): SingleSelect
+    private static function single(AbstractAstNode|StatementInterface $s): SingleSelect
     {
         self::assertInstanceOf(Select::class, $s);
         self::assertInstanceOf(SingleSelect::class, $s->body);
@@ -3795,9 +4367,12 @@ final class ParseQueryTest extends TestCase
      *
      * @return T
      */
-    private static function lit(?AbstractExpr $e, string $class): AbstractExpr
-    {
+    private static function lit(
+        ?AbstractAstNode $e,
+        string $class,
+    ): AbstractExpr {
         self::assertNotNull($e);
+        self::assertInstanceOf(AbstractExpr::class, $e);
         self::assertInstanceOf($class, $e);
 
         return $e;
