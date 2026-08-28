@@ -27,7 +27,7 @@ final class CteColumnsClosed implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::As) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new CteAs($this->context, $token->end, $this->definition);
@@ -36,6 +36,6 @@ final class CteColumnsClosed implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

@@ -29,7 +29,7 @@ abstract class AbstractExpressionCase implements StateInterface
     #[\Override]
     final public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->case->start);
+        throw ParseError::incomplete($this->case->start);
     }
 
     /** Pushes the finished CaseExpr and returns to operator position. */

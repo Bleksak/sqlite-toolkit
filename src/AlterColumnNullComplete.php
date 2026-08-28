@@ -40,7 +40,7 @@ final class AlterColumnNullComplete extends AbstractStatement implements
         }
 
         if ($token->kind !== TokenKind::Semicolon) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->semicolon();

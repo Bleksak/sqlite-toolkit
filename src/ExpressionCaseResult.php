@@ -34,7 +34,7 @@ final class ExpressionCaseResult extends AbstractExpressionCase
                 $token->end,
             ),
             TokenKind::End => $this->end($token),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 }

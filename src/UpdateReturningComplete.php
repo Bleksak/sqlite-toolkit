@@ -27,7 +27,7 @@ final class UpdateReturningComplete extends AbstractStatement
     {
         return match ($token->kind) {
             TokenKind::Semicolon => $this->semicolon(),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 

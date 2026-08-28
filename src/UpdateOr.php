@@ -26,7 +26,7 @@ final class UpdateOr implements StateInterface
         $policy = ConflictPolicyWord::of($token);
 
         if ($policy === null) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->context->policy = $policy;
@@ -40,6 +40,6 @@ final class UpdateOr implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

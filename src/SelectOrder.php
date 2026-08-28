@@ -24,7 +24,7 @@ final class SelectOrder implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::By) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return SortItemHost::begin(
@@ -38,6 +38,6 @@ final class SelectOrder implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

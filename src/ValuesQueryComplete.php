@@ -57,7 +57,7 @@ final class ValuesQueryComplete implements StateInterface
         }
 
         if ($this->host === null) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->host->completeSelect($this->select())->next($token);

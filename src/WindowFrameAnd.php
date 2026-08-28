@@ -25,7 +25,7 @@ final class WindowFrameAnd implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::And) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new WindowFrameBound($this->host, $this->spec, true, true);
@@ -34,6 +34,6 @@ final class WindowFrameAnd implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->spec->start);
+        throw ParseError::incomplete($this->spec->start);
     }
 }

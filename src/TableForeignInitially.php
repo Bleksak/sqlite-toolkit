@@ -38,7 +38,7 @@ final class TableForeignInitially implements StateInterface
             $token->kind !== TokenKind::Deferred
             && $token->kind !== TokenKind::Immediate
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TableForeignComplete(
@@ -55,6 +55,6 @@ final class TableForeignInitially implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

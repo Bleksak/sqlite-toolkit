@@ -17,7 +17,7 @@ final class FromAs extends AbstractFromTerm
     public function next(Token $token): StateInterface
     {
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new FromAliased(
@@ -31,6 +31,6 @@ final class FromAs extends AbstractFromTerm
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->pending->end);
+        throw ParseError::incomplete($this->pending->end);
     }
 }

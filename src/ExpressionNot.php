@@ -44,13 +44,13 @@ final class ExpressionNot implements StateInterface
             TokenKind::Glob => $operator->like(LikeOp::Glob, $token, true),
             TokenKind::Regexp => $operator->like(LikeOp::Regexp, $token, true),
             TokenKind::Match => $operator->like(LikeOp::Match, $token, true),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

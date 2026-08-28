@@ -24,7 +24,7 @@ final class CreateUnique implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Index) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->context->kind = CreateKind::Index;
@@ -35,6 +35,6 @@ final class CreateUnique implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

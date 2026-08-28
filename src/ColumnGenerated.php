@@ -29,7 +29,7 @@ final class ColumnGenerated implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Always) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ColumnGeneratedAlways(
@@ -43,6 +43,6 @@ final class ColumnGenerated implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

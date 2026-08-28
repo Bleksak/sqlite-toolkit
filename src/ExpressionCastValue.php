@@ -29,7 +29,7 @@ final class ExpressionCastValue implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::As) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TypeNameStart(
@@ -46,6 +46,6 @@ final class ExpressionCastValue implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->expr->end);
+        throw ParseError::incomplete($this->expr->end);
     }
 }

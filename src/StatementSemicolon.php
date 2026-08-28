@@ -22,7 +22,7 @@ final class StatementSemicolon implements StatementEndInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        throw StateMachine::unexpected($token);
+        throw ParseError::unexpected($token);
     }
 
     #[\Override]

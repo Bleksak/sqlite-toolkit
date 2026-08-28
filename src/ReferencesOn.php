@@ -32,7 +32,7 @@ final class ReferencesOn implements StateInterface
             && $token->kind !== TokenKind::Update
             && $token->kind !== TokenKind::Insert
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ReferencesAction(
@@ -46,6 +46,6 @@ final class ReferencesOn implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

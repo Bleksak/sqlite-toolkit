@@ -25,7 +25,7 @@ final class ConflictClausePolicy implements StateInterface
         $policy = ConflictPolicyWord::of($token);
 
         if ($policy === null) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->host->completeConflictClause($policy, $token->end);
@@ -34,6 +34,6 @@ final class ConflictClausePolicy implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

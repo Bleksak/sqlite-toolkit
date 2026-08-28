@@ -30,7 +30,7 @@ final class ExpressionCallStar implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::RightParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return ExpressionCall::close(
@@ -44,6 +44,6 @@ final class ExpressionCallStar implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

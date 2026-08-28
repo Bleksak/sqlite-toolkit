@@ -27,7 +27,7 @@ final class TablePrimary implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Key) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TableKeyColumns(
@@ -41,6 +41,6 @@ final class TablePrimary implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

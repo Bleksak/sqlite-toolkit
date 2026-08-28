@@ -23,7 +23,7 @@ final class TypeNameValue extends AbstractTypeName
         }
 
         if ($token->kind !== TokenKind::RightParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TypeNameClosed(
@@ -35,6 +35,6 @@ final class TypeNameValue extends AbstractTypeName
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->type->end);
+        throw ParseError::incomplete($this->type->end);
     }
 }

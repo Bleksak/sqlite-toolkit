@@ -41,13 +41,13 @@ final class WindowSpecStart implements StateInterface
                 $this->host,
                 $this->spec,
                 $token,
-            ) ?? throw StateMachine::unexpected($token)
+            ) ?? throw ParseError::unexpected($token)
         );
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->spec->start);
+        throw ParseError::incomplete($this->spec->start);
     }
 }

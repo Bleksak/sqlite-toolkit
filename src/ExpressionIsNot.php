@@ -42,7 +42,7 @@ final class ExpressionIsNot implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 
     private function notNull(Token $token): ExpressionOperator

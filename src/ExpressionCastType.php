@@ -34,7 +34,7 @@ final class ExpressionCastType implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::RightParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->stack->pushOperand(new Cast(
@@ -50,6 +50,6 @@ final class ExpressionCastType implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->type->end);
+        throw ParseError::incomplete($this->type->end);
     }
 }

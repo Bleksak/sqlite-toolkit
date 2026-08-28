@@ -43,7 +43,7 @@ final class WithStatement
                 self::deleteContext($context),
                 $token->end,
             ),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 

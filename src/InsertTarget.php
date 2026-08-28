@@ -40,15 +40,15 @@ final class InsertTarget implements StateInterface
                 $this->context->numbering,
             )->next($token),
             TokenKind::Default => $this->context->inTrigger
-                ? throw StateMachine::unexpected($token)
+                ? throw ParseError::unexpected($token)
                 : new InsertDefault($this->context, $token->start),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

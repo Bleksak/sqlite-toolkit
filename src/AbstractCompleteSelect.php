@@ -131,7 +131,7 @@ abstract class AbstractCompleteSelect implements StateInterface
         $host = $this->context->host;
 
         if ($host === null) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $host->completeSelect($this->buildSelect())->next($token);

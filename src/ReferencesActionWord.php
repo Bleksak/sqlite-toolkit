@@ -34,7 +34,7 @@ final class ReferencesActionWord implements StateInterface
         $action = ForeignKeyActionWord::paired($this->first, $token);
 
         if ($action === null) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ReferencesTable(
@@ -47,7 +47,7 @@ final class ReferencesActionWord implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 
     /** The clause with $action put on the event it belongs to. */

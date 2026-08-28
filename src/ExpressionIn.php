@@ -45,7 +45,7 @@ final class ExpressionIn implements StateInterface
         }
 
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ExpressionInTable(
@@ -60,6 +60,6 @@ final class ExpressionIn implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

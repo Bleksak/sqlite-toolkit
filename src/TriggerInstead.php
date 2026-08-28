@@ -26,7 +26,7 @@ final class TriggerInstead implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Of) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->trigger->timing = TriggerTiming::InsteadOf;
@@ -37,6 +37,6 @@ final class TriggerInstead implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

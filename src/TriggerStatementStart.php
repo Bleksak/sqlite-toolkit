@@ -55,14 +55,14 @@ final class TriggerStatementStart implements StateInterface
                 new DeleteContext($token->start, $numbering, inTrigger: true),
                 $token->end,
             ),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 
     private static function replaceContext(

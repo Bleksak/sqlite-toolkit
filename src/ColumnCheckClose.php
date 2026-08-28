@@ -33,7 +33,7 @@ final class ColumnCheckClose implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::RightParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->column->add(new CheckConstraint(
@@ -48,6 +48,6 @@ final class ColumnCheckClose implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

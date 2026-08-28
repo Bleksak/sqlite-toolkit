@@ -27,7 +27,7 @@ final class TableForeign implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Key) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TableForeignColumns(
@@ -40,6 +40,6 @@ final class TableForeign implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

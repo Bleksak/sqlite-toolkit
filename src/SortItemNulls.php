@@ -30,13 +30,13 @@ final class SortItemNulls extends AbstractSortItem
                 $this->numbering,
                 $this->withNulls(SortNulls::Last, $token),
             ),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->item->end);
+        throw ParseError::incomplete($this->item->end);
     }
 }

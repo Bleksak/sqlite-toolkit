@@ -32,13 +32,13 @@ final class TypeNameParen extends AbstractTypeName
                 $this->host,
                 $this->type->withNumber((int) $token->text, $token->end),
             ),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->type->end);
+        throw ParseError::incomplete($this->type->end);
     }
 }

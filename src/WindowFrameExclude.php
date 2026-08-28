@@ -36,7 +36,7 @@ final class WindowFrameExclude implements StateInterface
         $this->spec->exclude = match ($token->kind) {
             TokenKind::Group => FrameExclude::Group,
             TokenKind::Ties => FrameExclude::Ties,
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
 
         return new WindowFrameComplete($this->host, $this->spec);
@@ -45,6 +45,6 @@ final class WindowFrameExclude implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->spec->start);
+        throw ParseError::incomplete($this->spec->start);
     }
 }

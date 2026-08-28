@@ -26,7 +26,7 @@ final class InsertDefault implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Values) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->context->source = new DefaultValues(
@@ -40,6 +40,6 @@ final class InsertDefault implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

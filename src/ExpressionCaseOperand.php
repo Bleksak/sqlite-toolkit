@@ -17,7 +17,7 @@ final class ExpressionCaseOperand extends AbstractExpressionCase
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::When) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->branch(

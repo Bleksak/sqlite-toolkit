@@ -74,14 +74,14 @@ final class ExpressionOperand implements StateInterface
             ),
             default => $token->kind->isExpressionName()
                 ? new ExpressionName($this->stack, $this->host, $token)
-                : throw StateMachine::unexpected($token),
+                : throw ParseError::unexpected($token),
         };
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 
     private function prefix(UnaryOperator $op, Token $token): self
@@ -102,7 +102,7 @@ final class ExpressionOperand implements StateInterface
             !$this->host instanceof StarHostInterface
             || !$this->stack->atStart()
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->host->star($token);

@@ -48,7 +48,7 @@ final class BeginStart extends AbstractStatement
                 $this->mode,
             ),
             TokenKind::Semicolon => $this->semicolon(),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 

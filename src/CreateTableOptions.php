@@ -38,7 +38,7 @@ final class CreateTableOptions extends AbstractStatement
         // Options are comma-separated: "STRICT WITHOUT ROWID" without
         // one is a syntax error, though each word alone is an option.
         if ($this->body->options !== []) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new CreateTableOption($this->body, $this->end)->next($token);

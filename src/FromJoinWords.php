@@ -47,7 +47,7 @@ final class FromJoinWords implements StateInterface
         }
 
         if (!$token->kind->isJoinKeyword() || \count($this->words) >= 3) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new self($this->host, $this->terms, $this->numbering, [
@@ -59,6 +59,6 @@ final class FromJoinWords implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->words[0]->end);
+        throw ParseError::incomplete($this->words[0]->end);
     }
 }

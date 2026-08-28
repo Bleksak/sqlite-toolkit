@@ -24,7 +24,7 @@ final class TriggerWhenComplete implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Begin) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TriggerBody($this->trigger, $token->end);
@@ -33,6 +33,6 @@ final class TriggerWhenComplete implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

@@ -41,13 +41,13 @@ final class AlterTableNamed implements StateInterface
             TokenKind::Add => new AlterAdd($this->context, $token->end),
             TokenKind::Drop => new AlterDrop($this->context, $token->end),
             TokenKind::Alter => new AlterColumn($this->context, $token->end),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

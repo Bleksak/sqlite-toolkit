@@ -24,7 +24,7 @@ final class TargetTableAs implements StateInterface
     public function next(Token $token): StateInterface
     {
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TargetTableAliased(
@@ -36,6 +36,6 @@ final class TargetTableAs implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->target->end);
+        throw ParseError::incomplete($this->target->end);
     }
 }

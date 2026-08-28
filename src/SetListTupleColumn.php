@@ -46,7 +46,7 @@ final class SetListTupleColumn implements StateInterface
         }
 
         if ($token->kind !== TokenKind::RightParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new SetListTupleClose(
@@ -62,6 +62,6 @@ final class SetListTupleColumn implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

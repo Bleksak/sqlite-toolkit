@@ -32,7 +32,7 @@ final class CreateObject
         };
 
         if ($kind === null) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $context->kind = $kind;

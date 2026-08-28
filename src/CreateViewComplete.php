@@ -33,7 +33,7 @@ final class CreateViewComplete extends AbstractStatement
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Semicolon) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->semicolon();

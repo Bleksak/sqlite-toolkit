@@ -31,7 +31,7 @@ final class AnalyzeStart extends AbstractStatement
         }
 
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new AnalyzeNamed(

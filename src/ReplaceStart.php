@@ -25,7 +25,7 @@ final class ReplaceStart implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Into) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TargetTableStart(
@@ -37,6 +37,6 @@ final class ReplaceStart implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

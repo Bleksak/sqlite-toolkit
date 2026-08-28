@@ -31,7 +31,7 @@ final class AlterColumnAction implements StateInterface
             $token->kind !== TokenKind::Set
             && $token->kind !== TokenKind::Drop
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new AlterColumnNot(
@@ -45,6 +45,6 @@ final class AlterColumnAction implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

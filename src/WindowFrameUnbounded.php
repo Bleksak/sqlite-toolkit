@@ -33,7 +33,7 @@ final class WindowFrameUnbounded implements StateInterface
         $kind = match ($token->kind) {
             TokenKind::Preceding => FrameBoundKind::UnboundedPreceding,
             TokenKind::Following => FrameBoundKind::UnboundedFollowing,
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
 
         return WindowSpecPart::bound(
@@ -53,6 +53,6 @@ final class WindowFrameUnbounded implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->spec->start);
+        throw ParseError::incomplete($this->spec->start);
     }
 }

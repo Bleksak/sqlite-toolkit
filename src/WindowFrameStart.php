@@ -39,6 +39,6 @@ final class WindowFrameStart implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->spec->start);
+        throw ParseError::incomplete($this->spec->start);
     }
 }

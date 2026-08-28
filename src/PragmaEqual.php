@@ -66,7 +66,7 @@ final class PragmaEqual implements StateInterface
             !$token->kind->isKeyword()
             && $token->kind !== TokenKind::Identifier
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new PragmaSet(
@@ -82,6 +82,6 @@ final class PragmaEqual implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

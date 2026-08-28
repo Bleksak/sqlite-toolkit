@@ -34,7 +34,7 @@ final class VacuumDatabase extends AbstractStatement
         }
 
         if ($token->kind !== TokenKind::Semicolon) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->semicolon();

@@ -32,7 +32,7 @@ final class ColumnInitially implements StateInterface
             $token->kind !== TokenKind::Deferred
             && $token->kind !== TokenKind::Immediate
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->column->defer(
@@ -47,6 +47,6 @@ final class ColumnInitially implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

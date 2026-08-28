@@ -58,7 +58,7 @@ final class ExpressionCallOpen implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 
     private function star(Token $token): ExpressionCallStar

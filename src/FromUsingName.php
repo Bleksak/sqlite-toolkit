@@ -47,7 +47,7 @@ final class FromUsingName extends AbstractFromTerm
         }
 
         if ($token->kind !== TokenKind::RightParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new FromJoined(
@@ -64,6 +64,6 @@ final class FromUsingName extends AbstractFromTerm
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->pending->end);
+        throw ParseError::incomplete($this->pending->end);
     }
 }

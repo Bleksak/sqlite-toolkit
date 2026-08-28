@@ -36,7 +36,7 @@ final class InsertOnConflict implements StateInterface
         }
 
         if ($token->kind !== TokenKind::Do) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new InsertUpsertDo($this->context, $this->upsert, $token->end);
@@ -45,6 +45,6 @@ final class InsertOnConflict implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

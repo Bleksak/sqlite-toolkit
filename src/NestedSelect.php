@@ -25,7 +25,7 @@ final class NestedSelect implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Select) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new SelectCoreStart(
@@ -41,7 +41,7 @@ final class NestedSelect implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete(0);
+        throw ParseError::incomplete(0);
     }
 
     /** The state in which a nested select is expected. */

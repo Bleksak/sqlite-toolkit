@@ -28,7 +28,7 @@ final class ExpressionCallFilter implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::LeftParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ExpressionCallFilterWhere(
@@ -41,6 +41,6 @@ final class ExpressionCallFilter implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->call->end);
+        throw ParseError::incomplete($this->call->end);
     }
 }

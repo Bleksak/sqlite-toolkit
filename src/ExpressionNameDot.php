@@ -33,7 +33,7 @@ final class ExpressionNameDot implements StateInterface
         }
 
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ExpressionNameDotName(
@@ -47,7 +47,7 @@ final class ExpressionNameDot implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 
     /**
@@ -60,7 +60,7 @@ final class ExpressionNameDot implements StateInterface
             !$this->host instanceof StarHostInterface
             || !$this->stack->atStart()
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return $this->host->qualifiedStar($this->first, $token);

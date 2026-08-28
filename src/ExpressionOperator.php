@@ -76,7 +76,7 @@ final class ExpressionOperator implements StateInterface
             default => $this->stack->inFrame()
                 // An expression cannot end while a parenthesis is
                 // still open.
-                ? throw StateMachine::unexpected($token)
+                ? throw ParseError::unexpected($token)
                 : $this->finish()->next($token),
         };
     }
@@ -85,7 +85,7 @@ final class ExpressionOperator implements StateInterface
     public function build(): AbstractAstNode
     {
         if ($this->stack->inFrame()) {
-            throw StateMachine::incomplete($this->end);
+            throw ParseError::incomplete($this->end);
         }
 
         return $this->finish()->build();
@@ -143,7 +143,7 @@ final class ExpressionOperator implements StateInterface
     private function escape(Token $token): ExpressionOperand
     {
         if (!$this->stack->pushEscape()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ExpressionOperand($this->stack, $this->host, $token->end);
@@ -186,7 +186,7 @@ final class ExpressionOperator implements StateInterface
         ) {
             // A DISTINCT aggregate takes exactly one argument; the
             // engine rejects a second one for every function.
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->stack->separateItem();

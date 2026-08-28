@@ -17,7 +17,7 @@ final class ReturningItemAs extends AbstractReturningItem
     public function next(Token $token): StateInterface
     {
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ReturningItemDone(
@@ -31,6 +31,6 @@ final class ReturningItemAs extends AbstractReturningItem
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->item->end);
+        throw ParseError::incomplete($this->item->end);
     }
 }

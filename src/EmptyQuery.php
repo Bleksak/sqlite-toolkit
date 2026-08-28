@@ -28,6 +28,6 @@ final class EmptyQuery implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete(0);
+        throw ParseError::incomplete(0);
     }
 }

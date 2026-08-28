@@ -37,7 +37,7 @@ final class TriggerEventStart implements StateInterface
         $kind = match ($token->kind) {
             TokenKind::Insert => TriggerEventKind::Insert,
             TokenKind::Delete => TriggerEventKind::Delete,
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
 
         $this->trigger->event = new TriggerEvent(
@@ -53,6 +53,6 @@ final class TriggerEventStart implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

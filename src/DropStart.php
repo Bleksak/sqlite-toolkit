@@ -30,7 +30,7 @@ final class DropStart implements StateInterface
             TokenKind::Index => DropKind::Index,
             TokenKind::View => DropKind::View,
             TokenKind::Trigger => DropKind::Trigger,
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
 
         return new DropObject($this->start, $token->end, $kind);
@@ -39,6 +39,6 @@ final class DropStart implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

@@ -33,7 +33,7 @@ final class ExplainStart implements StateInterface
         $statement = StatementStart::of($token);
 
         if ($statement === null) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ExplainStatement($this->start, false, $statement);
@@ -42,6 +42,6 @@ final class ExplainStart implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

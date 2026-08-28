@@ -33,7 +33,7 @@ final class WindowFrameCurrent implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Row) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return WindowSpecPart::bound(
@@ -53,6 +53,6 @@ final class WindowFrameCurrent implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->spec->start);
+        throw ParseError::incomplete($this->spec->start);
     }
 }

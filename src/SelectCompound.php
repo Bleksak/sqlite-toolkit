@@ -55,7 +55,7 @@ final class SelectCompound implements StateInterface
         }
 
         if ($token->kind !== TokenKind::Select) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $context = new SelectContext(
@@ -71,6 +71,6 @@ final class SelectCompound implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

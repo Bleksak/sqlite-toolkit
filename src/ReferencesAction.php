@@ -36,7 +36,7 @@ final class ReferencesAction implements StateInterface
                 $token->kind !== TokenKind::Set
                 && $token->kind !== TokenKind::No
             ) {
-                throw StateMachine::unexpected($token);
+                throw ParseError::unexpected($token);
             }
 
             return new ReferencesActionWord(
@@ -58,7 +58,7 @@ final class ReferencesAction implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 
     /** The clause with $action put on the event it belongs to. */

@@ -34,7 +34,7 @@ final class BeginTransaction extends AbstractStatement
         }
 
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new BeginNamed(

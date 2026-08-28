@@ -15,9 +15,12 @@ the tricky parts.
      is fed to the current state, which consumes it and returns the state
      the machine is in afterwards. Each state is a class named for the
      grammar position it stands in, and the accumulated parse lives in
-     the state itself. `StateMachine::run()` is that loop, and holds the
+     the state itself. `Parser::parse()` is that loop, and holds the
      current state in a local for the length of it — a token reaches the
      state that consumes it with no call and no property read in between.
+     There is no machine object beside the states: they are the machine,
+     and `ParseError::unexpected()` and `::incomplete()` are the two
+     errors any of them can raise.
 * **No lookahead.** The parser never peeks past the token in hand and
   never puts one back. A decision that a
   recursive-descent parser would take by peeking is taken here by

@@ -30,7 +30,7 @@ final class TypeNameSign extends AbstractTypeName
             $token->kind !== TokenKind::Integer
             && $token->kind !== TokenKind::Real
         ) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $value = (int) $token->text;
@@ -47,6 +47,6 @@ final class TypeNameSign extends AbstractTypeName
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->type->end);
+        throw ParseError::incomplete($this->type->end);
     }
 }

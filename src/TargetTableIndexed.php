@@ -16,7 +16,7 @@ final class TargetTableIndexed extends AbstractTargetTable
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::By) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TargetTableIndexedBy($this->host, $this->target);

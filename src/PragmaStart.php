@@ -23,7 +23,7 @@ final class PragmaStart implements StateInterface
     public function next(Token $token): StateInterface
     {
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new PragmaNamed(
@@ -36,6 +36,6 @@ final class PragmaStart implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

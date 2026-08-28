@@ -27,7 +27,7 @@ final class ExpressionCallSorted implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::RightParen) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return ExpressionCall::close(
@@ -41,6 +41,6 @@ final class ExpressionCallSorted implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->frame->start);
+        throw ParseError::incomplete($this->frame->start);
     }
 }

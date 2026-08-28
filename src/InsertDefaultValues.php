@@ -34,7 +34,7 @@ final class InsertDefaultValues extends AbstractStatement
                 $token->end,
             ),
             TokenKind::Semicolon => $this->semicolon(),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 

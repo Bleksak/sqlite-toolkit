@@ -29,7 +29,7 @@ final class TriggerTail
                 $token->end,
             ),
             TokenKind::Begin => new TriggerBody($trigger, $token->end),
-            default => throw StateMachine::unexpected($token),
+            default => throw ParseError::unexpected($token),
         };
     }
 }

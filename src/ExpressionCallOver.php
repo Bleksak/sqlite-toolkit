@@ -41,7 +41,7 @@ final class ExpressionCallOver implements StateInterface
         }
 
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ExpressionCallClosed(
@@ -62,6 +62,6 @@ final class ExpressionCallOver implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->call->end);
+        throw ParseError::incomplete($this->call->end);
     }
 }

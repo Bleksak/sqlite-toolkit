@@ -18,7 +18,7 @@ final class TargetTableNotIndexed extends AbstractTargetTable
     public function next(Token $token): StateInterface
     {
         if ($token->kind !== TokenKind::Indexed) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new TargetTableHinted(

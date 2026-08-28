@@ -29,7 +29,7 @@ final class ReferencesColumns implements StateInterface
     public function next(Token $token): StateInterface
     {
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new ReferencesColumn($this->host, $token->end, $this->key, [
@@ -41,6 +41,6 @@ final class ReferencesColumns implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }

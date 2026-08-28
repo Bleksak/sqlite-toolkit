@@ -17,7 +17,7 @@ final class FromIndexedBy extends AbstractFromTerm
     public function next(Token $token): StateInterface
     {
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         return new FromHinted(
@@ -36,6 +36,6 @@ final class FromIndexedBy extends AbstractFromTerm
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->pending->end);
+        throw ParseError::incomplete($this->pending->end);
     }
 }

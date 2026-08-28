@@ -76,7 +76,7 @@ final class ColumnDefault implements StateInterface
         }
 
         if (!$token->kind->isName()) {
-            throw StateMachine::unexpected($token);
+            throw ParseError::unexpected($token);
         }
 
         $this->column->add(new DefaultConstraint(
@@ -95,6 +95,6 @@ final class ColumnDefault implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        throw StateMachine::incomplete($this->end);
+        throw ParseError::incomplete($this->end);
     }
 }
