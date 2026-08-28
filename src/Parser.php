@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\StatementInterface;
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\TokenStream;
 
@@ -16,11 +15,12 @@ use Bleksak\SqliteParser\Lexer\TokenStream;
 final class Parser
 {
     /**
-     * Parses a single statement. The trailing semicolon is optional.
+     * Parses SQL — a statement or a bare expression — and returns
+     * the AST.
      *
      * @throws ParseError
      */
-    public function parseStatement(string $sql): StatementInterface
+    public function parse(string $sql): AbstractAstNode
     {
         $stream = new TokenStream(new Lexer($sql)->tokens(), \strlen($sql));
 
@@ -34,15 +34,5 @@ final class Parser
         }
 
         return $machine->build();
-    }
-
-    /**
-     * Parses a single expression without a surrounding statement.
-     *
-     * @throws ParseError
-     */
-    public function parseExpression(string $sql): AbstractExpr
-    {
-        throw new \LogicException('not implemented yet');
     }
 }

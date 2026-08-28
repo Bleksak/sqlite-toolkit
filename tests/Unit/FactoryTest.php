@@ -40,10 +40,10 @@ final class FactoryTest extends TestCase
     private function assertSameAst(string $referenceSql, Select $built): void
     {
         $rendered = $built->toQuery();
-        $rebuilt = $this->parser->parseStatement($rendered);
+        $rebuilt = $this->parser->parse($rendered);
 
         self::assertEquals(
-            $this->withoutSpans($this->parser->parseStatement($referenceSql)),
+            $this->withoutSpans($this->parser->parse($referenceSql)),
             $this->withoutSpans($rebuilt),
             "factory AST differs from parsed AST\n--- rendered ---\n{$rendered}",
         );
@@ -123,7 +123,7 @@ final class FactoryTest extends TestCase
         // Must re-parse to the same AST.
         self::assertEquals(
             $this->withoutSpans($ast),
-            $this->withoutSpans($this->parser->parseStatement($rendered)),
+            $this->withoutSpans($this->parser->parse($rendered)),
             "window AST differs\n--- rendered ---\n{$rendered}",
         );
     }
@@ -145,7 +145,7 @@ final class FactoryTest extends TestCase
         // same AST.
         self::assertEquals(
             $this->withoutSpans($ast),
-            $this->withoutSpans($this->parser->parseStatement($rendered)),
+            $this->withoutSpans($this->parser->parse($rendered)),
             "fragment AST differs\n--- rendered ---\n{$rendered}",
         );
     }

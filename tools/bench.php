@@ -40,7 +40,7 @@ foreach (ParseQueryTest::expressions() as [$expr]) {
 
 // Warmup pass: settle the JIT and allocator before measuring.
 foreach ($corpus as $sql) {
-    $parser->parseStatement($sql);
+    $parser->parse($sql);
 }
 
 $timings = []; // kind => list<seconds>
@@ -49,14 +49,14 @@ for ($r = 0; $r < $rounds; $r++) {
     foreach ($corpus as $sql) {
         $kind = stmt_kind($sql);
         $t0 = microtime(true);
-        $parser->parseStatement($sql);
+        $parser->parse($sql);
         $dt = microtime(true) - $t0;
         $timings[$kind][] = $dt;
         $grand += $dt;
     }
 }
 
-printf("Corpus: %d statements x %d rounds (per-statement parseStatement)\n", count($corpus), $rounds);
+printf("Corpus: %d statements x %d rounds (per-statement parse)\n", count($corpus), $rounds);
 printf("%-12s %8s %10s %10s %10s %12s\n", 'kind', 'n', 'mean(us)', 'p50(us)', 'p99(us)', 'stmt/s');
 $overall = array_merge(...array_values($timings));
 ksort($timings);

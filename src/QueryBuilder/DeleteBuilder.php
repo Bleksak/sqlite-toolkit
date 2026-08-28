@@ -72,7 +72,7 @@ final class DeleteBuilder
      */
     public function build(): Delete
     {
-        $ast = new Parser()->parseStatement($this->toQuery());
+        $ast = new Parser()->parse($this->toQuery());
 
         if (!$ast instanceof Delete) {
             throw new \LogicException(

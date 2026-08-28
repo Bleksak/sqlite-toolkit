@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Ast\StatementInterface;
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
@@ -53,7 +53,7 @@ final class StateMachine
      *
      * @throws ParseError
      */
-    public function build(): StatementInterface
+    public function build(): AbstractAstNode
     {
         return $this->currentState->build($this->temporaryAst);
     }

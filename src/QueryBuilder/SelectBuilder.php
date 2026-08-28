@@ -295,7 +295,7 @@ final class SelectBuilder
      */
     public function build(): Select
     {
-        $ast = new Parser()->parseStatement($this->toQuery());
+        $ast = new Parser()->parse($this->toQuery());
 
         if (!$ast instanceof Select) {
             throw new \LogicException(

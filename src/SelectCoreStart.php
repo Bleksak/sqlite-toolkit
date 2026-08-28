@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Ast\StatementInterface;
+use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
@@ -33,7 +33,7 @@ final class SelectCoreStart implements StateInterface
     }
 
     #[\Override]
-    public function build(TemporaryAstNode $temporaryAst): StatementInterface
+    public function build(TemporaryAstNode $temporaryAst): AbstractAstNode
     {
         throw StateMachine::incomplete($this->end);
     }

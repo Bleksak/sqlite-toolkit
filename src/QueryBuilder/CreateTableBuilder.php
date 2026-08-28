@@ -225,7 +225,7 @@ final class CreateTableBuilder
      */
     public function build(): CreateTable
     {
-        $ast = new Parser()->parseStatement($this->toQuery());
+        $ast = new Parser()->parse($this->toQuery());
 
         if (!$ast instanceof CreateTable) {
             throw new \LogicException(

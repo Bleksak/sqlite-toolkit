@@ -2966,7 +2966,7 @@ final class ParseQueryTest extends TestCase
     public function testQueriesParse(string $sql, Closure $check): void
     {
         $parser = new Parser();
-        $check($parser->parseStatement($sql));
+        $check($parser->parse($sql));
     }
 
     /**
@@ -3407,7 +3407,7 @@ final class ParseQueryTest extends TestCase
     public function testExpressions(string $expr, Closure $check): void
     {
         $parser = new Parser();
-        $stmt = $parser->parseStatement("SELECT {$expr} FROM t");
+        $stmt = $parser->parse("SELECT {$expr} FROM t");
         $check(self::single($stmt)->items[0]->expr);
     }
 
@@ -3439,7 +3439,7 @@ final class ParseQueryTest extends TestCase
     public function testGetParametersFirstAppearanceOrder(): void
     {
         $parser = new Parser();
-        $parser->parseStatement('SELECT ?, :a, ?, :a, :b FROM t');
+        $parser->parse('SELECT ?, :a, ?, :a, :b FROM t');
         $params = $parser->getParameters();
         self::assertSame(
             ['?', ':a', '?', ':b'],
@@ -3549,7 +3549,7 @@ final class ParseQueryTest extends TestCase
     public function testInvalidQueries(string $sql): void
     {
         $this->expectException(ParseError::class);
-        new Parser()->parseStatement($sql);
+        new Parser()->parse($sql);
     }
 
     private static function assertSelect(StatementInterface $s): Select

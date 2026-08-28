@@ -37,8 +37,17 @@ final class Coerce
             $value instanceof AbstractExpr => $value,
             \is_int($value) => IntegerLiteral::create($value),
             \is_float($value) => FloatLiteral::create($value),
-            default => new Parser()->parseExpression($value),
+            default => self::exprFromSql($value),
         };
+    }
+
+    /** An expression parsed from its SQL text. */
+    private static function exprFromSql(string $sql): AbstractExpr
+    {
+        $expr = new Parser()->parse($sql);
+        \assert($expr instanceof AbstractExpr);
+
+        return $expr;
     }
 
     /** @return AbstractExpr|null */
@@ -161,9 +170,14 @@ final class Coerce
 
     public static function statement(string|StatementInterface $value): StatementInterface
     {
-        return $value instanceof StatementInterface
-            ? $value
-            : new Parser()->parseStatement($value);
+        if ($value instanceof StatementInterface) {
+            return $value;
+        }
+
+        $statement = new Parser()->parse($value);
+        \assert($statement instanceof StatementInterface);
+
+        return $statement;
     }
 
     /**

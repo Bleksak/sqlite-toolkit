@@ -45,7 +45,7 @@ final class SqlFormatterTest extends TestCase
 
     public function testPutsEveryChildOnItsOwnIndentedLine(): void
     {
-        $ast = new Parser()->parseStatement(
+        $ast = new Parser()->parse(
             'SELECT a, count(*) FROM t WHERE a > 1 GROUP BY a HAVING count(*) > 1 ORDER BY a DESC LIMIT 5',
         );
 
@@ -70,7 +70,7 @@ final class SqlFormatterTest extends TestCase
 
     public function testIndentsNestedNodesDeeper(): void
     {
-        $ast = new Parser()->parseStatement(
+        $ast = new Parser()->parse(
             'SELECT * FROM a JOIN b ON a.x = b.x LEFT JOIN c USING (y)',
         );
 
@@ -91,7 +91,7 @@ final class SqlFormatterTest extends TestCase
 
     public function testBreaksLongParenthesizedContent(): void
     {
-        $ast = new Parser()->parseStatement(
+        $ast = new Parser()->parse(
             'SELECT CASE WHEN a THEN (SELECT max(b) FROM c) ELSE 2 END FROM t WHERE a IN (1, 2)',
         );
 
@@ -131,7 +131,7 @@ final class SqlFormatterTest extends TestCase
             SET
                 b = excluded.b * 2
             SQL, $parser
-            ->parseStatement(
+            ->parse(
                 'INSERT INTO t (a, b) VALUES (1, 2), (3, 4) ON CONFLICT (a) DO UPDATE SET b = excluded.b * 2',
             )
             ->toQuery());
@@ -151,7 +151,7 @@ final class SqlFormatterTest extends TestCase
                     o;
             END
             SQL, $parser
-            ->parseStatement(
+            ->parse(
                 'CREATE TRIGGER trg AFTER INSERT ON t FOR EACH ROW BEGIN UPDATE t SET a = 1; DELETE FROM o; END',
             )
             ->toQuery());
@@ -159,7 +159,7 @@ final class SqlFormatterTest extends TestCase
 
     public function testUsesTheConfiguredIndent(): void
     {
-        $ast = new Parser()->parseStatement('SELECT a FROM t');
+        $ast = new Parser()->parse('SELECT a FROM t');
 
         self::assertSame("SELECT\n\ta\nFROM\n\tt", $ast->toQuery(indent: "\t"));
         self::assertSame("SELECT\n  a\nFROM\n  t", $ast->toQuery(indent: '  '));

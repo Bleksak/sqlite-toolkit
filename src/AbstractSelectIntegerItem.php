@@ -9,12 +9,11 @@ use Bleksak\SqliteParser\Ast\IntegerLiteral;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * A SELECT with a single integer-literal item; the statement is
- * complete and build() assembles it.
+ * A SELECT whose select-list items are all integer literals; the
+ * statement is complete and build() assembles it.
  *
  * @internal
  */
@@ -28,26 +27,29 @@ abstract class AbstractSelectIntegerItem implements StateInterface
     ) {}
 
     #[\Override]
-    final public function build(TemporaryAstNode $temporaryAst): StatementInterface
+    final public function build(TemporaryAstNode $temporaryAst): Select
     {
-        $token = $temporaryAst->children[0];
-        \assert($token instanceof Token);
+        $items = [];
 
-        $item = new SelectItem(
-            expr: new IntegerLiteral(
-                value: \str_replace('_', '', $token->text),
-                start: $token->start,
-                end: $token->end,
-            ),
-            starTable: null,
-            alias: null,
-            start: $token->start,
-            end: $token->end,
-        );
+        foreach ($temporaryAst->children as $child) {
+            \assert($child instanceof Token);
+
+            $items[] = new SelectItem(
+                expr: new IntegerLiteral(
+                    value: \str_replace('_', '', $child->text),
+                    start: $child->start,
+                    end: $child->end,
+                ),
+                starTable: null,
+                alias: null,
+                start: $child->start,
+                end: $child->end,
+            );
+        }
 
         $body = new SingleSelect(
             distinct: Distinct::None,
-            items: [$item],
+            items: $items,
             from: [],
             where: null,
             groupBy: [],

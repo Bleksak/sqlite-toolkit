@@ -8,8 +8,9 @@ use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /**
- * @api SELECT and a single integer-literal item have been consumed;
- * the trailing semicolon is optional.
+ * @api SELECT and integer-literal select-list items have been
+ * consumed; a comma, the trailing semicolon, or the end of input is
+ * expected.
  */
 final class SelectItemInteger extends AbstractSelectIntegerItem
 {
@@ -19,6 +20,10 @@ final class SelectItemInteger extends AbstractSelectIntegerItem
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
         return match ($token->kind) {
+            TokenKind::Comma => new SelectItemIntegerComma(
+                $this->start,
+                $token->end,
+            ),
             TokenKind::Semicolon => new SelectItemIntegerSemicolon(
                 $this->start,
                 $this->end,
