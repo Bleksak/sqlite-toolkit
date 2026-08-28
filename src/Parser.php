@@ -17,7 +17,7 @@ use Bleksak\SqliteParser\Lexer\Lexer;
  * it: a token reaches the state that consumes it without a method call
  * and a property read on the way.
  */
-final class Parser
+final class Parser implements ParserInterface
 {
     /**
      * Parses SQL and returns what it holds: the statements of a
@@ -31,6 +31,7 @@ final class Parser
      *
      * @throws ParseError
      */
+    #[\Override]
     public function parse(string $sql): array
     {
         $nodes = [];

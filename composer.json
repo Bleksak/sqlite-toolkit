@@ -14,6 +14,9 @@
             "Bleksak\\SqliteParser\\Tests\\": "tests/Unit"
         }
     },
+    "suggest": {
+        "ext-apcu": "To cache parsed ASTs between requests with ApcuAstCache (about 5x faster than parsing). Not needed otherwise: MemoryAstCache requires no extension."
+    },
     "authors": [
         {
             "name": "Jiri Velek",
