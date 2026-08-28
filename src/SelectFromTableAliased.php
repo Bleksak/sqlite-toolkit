@@ -23,10 +23,19 @@ final class SelectFromTableAliased extends AbstractSelectItem
         ?Token $fromTable,
         /** The ALL/DISTINCT modifier of the select. */
         Distinct $distinct,
+        /** The database-name token of the FROM clause. */
+        ?Token $fromDb,
         /** The alias token of the FROM table. */
         Token $fromAlias,
     ) {
-        parent::__construct($start, $end, $fromTable, $distinct, $fromAlias);
+        parent::__construct(
+            $start,
+            $end,
+            $fromTable,
+            $distinct,
+            $fromDb,
+            $fromAlias,
+        );
     }
 
     #[\Override]
@@ -40,6 +49,7 @@ final class SelectFromTableAliased extends AbstractSelectItem
                 $this->end,
                 $this->fromTable,
                 $this->distinct,
+                null,
                 $this->fromAlias,
             ),
             default => throw StateMachine::unexpected($token),

@@ -41,6 +41,8 @@ abstract class AbstractSelectItem implements StateInterface
         public ?Token $fromTable = null,
         /** The ALL/DISTINCT modifier of the select. */
         public Distinct $distinct = Distinct::None,
+        /** The database-name token of a qualified FROM table, if any. */
+        public ?Token $fromDb = null,
         /** The alias token of the FROM table, if consumed. */
         public ?Token $fromAlias = null,
     ) {}
@@ -85,7 +87,11 @@ abstract class AbstractSelectItem implements StateInterface
 
         $from = $this->fromTable === null
             ? []
-            : [self::fromTerm($this->fromTable, $this->fromAlias)];
+            : [self::fromTerm(
+                $this->fromTable,
+                $this->fromDb,
+                $this->fromAlias,
+            )];
 
         $body = new SingleSelect(
             distinct: $this->distinct,
@@ -197,19 +203,17 @@ abstract class AbstractSelectItem implements StateInterface
     }
 
     /**
-     * The FromTerm a bare FROM table token builds, with the
-     * optional alias when consumed.
+     * The FromTerm of the FROM clause: a table name, possibly
+     * database-qualified, with the optional alias when consumed.
      */
-    private static function fromTerm(Token $table, ?Token $alias): FromTerm
-    {
+    private static function fromTerm(
+        Token $table,
+        ?Token $db,
+        ?Token $alias,
+    ): FromTerm {
         $source = new FromSource(
-            name: new Name(
-                text: $table->text,
-                quoted: false,
-                start: $table->start,
-                end: $table->end,
-            ),
-            db: null,
+            name: self::nameOf($table),
+            db: $db === null ? null : self::nameOf($db),
             funcArgs: [],
             select: null,
             parenTerms: [],

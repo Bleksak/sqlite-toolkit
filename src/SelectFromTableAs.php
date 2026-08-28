@@ -39,6 +39,7 @@ final class SelectFromTableAs implements StateInterface
             $token->end,
             $this->fromTable,
             $this->distinct,
+            null,
             $token,
         );
     }
