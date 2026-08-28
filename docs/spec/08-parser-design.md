@@ -38,9 +38,11 @@ the tricky parts.
   cursor, because it never looks at any token but the one in hand. No
   token list is kept in memory. `ParseError` is thrown and propagates (no
   recovery).
-* Invariants the type system cannot see — a state always having the parts
-  the path that built it filled in — are enforced, not asserted: they
-  throw rather than being compiled out.
+* Invariants are carried by the type system rather than checked at run
+  time. A state's parts are declared non-nullable and undefaulted, so a
+  state cannot read one before the path that fills it in has run, and
+  where a value has two shapes the two are two classes. What is left to
+  throw is bad input, which is a `ParseError`.
 
 ## Keyword fallback (keywords as identifiers)
 

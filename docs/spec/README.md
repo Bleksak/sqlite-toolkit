@@ -93,10 +93,10 @@ options, including:
 
 ## Conventions for the implementation
 
-* Parser: hand-written recursive descent over the token stream (see
+* Parser: a hand-written state machine, one state per token consumed (see
   [08-parser-design.md](08-parser-design.md)).
-* Lexer: single-pass, O(n), produces a token stream the parser consumes
-  lazily with one-token lookahead.
+* Lexer: single-pass, O(n), a generator the parser iterates directly. No
+  lookahead, no buffer, no token list in memory.
 * Errors: no error recovery. The first error throws `ParseError` carrying the
   failing token's offset, the token text, and a message.
 * Positions: every token records its byte offset and length in the original
