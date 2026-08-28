@@ -45,8 +45,8 @@ abstract class AbstractCompleteSelect implements StateInterface
         $compound = $this->context->compound;
 
         return new Select(
-            ctes: [],
-            recursive: false,
+            ctes: $this->context->ctes,
+            recursive: $this->context->recursive,
             body: $compound === null
                 ? $this->buildBody()
                 : $compound->toCompoundSelect($this->buildBody(), $this->end),

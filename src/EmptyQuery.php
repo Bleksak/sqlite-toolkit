@@ -48,6 +48,10 @@ final class EmptyQuery implements StateInterface
             TokenKind::Explain => new ExplainStart($token->start, $token->end),
             TokenKind::Drop => new DropStart($token->start, $token->end),
             TokenKind::Pragma => new PragmaStart($token->start, $token->end),
+            TokenKind::With => new WithStart(
+                new CteContext($token->start, new ParameterNumbering()),
+                $token->end,
+            ),
             TokenKind::Values => ValuesQueryHost::begin(
                 new ParameterNumbering(),
                 $token->start,

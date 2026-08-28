@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
+use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SelectItem;
@@ -50,6 +51,12 @@ final class SelectContext
 
     /** The compound chain this select is a term of, if any. */
     public ?CompoundContext $compound = null;
+
+    /** @var list<Cte> The common table expressions of a leading WITH. */
+    public array $ctes = [];
+
+    /** Whether that WITH was recursive. */
+    public bool $recursive = false;
 
     public function __construct(
         /** Offset of the SELECT keyword. */
