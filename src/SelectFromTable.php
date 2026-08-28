@@ -36,7 +36,10 @@ final class SelectFromTable extends AbstractCompleteSelect
                 $this->fromTable,
                 $this->fromComma,
             ),
-            default => SelectFromTerm::next($this, $token),
+            default => SelectFromTerm::next(
+                $this,
+                $token,
+            ) ?? $this->endOfSelect($token, $temporaryAst),
         };
     }
 }

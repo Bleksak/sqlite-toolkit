@@ -41,6 +41,8 @@ final readonly class SelectContext
         public ?LimitContext $limit = null,
         /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering = new ParameterNumbering(),
+        /** Where this select goes when it is nested in something. */
+        public ?SelectHostInterface $host = null,
     ) {}
 
     public function withDistinct(Distinct $distinct): self
@@ -53,6 +55,7 @@ final readonly class SelectContext
             $this->where,
             $this->limit,
             $this->numbering,
+            $this->host,
         );
     }
 
@@ -66,6 +69,7 @@ final readonly class SelectContext
             $this->where,
             $this->limit,
             $this->numbering,
+            $this->host,
         );
     }
 
@@ -95,6 +99,7 @@ final readonly class SelectContext
             $this->where,
             $this->limit,
             $this->numbering,
+            $this->host,
         );
     }
 
@@ -109,6 +114,7 @@ final readonly class SelectContext
             $this->where,
             $this->limit,
             $this->numbering,
+            $this->host,
         );
     }
 
@@ -122,6 +128,7 @@ final readonly class SelectContext
             $where,
             $this->limit,
             $this->numbering,
+            $this->host,
         );
     }
 
@@ -135,6 +142,7 @@ final readonly class SelectContext
             $this->where,
             $limit,
             $this->numbering,
+            $this->host,
         );
     }
 }

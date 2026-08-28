@@ -19,11 +19,14 @@ final class SelectFromTerm
 {
     private function __construct() {}
 
-    /** The state after $token, which ends the from-term. */
+    /**
+     * The state after $token, which ends the from-term, or null when
+     * $token belongs to whatever encloses the select.
+     */
     public static function next(
         AbstractCompleteSelect $state,
         Token $token,
-    ): StateInterface {
+    ): ?StateInterface {
         $closed = $state->closedContext();
 
         return match ($token->kind) {
@@ -33,7 +36,7 @@ final class SelectFromTerm
             TokenKind::Semicolon => new SelectSemicolon($closed, $state->end),
             default => $state->fromAlias === null && $token->kind->isName()
                 ? self::aliased($state, $token)
-                : throw StateMachine::unexpected($token),
+                : null,
         };
     }
 

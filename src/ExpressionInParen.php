@@ -45,6 +45,21 @@ final class ExpressionInParen implements StateInterface
             );
         }
 
+        if ($token->kind === TokenKind::Select) {
+            $frame = $this->stack->currentFrame();
+            \assert($frame->inLeft !== null);
+
+            return NestedSelect::begin(
+                new ExpressionInSelectHost(
+                    $this->stack,
+                    $this->host,
+                    $frame->inLeft,
+                    $frame->inNot,
+                ),
+                $this->stack->numbering,
+            )->next($token, $temporaryAst);
+        }
+
         return new ExpressionOperand(
             $this->stack,
             $this->host,

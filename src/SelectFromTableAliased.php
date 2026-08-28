@@ -42,6 +42,11 @@ final class SelectFromTableAliased extends AbstractCompleteSelect
         Token $token,
         TemporaryAstNode $temporaryAst,
     ): StateInterface {
-        return SelectFromTerm::next($this, $token);
+        return (
+            SelectFromTerm::next($this, $token) ?? $this->endOfSelect(
+                $token,
+                $temporaryAst,
+            )
+        );
     }
 }

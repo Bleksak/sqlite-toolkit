@@ -53,6 +53,16 @@ final class ExpressionOperand implements StateInterface
             TokenKind::Not => $this->prefix(UnaryOperator::Not, $token),
             TokenKind::LeftParen => $this->open($token),
             TokenKind::Star => $this->star($token),
+            TokenKind::Exists => new ExpressionExists(
+                $this->stack,
+                $this->host,
+                $token->start,
+                $token->end,
+            ),
+            TokenKind::Select => NestedSelect::begin(
+                new ExpressionSubqueryHost($this->stack, $this->host),
+                $this->stack->numbering,
+            )->next($token, $temporaryAst),
             TokenKind::Cast => new ExpressionCast(
                 $this->stack,
                 $this->host,

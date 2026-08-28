@@ -96,6 +96,27 @@ abstract class AbstractCompleteSelect implements StateInterface
         ];
     }
 
+    /**
+     * The state after $token, which no clause of this select accepts.
+     * At the top level that is a syntax error; nested, it is the
+     * token that ends the select, and the enclosing host consumes it.
+     */
+    final protected function endOfSelect(
+        Token $token,
+        TemporaryAstNode $temporaryAst,
+    ): StateInterface {
+        $host = $this->context->host;
+
+        if ($host === null) {
+            throw StateMachine::unexpected($token);
+        }
+
+        return $host->completeSelect($this->build($temporaryAst))->next(
+            $token,
+            $temporaryAst,
+        );
+    }
+
     /** The context with the FROM clause closed. */
     final public function closedContext(): SelectContext
     {

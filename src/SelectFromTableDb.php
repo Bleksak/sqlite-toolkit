@@ -31,6 +31,11 @@ final class SelectFromTableDb extends AbstractCompleteSelect
             );
         }
 
-        return SelectFromTerm::next($this, $token);
+        return (
+            SelectFromTerm::next($this, $token) ?? $this->endOfSelect(
+                $token,
+                $temporaryAst,
+            )
+        );
     }
 }
