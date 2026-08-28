@@ -167,11 +167,45 @@ final class LexerTest extends TestCase
             'AbC123',
         ];
         yield 'underscore start' => ['SELECT _x', TokenKind::Identifier, '_x'];
+        // A name may be written in UTF-8, and scanEnd() scans the
+        // ASCII bytes first and only reaches for the high ones when it
+        // stops on one — so where the high bytes sit in the name, and
+        // whether ASCII resumes after them, are all separate paths.
         yield 'utf-8 run is one token' => [
             'SELECT héllo',
             TokenKind::Identifier,
             'héllo',
         ];
+        yield 'utf-8 at the start of a name' => [
+            'SELECT über',
+            TokenKind::Identifier,
+            'über',
+        ];
+        yield 'ascii resumes after utf-8' => [
+            'SELECT café1',
+            TokenKind::Identifier,
+            'café1',
+        ];
+        yield 'utf-8 and ascii alternating' => [
+            'SELECT ünïcödé_name',
+            TokenKind::Identifier,
+            'ünïcödé_name',
+        ];
+        yield 'utf-8 at the end of the input' => [
+            'SELECT naïvé',
+            TokenKind::Identifier,
+            'naïvé',
+        ];
+    }
+
+    public function testUtf8NameEndsAtPunctuation(): void
+    {
+        $tokens = $this->tokenize('SELECT 日本語,x FROM t');
+
+        self::assertSame(
+            ['SELECT', '日本語', ',', 'x', 'FROM', 't'],
+            \array_map(static fn(Token $t): string => $t->text, $tokens),
+        );
     }
 
     #[DataProvider('identifiers')]

@@ -224,6 +224,24 @@ final readonly class Token
     }
 
     /**
+     * The ASCII bytes that may appear inside an identifier.
+     *
+     * The bytes from 0x80 up belong in a name too — SQLite takes them
+     * as part of one so that identifiers may be written in UTF-8 — and
+     * they are deliberately not here. strspn scans its whole character
+     * set at the byte that stops it, and that byte is most of its work:
+     * with the high range included a five-character name costs 51 ns
+     * and a thirty-character one 54, so it is the stop and not the
+     * length being paid for. Those 128 bytes would be charged to every
+     * identifier in the input to serve the few that need them.
+     */
+    private const string IDENTIFIER_BYTES =
+        '_'
+            . 'abcdefghijklmnopqrstuvwxyz'
+            . 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+            . '0123456789';
+
+    /**
      * Scan identifier characters starting at $pos; return the end
      * position.
      *
@@ -234,20 +252,29 @@ final readonly class Token
      */
     public static function scanEnd(string $sql, int $pos): int
     {
-        // Every byte that may appear inside an identifier: the ASCII
-        // word characters, plus every byte from 0x80 up, which SQLite
-        // treats as part of a name so that identifiers may be written
-        // in UTF-8. Built once — a constant expression cannot spell out
-        // the high range without 128 escapes.
-        static $identifierBytes = null;
+        $end = $pos + \strspn($sql, self::IDENTIFIER_BYTES, $pos);
 
-        $identifierBytes ??=
-            '_'
-            . 'abcdefghijklmnopqrstuvwxyz'
-            . 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-            . '0123456789'
+        // Stopped on a high byte, so the name goes on in UTF-8: finish
+        // it with the set that has those, which from here costs the few
+        // names written that way and nothing else.
+        if ($end < \strlen($sql) && $sql[$end] >= "\x80") {
+            $end += \strspn($sql, self::identifierBytesWithHigh(), $end);
+        }
+
+        return $end;
+    }
+
+    /**
+     * IDENTIFIER_BYTES and every byte from 0x80 up. Built once rather
+     * than declared: a constant expression cannot spell out the high
+     * range without 128 escapes.
+     */
+    private static function identifierBytesWithHigh(): string
+    {
+        static $bytes = null;
+
+        return $bytes ??=
+            self::IDENTIFIER_BYTES
             . \implode('', \array_map(\chr(...), \range(0x80, 0xFF)));
-
-        return $pos + \strspn($sql, $identifierBytes, $pos);
     }
 }
