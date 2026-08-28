@@ -345,14 +345,4 @@ enum TokenKind: string
             true,
         );
     }
-
-    /** Window, over, filter: keywords only in specific positions. */
-    public function isContextSensitive(): bool
-    {
-        return (
-            $this === self::Window
-            || $this === self::Over
-            || $this === self::Filter
-        );
-    }
 }

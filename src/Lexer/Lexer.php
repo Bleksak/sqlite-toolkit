@@ -34,15 +34,14 @@ final readonly class Lexer implements LexerInterface
         while ($pos < $len) {
             $c = $sql[$pos];
 
-            if (
-                $c === ' '
-                || $c === "\t"
-                || $c === "\n"
-                || $c === "\v"
-                || $c === "\f"
-                || $c === "\r"
-            ) {
-                $pos++;
+            // Whole runs at a time, and unconditionally: whitespace is
+            // most of the bytes in a formatted script, and one strspn
+            // measures cheaper here than the comparisons a guard would
+            // put on the path of every other token.
+            $spaces = \strspn($sql, " \t\n\v\f\r", $pos);
+
+            if ($spaces > 0) {
+                $pos += $spaces;
 
                 continue;
             }
@@ -82,15 +81,17 @@ final readonly class Lexer implements LexerInterface
                 $kind = match ($word) {
                     'true' => TokenKind::True,
                     'false' => TokenKind::False,
+                    // Keywords only in specific positions; anywhere
+                    // else they are ordinary names.
+                    'window', 'over', 'filter' => $this->contextKeyword(
+                        $word,
+                        $prev,
+                        $sql,
+                        $len,
+                        $end,
+                    ),
                     default => Token::KEYWORDS[$word] ?? TokenKind::Identifier,
                 };
-
-                if (
-                    $kind->isContextSensitive()
-                    && !$this->isContextKeyword($kind, $prev, $sql, $len, $end)
-                ) {
-                    $kind = TokenKind::Identifier;
-                }
 
                 $token = new Token($kind, $text, $start, $end);
 
@@ -175,6 +176,24 @@ final readonly class Lexer implements LexerInterface
                 $c,
             );
         }
+    }
+
+    /**
+     * The kind of WINDOW, OVER or FILTER here: the keyword where its
+     * context allows it, an ordinary identifier everywhere else.
+     */
+    private function contextKeyword(
+        string $word,
+        ?Token $prev,
+        string $sql,
+        int $len,
+        int $pos,
+    ): TokenKind {
+        $kind = Token::KEYWORDS[$word];
+
+        return $this->isContextKeyword($kind, $prev, $sql, $len, $pos)
+            ? $kind
+            : TokenKind::Identifier;
     }
 
     private function isContextKeyword(
@@ -568,25 +587,39 @@ final readonly class Lexer implements LexerInterface
         );
     }
 
+    /**
+     * The operator or punctuation at $start, or null when the byte
+     * starts neither.
+     *
+     * One match over the first byte: every operator is then one jump
+     * away rather than a walk down a chain of comparisons.
+     */
     private function scanOperator(string $sql, int $len, int $start): ?Token
     {
-        $c = $sql[$start];
         $next = ($start + 1) < $len ? $sql[$start + 1] : '';
 
-        if ($c === '-') {
-            if (\substr($sql, $start, 3) === '->>') {
-                return new Token(TokenKind::Pointer, '->>', $start, $start + 3);
-            }
-
-            if (\substr($sql, $start, 2) === '->') {
-                return new Token(TokenKind::Pointer, '->', $start, $start + 2);
-            }
-
-            return new Token(TokenKind::Minus, '-', $start, $start + 1);
-        }
-
-        if ($c === '<') {
-            return match ($next) {
+        return match ($sql[$start]) {
+            '(' => new Token(TokenKind::LeftParen, '(', $start, $start + 1),
+            ')' => new Token(TokenKind::RightParen, ')', $start, $start + 1),
+            ',' => new Token(TokenKind::Comma, ',', $start, $start + 1),
+            '.' => new Token(TokenKind::Dot, '.', $start, $start + 1),
+            ';' => new Token(TokenKind::Semicolon, ';', $start, $start + 1),
+            '*' => new Token(TokenKind::Star, '*', $start, $start + 1),
+            '+' => new Token(TokenKind::Plus, '+', $start, $start + 1),
+            '/' => new Token(TokenKind::Slash, '/', $start, $start + 1),
+            '%' => new Token(TokenKind::Percent, '%', $start, $start + 1),
+            '&' => new Token(TokenKind::BitAnd, '&', $start, $start + 1),
+            '~' => new Token(TokenKind::BitNot, '~', $start, $start + 1),
+            '|' => $next === '|'
+                ? new Token(TokenKind::Concat, '||', $start, $start + 2)
+                : new Token(TokenKind::BitOr, '|', $start, $start + 1),
+            '=' => $next === '='
+                ? new Token(TokenKind::Equal, '==', $start, $start + 2)
+                : new Token(TokenKind::Equal, '=', $start, $start + 1),
+            '!' => $next === '='
+                ? new Token(TokenKind::NotEqual, '!=', $start, $start + 2)
+                : throw new ParseError('unrecognized token: !', $start, '!'),
+            '<' => match ($next) {
                 '<' => new Token(
                     TokenKind::LeftShift,
                     '<<',
@@ -606,11 +639,8 @@ final readonly class Lexer implements LexerInterface
                     $start,
                     $start + 1,
                 ),
-            };
-        }
-
-        if ($c === '>') {
-            return match ($next) {
+            },
+            '>' => match ($next) {
                 '>' => new Token(
                     TokenKind::RightShift,
                     '>>',
@@ -629,43 +659,26 @@ final readonly class Lexer implements LexerInterface
                     $start,
                     $start + 1,
                 ),
-            };
-        }
-
-        if ($c === '|') {
-            return $next === '|'
-                ? new Token(TokenKind::Concat, '||', $start, $start + 2)
-                : new Token(TokenKind::BitOr, '|', $start, $start + 1);
-        }
-
-        if ($c === '=') {
-            return $next === '='
-                ? new Token(TokenKind::Equal, '==', $start, $start + 2)
-                : new Token(TokenKind::Equal, '=', $start, $start + 1);
-        }
-
-        if ($c === '!') {
-            if ($next === '=') {
-                return new Token(TokenKind::NotEqual, '!=', $start, $start + 2);
-            }
-
-            throw new ParseError('unrecognized token: !', $start, '!');
-        }
-
-        return match ($c) {
-            '(' => new Token(TokenKind::LeftParen, '(', $start, $start + 1),
-            ')' => new Token(TokenKind::RightParen, ')', $start, $start + 1),
-            ',' => new Token(TokenKind::Comma, ',', $start, $start + 1),
-            '.' => new Token(TokenKind::Dot, '.', $start, $start + 1),
-            ';' => new Token(TokenKind::Semicolon, ';', $start, $start + 1),
-            '*' => new Token(TokenKind::Star, '*', $start, $start + 1),
-            '+' => new Token(TokenKind::Plus, '+', $start, $start + 1),
-            '/' => new Token(TokenKind::Slash, '/', $start, $start + 1),
-            '%' => new Token(TokenKind::Percent, '%', $start, $start + 1),
-            '&' => new Token(TokenKind::BitAnd, '&', $start, $start + 1),
-            '~' => new Token(TokenKind::BitNot, '~', $start, $start + 1),
+            },
+            '-' => $this->scanMinus($sql, $len, $start, $next),
             default => null,
         };
+    }
+
+    /** "->" and "->>" are one token; a lone "-" is the operator. */
+    private function scanMinus(
+        string $sql,
+        int $len,
+        int $start,
+        string $next,
+    ): Token {
+        if ($next !== '>') {
+            return new Token(TokenKind::Minus, '-', $start, $start + 1);
+        }
+
+        return ($start + 2) < $len && $sql[$start + 2] === '>'
+            ? new Token(TokenKind::Pointer, '->>', $start, $start + 3)
+            : new Token(TokenKind::Pointer, '->', $start, $start + 2);
     }
 
     private function skipLineComment(string $sql, int $len, int $pos): int
