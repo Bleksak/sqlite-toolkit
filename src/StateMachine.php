@@ -39,7 +39,7 @@ final class StateMachine
      */
     public function accept(Token $token): void
     {
-        // The current state decides the next state.
+        $this->currentState = $this->currentState->next($token, $this);
     }
 
     /**
@@ -50,6 +50,31 @@ final class StateMachine
      */
     public function build(): StatementInterface
     {
-        throw new \LogicException('not implemented yet');
+        return $this->currentState->build();
+    }
+
+    /**
+     * State-facing: installs the root of the in-progress tree.
+     * Called once, when the first statement starts.
+     */
+    public function setRoot(TemporaryAstNode $node): void
+    {
+        $this->temporaryAst = $node;
+    }
+
+    /** The error for a token that is not accepted in this state. */
+    public static function unexpected(Token $token): ParseError
+    {
+        return new ParseError(
+            \sprintf('near "%s": syntax error', $token->text),
+            $token->start,
+            $token->text,
+        );
+    }
+
+    /** The error for a stream that ends mid-statement. */
+    public static function incomplete(int $offset): ParseError
+    {
+        return new ParseError('incomplete input', $offset);
     }
 }
