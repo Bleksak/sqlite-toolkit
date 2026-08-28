@@ -10,7 +10,8 @@ use Bleksak\SqliteParser\Lexer\Token;
 /**
  * @api SELECT and select-list items (integer literals and
  * identifiers) have been consumed, the last one an identifier; a
- * comma, the trailing semicolon, or the end of input is expected.
+ * comma, FROM, the trailing semicolon, or the end of input is
+ * expected.
  */
 final class SelectItemIdentifier extends AbstractSelectItem
 {
@@ -24,6 +25,7 @@ final class SelectItemIdentifier extends AbstractSelectItem
                 $this->start,
                 $token->end,
             ),
+            TokenKind::From => new SelectFrom($this->start, $token->end),
             TokenKind::Semicolon => new SelectItemIdentifierSemicolon(
                 $this->start,
                 $this->end,
