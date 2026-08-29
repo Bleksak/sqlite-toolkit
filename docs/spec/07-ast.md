@@ -1,0 +1,673 @@
+# AST Design (PHP)
+
+Namespace `Bleksak\SqliteParser\Ast`. Every node is a readonly PHP class
+with public promoted properties. Every node — including names and
+literals — records source spans:
+
+```php
+abstract class AstNode
+{
+    public readonly int $start;  // byte offset of first byte
+    public readonly int $end;    // offset one past last byte
+}
+```
+
+Statements form the top of the tree; expressions are `Expr` subclasses.
+Lists are plain `list` (array) properties, in source order.
+
+## Shared building blocks
+
+```php
+final class Name extends AstNode
+{
+    public readonly string $text;    // as written, unquoted for quoted forms
+    public readonly bool $quoted;    // true if " ", ` `, [ ] or ' ' quoted
+}
+
+final class TypeName extends AstNode   // declared column type / CAST target
+{
+    public readonly string $raw;      // full type text, e.g. "VARCHAR(255)"
+    public readonly ?int $precision;  // first number in ( n [, m] ), if any
+    public readonly ?int $scale;      // second number, if any
+}
+
+final class ConflictPolicy extends AstNode
+{   // ROLLBACK | ABORT | FAIL | IGNORE | REPLACE
+    public readonly string $kind;
+}
+
+final class SortItem extends AstNode
+{
+    public readonly Expr $expr;
+    public readonly ?string $order;   // 'asc' | 'desc' | null
+    public readonly ?string $nulls;   // 'first' | 'last' | null
+}
+
+final class Limit extends AstNode
+{
+    public readonly Expr $count;
+    public readonly ?Expr $offset;    // from OFFSET or the second of "LIMIT a, b"
+}
+
+final class IndexHint extends AstNode
+{
+    public readonly bool $notIndexed;         // NOT INDEXED
+    public readonly ?Name $name;              // INDEXED BY name
+}
+
+final class SelectItem extends AstNode
+{
+    public readonly ?Expr $expr;               // expression form
+    public readonly ?Name $starTable;          // t.* form (expr is null)
+    public readonly ?Name $alias;              // null = unaliased
+}
+// three shapes: expr, t.* (starTable), * (both null)
+
+final class FromTerm extends AstNode
+{
+    public readonly FromSource $source;
+    public readonly ?Name $alias;
+    public readonly ?IndexHint $indexHint;
+    public readonly ?Join $join;               // null for the first term
+}
+
+final class FromSource extends AstNode
+{
+    public readonly ?Name $name;               // table
+    public readonly ?Name $db;                 // db.table
+    public readonly list<Expr> $funcArgs;      // table-valued function args
+    public readonly ?Select $select;           // subquery
+    public readonly ?list<FromTerm> $parenTerms;  // ( t1 JOIN t2 … )
+}
+// exactly one of: name / select / parenTerms
+
+final class Join extends AstNode
+{
+    public readonly string $type;   // 'comma' | 'inner' | 'cross' | 'natural'
+                                    // | 'left' | 'right' | 'full'
+    public readonly ?Expr $on;
+    public readonly ?list<Name> $using;
+}
+```
+
+## Statements
+
+```php
+interface Statement extends AstNode {}
+
+final class Explain implements Statement
+{
+    public readonly bool $queryPlan;      // EXPLAIN QUERY PLAN
+    public readonly Statement $statement;
+}
+```
+
+### Query
+
+```php
+final class Select implements Statement
+{
+    public readonly ?list<Cte> $ctes;        // from WITH
+    public readonly bool $recursive;       // WITH RECURSIVE
+    public readonly SelectOp $body;
+}
+
+final class Cte extends AstNode
+{
+    public readonly Name $name;
+    public readonly ?list<Name> $columns;
+    public readonly string $materialized;  // 'any' | 'yes' | 'no'
+    public readonly Select $select;
+}
+
+interface SelectOp extends AstNode {}
+
+final class SingleSelect implements SelectOp
+{
+    public readonly string $distinct;      // 'none' | 'all' | 'distinct'
+    public readonly list<SelectItem> $items;
+    public readonly ?list<FromTerm> $from;
+    public readonly ?Expr $where;
+    public readonly list<Expr> $groupBy;
+    public readonly ?Expr $having;
+    public readonly list<WindowDefn> $window;
+    public readonly list<SortItem> $orderBy;
+    public readonly ?Limit $limit;
+}
+
+final class Values implements SelectOp
+{
+    public readonly list<list<Expr>> $rows;
+}
+
+final class CompoundSelect implements SelectOp
+{
+    public readonly SelectOp $first;
+    public readonly list<CompoundTerm> $terms;  // the rest, in order
+}
+
+final class CompoundTerm extends AstNode
+{
+    public readonly string $op;    // 'union' | 'union all' | 'except' | 'intersect'
+    public readonly SelectOp $select;
+}
+```
+
+### DML
+
+```php
+final class Insert implements Statement
+{
+    public readonly ?list<Cte> $ctes;
+    public readonly Name $table;
+    public readonly ?Name $db;
+    public readonly ?Name $alias;          // INSERT INTO t AS x … (xfullname)
+    public readonly ?ConflictPolicy $policy;    // OR <type>; REPLACE sets it too
+    public readonly ?list<Name> $columns;
+    public readonly InsertSource $source;
+    public readonly list<Upsert> $upserts;    // 0..n ON CONFLICT groups; >1 only if the first had a target
+    public readonly ?list<SelectItem> $returning;    // RETURNING; null if absent (allowed on all sources)
+}
+
+interface InsertSource extends AstNode {}
+final class ValuesSource implements InsertSource { public readonly list<list<Expr>> $rows; }
+final class SelectSource implements InsertSource { public readonly Select $select; }
+final class DefaultValues implements InsertSource {}
+
+final class Upsert extends AstNode
+{
+    public readonly ?list<SortItem> $target;    // ON CONFLICT (cols)
+    public readonly ?Expr $targetWhere;
+    public readonly UpsertAction $action;
+}
+
+interface UpsertAction extends AstNode {}
+final class DoNothing implements UpsertAction {}
+final class DoUpdate implements UpsertAction
+{
+    public readonly list<SetItem> $sets;
+    public readonly ?Expr $where;
+}
+
+final class Update implements Statement
+{
+    public readonly ?list<Cte> $ctes;
+    public readonly Name $table;
+    public readonly ?Name $db;
+    public readonly ?Name $alias;          // UPDATE t AS x SET … (xfullname)
+    public readonly ?ConflictPolicy $policy;
+    public readonly ?IndexHint $indexHint;
+    public readonly list<SetItem> $sets;
+    public readonly ?list<FromTerm> $from;
+    public readonly ?Expr $where;
+    public readonly ?list<SelectItem> $returning;
+    // NOTE: no ORDER BY / LIMIT — not accepted by the standard build
+}
+
+final class SetItem extends AstNode
+{
+    public readonly list<Name> $columns;   // size 1, or tuple (a, b) = (…)
+    public readonly Expr $value;
+}
+
+final class Delete implements Statement
+{
+    public readonly ?list<Cte> $ctes;
+    public readonly Name $table;
+    public readonly ?Name $db;
+    public readonly ?Name $alias;          // DELETE FROM t AS x … (xfullname)
+    public readonly ?IndexHint $indexHint;
+    public readonly ?Expr $where;
+    public readonly ?list<SelectItem> $returning;
+    // NOTE: no ORDER BY / LIMIT — not accepted by the standard build
+}
+```
+
+### DDL
+
+```php
+final class CreateTable implements Statement
+{
+    public readonly ?Name $db;
+    public readonly Name $name;
+    public readonly bool $temp;
+    public readonly bool $ifNotExists;
+    public readonly TableBody $body;
+}
+
+interface TableBody extends AstNode {}
+
+final class ColumnListBody implements TableBody
+{
+    public readonly list<ColumnDef> $columns;
+    public readonly list<TableConstraint> $constraints;
+    public readonly list<string> $options;   // 'strict' | 'without rowid'
+}
+
+final class AsSelectBody implements TableBody
+{
+    public readonly Select $select;
+}
+
+final class ColumnDef extends AstNode
+{
+    public readonly Name $name;
+    public readonly TypeName $type;          // $raw = '' when undeclared
+    public readonly list<ColumnConstraint> $constraints;
+}
+
+interface ColumnConstraint extends AstNode {}
+final class ConstraintNamed extends AstNode
+{   // [CONSTRAINT nm] wrapper
+    public readonly Name $name;
+    public readonly ColumnConstraint $constraint;
+}
+final class DefaultConstraint extends AstNode
+{
+    public readonly Expr $value;             // bare id became StringLiteral
+}
+final class NullConstraint extends AstNode {}
+final class NotNullConstraint extends AstNode
+{
+    public readonly ?ConflictPolicy $onConflict;
+}
+final class PrimaryKeyConstraint extends AstNode
+{
+    public readonly bool $desc;              // DESC (no order = false)
+    public readonly ?ConflictPolicy $onConflict;
+    public readonly bool $autoincrement;
+}
+final class UniqueConstraint extends AstNode
+{
+    public readonly ?ConflictPolicy $onConflict;
+}
+final class CheckConstraint extends AstNode
+{
+    public readonly Expr $expr;
+}
+final class ForeignKeyColumnConstraint extends AstNode
+{
+    public readonly Name $table;
+    public readonly ?Name $db;
+    public readonly ?list<Name> $refColumns;
+    public readonly ?Name $match;
+    public readonly ?FkAction $onDelete;
+    public readonly ?FkAction $onUpdate;
+    public readonly bool $deferrable;
+    public readonly bool $initiallyDeferred;
+}
+final class CollateConstraint extends AstNode
+{
+    public readonly Name $collation;
+}
+final class GeneratedColumnConstraint extends AstNode
+{
+    public readonly Expr $expr;
+    public readonly bool $stored;            // true = STORED, false = VIRTUAL
+}
+
+interface TableConstraint extends AstNode {}
+final class ConstraintNamedTable extends AstNode
+{
+    public readonly Name $name;
+    public readonly TableConstraint $constraint;
+}
+final class PrimaryKeyTableConstraint extends AstNode
+{
+    public readonly list<SortItem> $columns;
+    public readonly bool $autoincrement;
+    public readonly ?ConflictPolicy $onConflict;
+}
+final class UniqueTableConstraint extends AstNode
+{
+    public readonly list<SortItem> $columns;
+    public readonly ?ConflictPolicy $onConflict;
+}
+final class CheckTableConstraint extends AstNode
+{
+    public readonly Expr $expr;
+    public readonly ?ConflictPolicy $onConflict;
+}
+final class ForeignKeyTableConstraint extends AstNode
+{
+    public readonly list<Name> $columns;
+    public readonly Name $table;
+    public readonly ?Name $db;
+    public readonly ?list<Name> $refColumns;
+    public readonly ?Name $match;
+    public readonly ?FkAction $onDelete;
+    public readonly ?FkAction $onUpdate;
+    public readonly bool $deferrable;
+    public readonly bool $initiallyDeferred;
+}
+final class FkAction extends AstNode
+{   // set null | set default | cascade | restrict | no action
+    public readonly string $kind;
+}
+
+final class CreateIndex implements Statement
+{
+    public readonly ?Name $db;
+    public readonly Name $name;
+    public readonly bool $unique;
+    public readonly bool $ifNotExists;
+    public readonly Name $table;
+    public readonly list<SortItem> $columns;
+    public readonly ?Expr $where;
+}
+
+final class CreateView implements Statement
+{
+    public readonly ?Name $db;
+    public readonly Name $name;
+    public readonly bool $temp;
+    public readonly bool $ifNotExists;
+    public readonly ?list<Name> $columns;
+    public readonly Select $select;
+}
+
+final class CreateTrigger implements Statement
+{
+    public readonly ?Name $db;
+    public readonly Name $name;
+    public readonly bool $temp;
+    public readonly bool $ifNotExists;
+    public readonly ?string $timing;     // 'before' | 'after' | 'instead of' | null
+    public readonly TriggerEvent $event;
+    public readonly Name $onTable;
+    public readonly ?Name $onTableDb;
+    public readonly bool $forEachRow;    // default true even when omitted
+    public readonly ?Expr $when;
+    public readonly list<Statement> $body;   // Update/Insert/Delete/Select
+}
+
+final class TriggerEvent extends AstNode
+{
+    public readonly string $kind;        // 'insert' | 'delete' | 'update'
+    public readonly ?list<Name> $columns;   // UPDATE OF a, b
+}
+
+final class CreateVirtualTable implements Statement
+{
+    public readonly ?Name $db;
+    public readonly Name $name;
+    public readonly bool $temp;
+    public readonly bool $ifNotExists;
+    public readonly Name $module;
+    public readonly list<Token> $args;   // opaque token stream, as written
+}
+
+final class Drop implements Statement
+{
+    public readonly string $kind;        // 'table' | 'index' | 'view' | 'trigger'
+    public readonly Name $name;
+    public readonly ?Name $db;
+    public readonly bool $ifExists;
+}
+
+final class AlterTable implements Statement
+{
+    public readonly Name $table;
+    public readonly ?Name $db;
+    public readonly AlterAction $action;
+}
+
+interface AlterAction extends AstNode {}
+final class RenameTableAction implements AlterAction { public readonly Name $newName; }
+final class AddColumnAction implements AlterAction { public readonly ColumnDef $column; }
+final class DropColumnAction implements AlterAction { public readonly Name $column; }
+final class RenameColumnAction implements AlterAction
+{
+    public readonly Name $oldName;
+    public readonly Name $newName;
+}
+final class DropConstraintAction implements AlterAction { public readonly Name $name; }
+final class AlterColumnNullAction implements AlterAction
+{
+    public readonly Name $column;
+    public readonly bool $notNull;       // true = SET NOT NULL, false = DROP NOT NULL
+    public readonly ?ConflictPolicy $onConflict;    // SET NOT NULL only
+}
+final class AddCheckAction implements AlterAction
+{
+    public readonly ?Name $name;
+    public readonly Expr $expr;
+    public readonly ?ConflictPolicy $onConflict;
+}
+```
+
+### Utility
+
+```php
+final class Begin implements Statement
+{
+    public readonly string $mode;        // 'deferred' | 'immediate' | 'exclusive'
+    public readonly ?Name $name;         // BEGIN TRANSACTION nm (accepted, unchecked)
+}
+final class Commit implements Statement { public readonly ?Name $name; }   // COMMIT [TRANSACTION] [nm]
+final class Rollback implements Statement { public readonly ?Name $name; } // ROLLBACK [TRANSACTION] [nm]
+final class Savepoint implements Statement { public readonly Name $name; }
+final class ReleaseSavepoint implements Statement { public readonly Name $name; }
+final class RollbackTo implements Statement { public readonly Name $name; }
+
+final class Attach implements Statement
+{
+    public readonly Expr $filename;
+    public readonly Expr $alias;         // string literal or id
+    public readonly ?Expr $key;
+}
+final class Detach implements Statement { public readonly Expr $name; }
+
+final class Pragma implements Statement
+{
+    public readonly Name $name;
+    public readonly ?Name $db;
+    public readonly ?Expr $value;        // numeric form; null = getter or word form
+    public readonly ?string $word;       // bare-word value: ON / DELETE / DEFAULT
+                                         // or a plain word like WAL (→ string value)
+}
+
+final class Vacuum implements Statement
+{
+    public readonly ?Name $db;
+    public readonly ?Expr $into;
+}
+final class Reindex implements Statement
+{
+    public readonly ?Name $name;
+    public readonly ?Name $db;
+}
+final class Analyze implements Statement
+{
+    public readonly ?Name $name;
+    public readonly ?Name $db;
+}
+```
+
+## Expressions
+
+```php
+abstract class Expr extends AstNode {}
+
+// literals
+final class IntegerLiteral extends Expr { public readonly string $value; }   // decimal text, separators stripped
+final class FloatLiteral extends Expr   { public readonly string $value; }   // text, separators stripped
+final class StringLiteral extends Expr  { public readonly string $value; }   // decoded ('' → ')
+final class BlobLiteral extends Expr    { public readonly string $hex; }     // raw hex, no 0x/quotes
+final class Parameter extends Expr
+{
+    public readonly string $prefix;      // '?' ':' '@' '$' '#'
+    public readonly string $name;        // '' for bare ?, digits for ?N
+    public readonly ?int $index;         // assigned by the parser, 1-based
+}
+final class CurrentTime extends Expr
+{
+    public readonly string $kind;        // 'date' | 'time' | 'timestamp'
+}
+
+// names and calls
+final class DotPath extends Expr
+{
+    public readonly list<Name> $parts;   // 1..3: col / table.col / db.table.col
+}
+final class Call extends Expr
+{
+    public readonly Name $name;
+    public readonly list<Expr> $args;    // empty for f()
+    public readonly bool $star;          // f(*)
+    public readonly ?string $distinct;   // 'distinct' | 'all' | null
+    public readonly ?list<SortItem> $orderBy;  // f(args ORDER BY …)
+    public readonly ?Expr $filter;       // FILTER (WHERE e)
+    public readonly ?WindowRef $window;  // OVER …
+}
+final class WindowRef extends AstNode
+{
+    public readonly ?WindowSpec $spec;   // OVER ( … )
+    public readonly ?Name $name;         // OVER name — exactly one set
+}
+final class WindowDefn extends AstNode
+{
+    public readonly Name $name;
+    public readonly WindowSpec $spec;
+}
+final class WindowSpec extends AstNode
+{
+    public readonly ?Name $base;
+    public readonly list<Expr> $partitionBy;
+    public readonly list<SortItem> $orderBy;
+    public readonly ?Frame $frame;
+}
+final class Frame extends AstNode
+{
+    public readonly ?string $kind;       // 'range' | 'rows' | 'groups' | null (default range)
+    public readonly FrameBound $start;
+    public readonly ?FrameBound $end;    // null → CURRENT ROW
+    public readonly ?string $exclude;    // 'no others' | 'current row' | 'group' | 'ties'
+}
+final class FrameBound extends AstNode
+{
+    public readonly string $kind;        // 'unbounded preceding' | 'unbounded following'
+                                         // | 'current row' | 'expr preceding' | 'expr following'
+    public readonly ?Expr $expr;
+}
+
+final class Cast extends Expr
+{
+    public readonly Expr $expr;
+    public readonly TypeName $type;
+}
+final class CollateExpr extends Expr
+{
+    public readonly Expr $expr;
+    public readonly Name $collation;
+}
+final class Vector extends Expr
+{
+    public readonly list<Expr> $items;   // size ≥ 2
+}
+
+// operators
+final class UnaryExpr extends Expr
+{
+    public readonly string $op;          // '+' | '-' | '~' | 'not'
+    public readonly Expr $operand;
+}
+final class BinaryExpr extends Expr
+{
+    public readonly string $op;          // 'and' | 'or' | '=' | '!=' | '<' | '>' |
+                                         // '<=' | '>=' | '+' | '-' | '*' | '/' | '%'
+                                         // | '||' | '&' | '|' | '<<' | '>>' | '->' | '->>'
+    public readonly Expr $left;
+    public readonly Expr $right;
+}
+final class LikeExpr extends Expr
+{
+    public readonly Expr $left;
+    public readonly Expr $right;
+    public readonly string $op;          // 'like' | 'glob' | 'regexp' | 'match'
+    public readonly bool $not;
+    public readonly ?Expr $escape;
+}
+final class BetweenExpr extends Expr
+{
+    public readonly Expr $expr;
+    public readonly Expr $low;
+    public readonly Expr $high;
+    public readonly bool $not;
+}
+final class InExpr extends Expr
+{
+    public readonly Expr $expr;          // may be a Vector
+    public readonly InRhs $rhs;
+    public readonly bool $not;
+}
+interface InRhs extends AstNode {}
+final class InList extends InRhs   { public readonly list<Expr> $items; }
+final class InSelect extends InRhs { public readonly Select $select; }
+final class InTable extends InRhs
+{
+    public readonly Name $name;
+    public readonly ?Name $db;
+    public readonly list<Expr> $funcArgs;
+}
+final class IsExpr extends Expr
+{
+    public readonly Expr $left;
+    public readonly ?Expr $right;        // null for ISNULL / NOTNULL forms
+    public readonly string $mode;        // 'is' | 'isnot' | 'isnull' | 'notnull'
+}
+final class Exists extends Expr { public readonly Select $select; }
+final class Subquery extends Expr { public readonly Select $select; }
+final class Star extends Expr {}          // the * in SELECT * / f(*)
+
+final class Case extends Expr
+{
+    public readonly ?Expr $operand;
+    public readonly list<When> $whens;   // size ≥ 1
+    public readonly ?Expr $elseExpr;
+}
+final class When extends AstNode
+{
+    public readonly Expr $cond;
+    public readonly Expr $result;
+}
+final class Raise extends Expr
+{
+    public readonly string $mode;        // 'ignore' | 'rollback' | 'abort' | 'fail'
+    public readonly ?Expr $message;
+}
+```
+
+## Parser API (for reference)
+
+```php
+final class Parser
+{
+    public function parseStatement(string $sql): Statement;   // one cmd (trailing ; optional)
+    public function parseScript(string $sql): list<Statement>; // all cmds, empty ones skipped
+    public function getParameters(): list<Parameter>;          // in first-appearance order
+}
+```
+
+* `parseStatement` consumes a single command plus its terminating `;`
+  (synthesized at EOF, as the reference driver does) and throws `ParseError`
+  on the first problem.
+* `parseScript` splits on statement boundaries; a bare `;` yields nothing.
+* Parameter indices: the parser assigns 1-based indices in order of first
+  appearance while parsing; `?` counts as `?1`-style (anonymous, index
+  auto-assigned), `:n`/`@n`/`$n`/`#n` keep their spelling as `name`, and
+  `?N` keeps `N` when `N ≥ 1` is consistent.
+
+## Design notes
+
+* No node exists for grammar-only sugar: `distinct`, `orconf`, `as`, etc.
+  are fields, not nodes.
+* `Name` keeps `$text` *as written* after unquoting (a bare keyword used as
+  a name keeps its original case; a quoted name keeps its exact case).
+* Integer/float literals keep their decimal text (separators stripped) so
+  values above 2⁵³ or 2⁶³ are lossless; consumers cast.
+* Trigger bodies reuse the regular `Update` / `Insert` / `Delete` /
+  `Select` nodes; the `INDEXED BY` restriction is a parse error, so the
+  shape is identical.
+* `Token` (used by `CreateVirtualTable::$args`) is the lexer's public token
+  shape: `kind`, `text`, `start`, `end`.
