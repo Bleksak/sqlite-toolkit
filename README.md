@@ -54,6 +54,12 @@ opcache.enable = 1
 opcache.jit = tracing
 opcache.jit_buffer_size = 256M
 
+; compile on the first call rather than the hundred and twenty-eighth,
+; worth 3% here; the extra compiling is only repaid by a process that
+; goes on to serve something
+opcache.jit_hot_func = 1
+opcache.jit_hot_loop = 1
+
 opcache.preload = /path/to/vendor/bleksak/sqlite-parser/tools/preload.php
 ; only when php starts as root
 opcache.preload_user = www-data
