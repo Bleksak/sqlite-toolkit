@@ -88,11 +88,22 @@ php.ini line.
 
 Caching is safe because every AST node is `readonly`. A hit hands back the
 same nodes to every caller and nobody can change them underneath anyone else,
-so there is nothing to copy. `MemoryAstCache` is bounded (500 statements by
-default, oldest dropped first) because SQL with its values written into it
-never repeats and would otherwise fill memory with statements seen once.
-Statements that fail to parse are not cached: bad SQL is bad every time, and
-re-throwing costs less than storing it.
+so there is nothing to copy. Statements that fail to parse are not cached: bad
+SQL is bad every time, and re-throwing costs less than storing it.
+
+`MemoryAstCache` is bounded — 500 statements by default, and the constructor
+takes the number — because SQL with its values written into it never repeats
+and would otherwise fill memory with statements seen once. At the limit it
+drops a **random** entry rather than the oldest. Dropping the oldest reads
+better and is worse: an application cycling through more statements than the
+cache holds evicts each one just before it comes round again, so the hit rate
+is not merely reduced but zero. Measured over 1,000 statements through a cache
+of 500, dropping the oldest scored no hits at all where random eviction gets
+about half. If your working set is known and larger than 500, raise the limit
+rather than relying on that.
+
+`just bench-apcu` runs these numbers, including the same statements
+`just bench` parses, to show what a cache costs when it never hits.
 
 ### Environment
 

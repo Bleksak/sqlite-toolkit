@@ -89,9 +89,46 @@ final class CacheTest extends TestCase
         }
 
         self::assertSame(3, $cache->count());
-        // The oldest go first, so the newest are the ones still there.
-        self::assertNull($cache->get('SELECT a FROM t'));
+
+        // The statement just stored is always there. Which of the
+        // earlier ones survived is deliberately not decided: eviction
+        // is random so that an application cycling through more
+        // statements than the cache holds cannot line up with the
+        // eviction order and miss every single time.
         self::assertNotNull($cache->get('SELECT e FROM t'));
+    }
+
+    public function testEvictionDoesNotThrashOnACycleLongerThanTheCache(): void
+    {
+        // The pattern that defeats dropping the oldest: walk a working
+        // set twice the size of the cache, round and round. In eviction
+        // order every entry is dropped one step before it is wanted
+        // again, and nothing is ever hit.
+        $cache = new MemoryAstCache(limit: 50);
+        $parser = new CachedParser(new Parser(), $cache);
+
+        $statements = [];
+
+        for ($i = 0; $i < 100; $i++) {
+            $statements[] = "SELECT c{$i} FROM t";
+        }
+
+        $hits = 0;
+
+        for ($lap = 0; $lap < 6; $lap++) {
+            foreach ($statements as $sql) {
+                if ($cache->get($sql) !== null) {
+                    $hits++;
+                }
+
+                $parser->parse($sql);
+            }
+        }
+
+        // Half the working set fits, so a policy with no pattern to
+        // fall into keeps finding some of it. Dropping the oldest
+        // scored exactly zero here.
+        self::assertGreaterThan(50, $hits);
     }
 
     public function testCachesChainByWrappingTwice(): void

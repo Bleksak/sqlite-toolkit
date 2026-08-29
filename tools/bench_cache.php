@@ -101,6 +101,51 @@ foreach ($rows as $label => $make) {
         $label, $ms, $ms * 1000 / $parses, $baseline / $ms);
 }
 
+// The other benchmark's workload, run through the same caches, so the
+// two numbers can be put side by side. Its statements are all
+// distinct — it is a migration file — so this is what a cache costs
+// when it never hits, which is worth knowing before adding one.
+$statements = explode(";\n", rtrim(build_big_script(10_000), ';'));
+
+$overStatements = static function (callable $make, array $statements): float {
+    $best = INF;
+
+    for ($round = 0; $round < 4; $round++) {
+        $parser = $make();
+        $t0 = microtime(true);
+
+        foreach ($statements as $sql) {
+            $parser->parse($sql);
+        }
+
+        $best = min($best, (microtime(true) - $t0) * 1000);
+    }
+
+    return $best;
+};
+
+foreach ([
+    'all distinct (what `just bench` parses)' => $statements,
+    'the first 1,000 re-issued ten times' => (static function (array $s): array {
+        $slice = array_slice($s, 0, 1000);
+
+        return array_merge(...array_fill(0, 10, $slice));
+    })($statements),
+] as $title => $set) {
+    printf("\n%s statements, one parse() each — %s\n", number_format(count($set)), $title);
+    printf("%-28s %10s %12s %10s\n", 'cache', 'total', 'per parse', 'speedup');
+
+    $baseline = null;
+
+    foreach ($rows as $label => $make) {
+        $ms = $overStatements($make, $set);
+        $baseline ??= $ms;
+
+        printf("%-28s %7.1f ms %10.2f us %9.1fx\n",
+            $label, $ms, $ms * 1000 / count($set), $baseline / $ms);
+    }
+}
+
 if (!ApcuAstCache::isAvailable()) {
     echo "\nAPCu rows skipped. It is loaded but off for the command line;\n"
         . "`just bench-apcu` passes -d apc.enable_cli=1, or add it to php.ini.\n";
