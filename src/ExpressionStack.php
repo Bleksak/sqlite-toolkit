@@ -54,10 +54,12 @@ final class ExpressionStack
 
     public function pushOperator(PendingOperatorInterface $operator): void
     {
-        $this->foldTighterThan(
-            $operator->precedence(),
-            $operator->rightAssociative(),
-        );
+        if ($this->operators !== []) {
+            $this->foldTighterThan(
+                $operator->precedence(),
+                $operator->rightAssociative(),
+            );
+        }
 
         $this->operators[] = $operator;
     }
@@ -98,7 +100,7 @@ final class ExpressionStack
         $top = $this->topOperator();
 
         if ($top instanceof PendingBetween && !$top->separated) {
-            $this->operators[$this->topIndex()] = $top->separated();
+            $this->operators[\count($this->operators) - 1] = $top->separated();
 
             return true;
         }
@@ -121,7 +123,7 @@ final class ExpressionStack
             return false;
         }
 
-        $this->operators[$this->topIndex()] = $top->escaping();
+        $this->operators[\count($this->operators) - 1] = $top->escaping();
 
         return true;
     }
@@ -174,9 +176,8 @@ final class ExpressionStack
 
     public function closeFrame(bool $empty = false): ExpressionFrame
     {
-        $frame = $this->frames[\count($this->frames) - 1];
-
-        \array_pop($this->frames);
+        /** @var ExpressionFrame $frame */
+        $frame = \array_pop($this->frames);
 
         if (!$empty) {
             $frame->items[] = $this->finish();
@@ -188,9 +189,12 @@ final class ExpressionStack
         return $frame;
     }
 
-    public function currentFrame(): ExpressionFrame
+    /** Null when the expression is not inside parentheses at all. */
+    public function currentFrame(): ?ExpressionFrame
     {
-        return $this->frames[\count($this->frames) - 1];
+        $count = \count($this->frames);
+
+        return $count === 0 ? null : $this->frames[$count - 1];
     }
 
     /** @param list<AbstractExpr> $items */
@@ -212,7 +216,8 @@ final class ExpressionStack
             $this->foldOnce();
         }
 
-        return $this->popOperand();
+        /** @var AbstractExpr */
+        return \array_pop($this->operands);
     }
 
     private function foldTighterThan(
@@ -220,7 +225,7 @@ final class ExpressionStack
         bool $rightAssociative,
     ): void {
         while ($this->operators !== []) {
-            $top = $this->operators[$this->topIndex()]->precedence();
+            $top = $this->operators[\count($this->operators) - 1]->precedence();
 
             if (!$top->bindsAtLeastAs($precedence)) {
                 return;
@@ -236,16 +241,10 @@ final class ExpressionStack
 
     private function foldOnce(): void
     {
-        $operator = $this->operators[$this->topIndex()];
-
-        \array_pop($this->operators);
+        /** @var PendingOperatorInterface $operator */
+        $operator = \array_pop($this->operators);
 
         $operator->fold($this);
-    }
-
-    private function topIndex(): int
-    {
-        return \count($this->operators) - 1;
     }
 
     /**
@@ -268,15 +267,12 @@ final class ExpressionStack
             return null;
         }
 
-        return $this->operators[$this->topIndex()];
+        return $this->operators[\count($this->operators) - 1];
     }
 
     public function popOperand(): AbstractExpr
     {
-        $operand = $this->operands[\count($this->operands) - 1];
-
-        \array_pop($this->operands);
-
-        return $operand;
+        /** @var AbstractExpr */
+        return \array_pop($this->operands);
     }
 }

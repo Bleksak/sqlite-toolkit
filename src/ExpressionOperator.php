@@ -15,6 +15,50 @@ use Bleksak\SqliteParser\Lexer\Token;
 /** @api */
 final class ExpressionOperator implements StateInterface
 {
+    private const int CONTINUES_CLOSE = 1;
+    private const int CONTINUES_COMMA = 2;
+    private const int CONTINUES_AND = 3;
+    private const int CONTINUES_IN = 4;
+    private const int CONTINUES_ORDER = 5;
+    private const int CONTINUES_IS = 6;
+    private const int CONTINUES_NOT = 7;
+    private const int CONTINUES_BETWEEN = 8;
+    private const int CONTINUES_LIKE = 9;
+    private const int CONTINUES_GLOB = 10;
+    private const int CONTINUES_REGEXP = 11;
+    private const int CONTINUES_MATCH = 12;
+    private const int CONTINUES_ESCAPE = 13;
+    private const int CONTINUES_ISNULL = 14;
+    private const int CONTINUES_NOTNULL = 15;
+    private const int CONTINUES_COLLATE = 16;
+
+    /**
+     * The token kinds that carry an expression on past a settled operand.
+     * Anything absent is a binary operator or the end of the expression,
+     * and every token in a statement passes through here, so the choice
+     * is one lookup rather than a walk down seventeen comparisons.
+     *
+     * @var array<string, int>
+     */
+    private const array CONTINUES = [
+        TokenKind::RightParen->value => self::CONTINUES_CLOSE,
+        TokenKind::Comma->value => self::CONTINUES_COMMA,
+        TokenKind::And->value => self::CONTINUES_AND,
+        TokenKind::In->value => self::CONTINUES_IN,
+        TokenKind::Order->value => self::CONTINUES_ORDER,
+        TokenKind::Is->value => self::CONTINUES_IS,
+        TokenKind::Not->value => self::CONTINUES_NOT,
+        TokenKind::Between->value => self::CONTINUES_BETWEEN,
+        TokenKind::Like->value => self::CONTINUES_LIKE,
+        TokenKind::Glob->value => self::CONTINUES_GLOB,
+        TokenKind::Regexp->value => self::CONTINUES_REGEXP,
+        TokenKind::Match->value => self::CONTINUES_MATCH,
+        TokenKind::Escape->value => self::CONTINUES_ESCAPE,
+        TokenKind::Isnull->value => self::CONTINUES_ISNULL,
+        TokenKind::Notnull->value => self::CONTINUES_NOTNULL,
+        TokenKind::Collate->value => self::CONTINUES_COLLATE,
+    ];
+
     public function __construct(
         public ExpressionStack $stack,
         public ExpressionHostInterface $host,
@@ -24,42 +68,55 @@ final class ExpressionOperator implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        return match ($token->kind) {
-            TokenKind::RightParen => $this->close($token),
-            TokenKind::Comma => $this->comma($token),
-            TokenKind::And => $this->and($token),
-            TokenKind::In => $this->in($token, false),
-            TokenKind::Order => $this->order($token),
-            TokenKind::Is => new ExpressionIs(
+        $continues = self::CONTINUES[$token->kind->value] ?? null;
+
+        if ($continues === null) {
+            return $this->binaryOrEnd($token);
+        }
+
+        return match ($continues) {
+            self::CONTINUES_CLOSE => $this->close($token),
+            self::CONTINUES_COMMA => $this->comma($token),
+            self::CONTINUES_AND => $this->and($token),
+            self::CONTINUES_IN => $this->in($token, false),
+            self::CONTINUES_ORDER => $this->order($token),
+            self::CONTINUES_IS => new ExpressionIs(
                 $this->stack,
                 $this->host,
                 $token->end,
             ),
-            TokenKind::Not => new ExpressionNot(
+            self::CONTINUES_NOT => new ExpressionNot(
                 $this->stack,
                 $this->host,
                 $token->end,
             ),
-            TokenKind::Between => $this->between($token, false),
-            TokenKind::Like => $this->like(LikeOp::Like, $token, false),
-            TokenKind::Glob => $this->like(LikeOp::Glob, $token, false),
-            TokenKind::Regexp => $this->like(LikeOp::Regexp, $token, false),
-            TokenKind::Match => $this->like(LikeOp::Match, $token, false),
-            TokenKind::Escape => $this->escape($token),
-            TokenKind::Isnull => $this->postfix(IsMode::IsNull, $token),
-            TokenKind::Notnull => $this->postfix(IsMode::NotNull, $token),
-            TokenKind::Collate => new ExpressionCollate(
+            self::CONTINUES_BETWEEN => $this->between($token, false),
+            self::CONTINUES_LIKE => $this->like(LikeOp::Like, $token, false),
+            self::CONTINUES_GLOB => $this->like(LikeOp::Glob, $token, false),
+            self::CONTINUES_REGEXP => $this->like(
+                LikeOp::Regexp,
+                $token,
+                false,
+            ),
+            self::CONTINUES_MATCH => $this->like(LikeOp::Match, $token, false),
+            self::CONTINUES_ESCAPE => $this->escape($token),
+            self::CONTINUES_ISNULL => $this->postfix(IsMode::IsNull, $token),
+            self::CONTINUES_NOTNULL => $this->postfix(IsMode::NotNull, $token),
+            default => new ExpressionCollate(
                 $this->stack,
                 $this->host,
                 $token->end,
             ),
-            default => $this->binaryOrEnd($token),
         };
     }
 
     private function binaryOrEnd(Token $token): StateInterface
     {
-        $binary = self::binaryOperator($token);
+        $operator = self::BINARY_OPERATORS[$token->kind->value] ?? null;
+
+        $binary = $operator === null
+            ? self::pointerOperator($token)
+            : new PendingBinary($operator, $operator->precedence());
 
         if ($binary !== null) {
             $this->stack->pushOperator($binary);
@@ -143,7 +200,7 @@ final class ExpressionOperator implements StateInterface
 
     private function order(Token $token): StateInterface
     {
-        $frame = $this->stack->inFrame() ? $this->stack->currentFrame() : null;
+        $frame = $this->stack->currentFrame();
 
         if (!$frame instanceof CallFrame) {
             return $this->finish()->next($token);
@@ -161,11 +218,11 @@ final class ExpressionOperator implements StateInterface
 
     private function comma(Token $token): StateInterface
     {
-        if (!$this->stack->inFrame()) {
+        $frame = $this->stack->currentFrame();
+
+        if ($frame === null) {
             return $this->finish()->next($token);
         }
-
-        $frame = $this->stack->currentFrame();
 
         if (
             $frame instanceof CallFrame
@@ -181,11 +238,11 @@ final class ExpressionOperator implements StateInterface
 
     private function close(Token $token): StateInterface
     {
-        if (!$this->stack->inFrame()) {
+        $frame = $this->stack->currentFrame();
+
+        if ($frame === null) {
             return $this->finish()->next($token);
         }
-
-        $frame = $this->stack->currentFrame();
 
         if ($frame instanceof CallFrame) {
             $this->stack->closeFrame();
@@ -229,28 +286,16 @@ final class ExpressionOperator implements StateInterface
         TokenKind::Concat->value => BinaryOperator::Concat,
     ];
 
-    private static function binaryOperator(Token $token): ?PendingBinary
+    private static function pointerOperator(Token $token): ?PendingBinary
     {
-        $operator = self::BINARY_OPERATORS[$token->kind->value] ?? null;
-
-        if ($operator === null) {
-            return $token->kind === TokenKind::Pointer
-                ? self::pending(self::pointer($token))
-                : null;
+        if ($token->kind !== TokenKind::Pointer) {
+            return null;
         }
 
-        return self::pending($operator);
-    }
-
-    private static function pointer(Token $token): BinaryOperator
-    {
-        return $token->text === BinaryOperator::ArrowArrow->value
+        $operator = $token->text === BinaryOperator::ArrowArrow->value
             ? BinaryOperator::ArrowArrow
             : BinaryOperator::Arrow;
-    }
 
-    private static function pending(BinaryOperator $operator): PendingBinary
-    {
         return new PendingBinary($operator, $operator->precedence());
     }
 }

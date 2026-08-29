@@ -14,16 +14,18 @@ final class ExpressionPath
 {
     private function __construct() {}
 
+    /** @var array<string, true> */
+    private const array QUOTED = [
+        TokenKind::StringLiteral->value => true,
+        TokenKind::DoubleQuoted->value => true,
+        TokenKind::Backquoted->value => true,
+        TokenKind::Bracket->value => true,
+    ];
+
     public static function name(Token $token): Name
     {
-        $text = match ($token->kind) {
-            TokenKind::StringLiteral,
-            TokenKind::DoubleQuoted,
-            TokenKind::Backquoted,
-            TokenKind::Bracket,
-                => $token->unquoted(),
-            default => $token->text,
-        };
+        $quotedKind = self::QUOTED[$token->kind->value] ?? false;
+        $text = $quotedKind ? $token->unquoted() : $token->text;
 
         return new Name(
             text: $text,

@@ -20,23 +20,29 @@ final class ExpressionTerm
 {
     private function __construct() {}
 
+    /**
+     * Keyed by token kind so a term is recognised with one lookup rather
+     * than a walk down a dozen enum comparisons.
+     *
+     * @var array<string, true>
+     */
+    private const array KINDS = [
+        TokenKind::Integer->value => true,
+        TokenKind::Real->value => true,
+        TokenKind::StringLiteral->value => true,
+        TokenKind::Blob->value => true,
+        TokenKind::Null->value => true,
+        TokenKind::True->value => true,
+        TokenKind::False->value => true,
+        TokenKind::Variable->value => true,
+        TokenKind::CurrentDate->value => true,
+        TokenKind::CurrentTime->value => true,
+        TokenKind::CurrentTimestamp->value => true,
+    ];
+
     public static function isTerm(TokenKind $kind): bool
     {
-        return match ($kind) {
-            TokenKind::Integer,
-            TokenKind::Real,
-            TokenKind::StringLiteral,
-            TokenKind::Blob,
-            TokenKind::Null,
-            TokenKind::True,
-            TokenKind::False,
-            TokenKind::Variable,
-            TokenKind::CurrentDate,
-            TokenKind::CurrentTime,
-            TokenKind::CurrentTimestamp,
-                => true,
-            default => false,
-        };
+        return self::KINDS[$kind->value] ?? false;
     }
 
     public static function of(

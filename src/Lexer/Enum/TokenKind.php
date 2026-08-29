@@ -265,18 +265,33 @@ enum TokenKind: string
 
     public function isName(): bool
     {
-        return match ($this) {
-            self::Identifier,
-            self::True,
-            self::False,
-            self::StringLiteral,
-            self::DoubleQuoted,
-            self::Backquoted,
-            self::Bracket,
-                => true,
-            default => $this->isKeyword()
-                && !\in_array($this, self::NEVER_NAME, true),
-        };
+        /** @var array<string, bool>|null $names */
+        static $names = null;
+
+        return ($names ??= self::nameTable())[$this->value] ?? false;
+    }
+
+    /** @return array<string, bool> */
+    private static function nameTable(): array
+    {
+        $names = [];
+
+        foreach (self::cases() as $case) {
+            $names[$case->value] = match ($case) {
+                self::Identifier,
+                self::True,
+                self::False,
+                self::StringLiteral,
+                self::DoubleQuoted,
+                self::Backquoted,
+                self::Bracket,
+                    => true,
+                default => $case->isKeyword()
+                    && !\in_array($case, self::NEVER_NAME, true),
+            };
+        }
+
+        return $names;
     }
 
     public function isExpressionName(): bool
@@ -289,32 +304,35 @@ enum TokenKind: string
 
     public function isJoinKeyword(): bool
     {
-        return \in_array(
-            $this,
-            [
-                self::Cross,
-                self::Full,
-                self::Inner,
-                self::Left,
-                self::Natural,
-                self::Outer,
-                self::Right,
-            ],
-            true,
-        );
+        return match ($this) {
+            self::Cross,
+            self::Full,
+            self::Inner,
+            self::Left,
+            self::Natural,
+            self::Outer,
+            self::Right,
+                => true,
+            default => false,
+        };
     }
 
     public function isLikeOperator(): bool
     {
-        return \in_array($this, [self::Glob, self::Like, self::Regexp], true);
+        return match ($this) {
+            self::Glob, self::Like, self::Regexp => true,
+            default => false,
+        };
     }
 
     public function isCtimeKeyword(): bool
     {
-        return \in_array(
-            $this,
-            [self::CurrentDate, self::CurrentTime, self::CurrentTimestamp],
-            true,
-        );
+        return match ($this) {
+            self::CurrentDate,
+            self::CurrentTime,
+            self::CurrentTimestamp,
+                => true,
+            default => false,
+        };
     }
 }
