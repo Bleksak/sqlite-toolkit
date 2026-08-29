@@ -190,16 +190,36 @@ final class Lexer implements LexerInterface
         }
 
         while ($pos < $len) {
-            $pos += \strspn($sql, self::WHITESPACE_BYTES, $pos);
+            $c = $sql[$pos];
+            $scan = $scanners[$c];
 
-            if ($pos >= $len) {
-                break;
+            if ($scan === self::SCAN_SPACE) {
+                // One byte between tokens is the common case; only a run
+                // of them is worth a strspn.
+                $pos++;
+
+                if ($pos >= $len) {
+                    break;
+                }
+
+                $c = $sql[$pos];
+                $scan = $scanners[$c];
+
+                if ($scan === self::SCAN_SPACE) {
+                    $pos += \strspn($sql, self::WHITESPACE_BYTES, $pos);
+
+                    if ($pos >= $len) {
+                        break;
+                    }
+
+                    $c = $sql[$pos];
+                    $scan = $scanners[$c];
+                }
             }
 
-            $c = $sql[$pos];
             $start = $pos;
 
-            switch ($scanners[$c]) {
+            switch ($scan) {
                 case self::SCAN_WORD:
                     $pos = $this->scanWord($sql, $len, $pos, $prevKind);
 
