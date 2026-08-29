@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,7 +20,7 @@ final class AttachFile implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind !== TokenKind::As) {
+        if ($token->kind !== Token::KIND_AS) {
             throw ParseError::unexpected($token);
         }
 

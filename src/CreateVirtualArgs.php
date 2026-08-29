@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -25,8 +24,8 @@ final class CreateVirtualArgs implements StateInterface
     public function next(Token $token): StateInterface
     {
         $depth = match ($token->kind) {
-            TokenKind::LeftParen => $this->depth + 1,
-            TokenKind::RightParen => $this->depth - 1,
+            Token::KIND_LEFT_PAREN => $this->depth + 1,
+            Token::KIND_RIGHT_PAREN => $this->depth - 1,
             default => $this->depth,
         };
 

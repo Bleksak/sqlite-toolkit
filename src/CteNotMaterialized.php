@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,7 +20,7 @@ final class CteNotMaterialized implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind !== TokenKind::Materialized) {
+        if ($token->kind !== Token::KIND_MATERIALIZED) {
             throw ParseError::unexpected($token);
         }
 

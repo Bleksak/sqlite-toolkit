@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\CreateIndex;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -28,7 +27,7 @@ final class CreateIndexComplete extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Where && $this->where === null) {
+        if ($token->kind === Token::KIND_WHERE && $this->where === null) {
             return new ExpressionOperand(
                 new ExpressionStack($this->context->numbering),
                 new CreateIndexWhereHost(
@@ -40,7 +39,7 @@ final class CreateIndexComplete extends AbstractStatement
             );
         }
 
-        if ($token->kind !== TokenKind::Semicolon) {
+        if ($token->kind !== Token::KIND_SEMICOLON) {
             throw ParseError::unexpected($token);
         }
 

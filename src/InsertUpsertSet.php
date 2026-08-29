@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\DoUpdate;
 use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\Upsert;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -29,7 +28,7 @@ final class InsertUpsertSet extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Where && $this->where === null) {
+        if ($token->kind === Token::KIND_WHERE && $this->where === null) {
             return new ExpressionOperand(
                 new ExpressionStack($this->context->numbering),
                 new UpsertUpdateWhereHost(

@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Begin;
 use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,9 +23,9 @@ final class BeginStart extends AbstractStatement
     public function next(Token $token): StateInterface
     {
         $mode = match ($token->kind) {
-            TokenKind::Deferred => BeginMode::Deferred,
-            TokenKind::Immediate => BeginMode::Immediate,
-            TokenKind::Exclusive => BeginMode::Exclusive,
+            Token::KIND_DEFERRED => BeginMode::Deferred,
+            Token::KIND_IMMEDIATE => BeginMode::Immediate,
+            Token::KIND_EXCLUSIVE => BeginMode::Exclusive,
             default => null,
         };
 
@@ -35,12 +34,12 @@ final class BeginStart extends AbstractStatement
         }
 
         return match ($token->kind) {
-            TokenKind::Transaction => new BeginTransaction(
+            Token::KIND_TRANSACTION => new BeginTransaction(
                 $this->start,
                 $token->end,
                 $this->mode,
             ),
-            TokenKind::Semicolon => $this->semicolon(),
+            Token::KIND_SEMICOLON => $this->semicolon(),
             default => throw ParseError::unexpected($token),
         };
     }

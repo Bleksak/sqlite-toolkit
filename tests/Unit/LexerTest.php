@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser\Tests;
 
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token;
 use Bleksak\SqliteParser\ParseError;
@@ -77,101 +76,98 @@ final class LexerTest extends TestCase
     {
         $tokens = $this->tokenize('SELECT 1');
         self::assertCount(2, $tokens);
-        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame(Token::KIND_SELECT, $tokens[0]->kind);
         self::assertSame('SELECT', $tokens[0]->text);
-        self::assertSame(TokenKind::Integer, $tokens[1]->kind);
+        self::assertSame(Token::KIND_INTEGER, $tokens[1]->kind);
         self::assertSame('1', $tokens[1]->text);
     }
 
-    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
+    /** @return iterable<string, array{0: string, 1: Token::KIND_*, 2: string}> */
     public static function numbers(): iterable
     {
         yield 'separator' => [
             'SELECT 1_0',
-            TokenKind::Integer,
+            Token::KIND_INTEGER,
             '10',
         ];
         yield 'many separators' => [
             'SELECT 1_0_0_0',
-            TokenKind::Integer,
+            Token::KIND_INTEGER,
             '1000',
         ];
         yield 'separator and dot' => [
             'SELECT 1_0_0.2',
-            TokenKind::Real,
+            Token::KIND_REAL,
             '100.2',
         ];
         yield 'separator and exponent' => [
             'SELECT 1_0e2',
-            TokenKind::Real,
+            Token::KIND_REAL,
             '10e2',
         ];
-        yield 'trailing dot' => ['SELECT 1.0', TokenKind::Real, '1.0'];
-        yield 'dot' => ['SELECT 1.2', TokenKind::Real, '1.2'];
-        yield 'exponent' => ['SELECT 1e2', TokenKind::Real, '1e2'];
-        yield 'negative exponent' => ['SELECT 1e-2', TokenKind::Real, '1e-2'];
-        yield 'leading dot' => ['SELECT .5', TokenKind::Real, '.5'];
-        yield 'trailing dot at end' => ['SELECT 1.', TokenKind::Real, '1.'];
-        yield 'dot exponent' => ['SELECT 1.e5', TokenKind::Real, '1.e5'];
+        yield 'trailing dot' => ['SELECT 1.0', Token::KIND_REAL, '1.0'];
+        yield 'dot' => ['SELECT 1.2', Token::KIND_REAL, '1.2'];
+        yield 'exponent' => ['SELECT 1e2', Token::KIND_REAL, '1e2'];
+        yield 'negative exponent' => ['SELECT 1e-2', Token::KIND_REAL, '1e-2'];
+        yield 'leading dot' => ['SELECT .5', Token::KIND_REAL, '.5'];
+        yield 'trailing dot at end' => ['SELECT 1.', Token::KIND_REAL, '1.'];
+        yield 'dot exponent' => ['SELECT 1.e5', Token::KIND_REAL, '1.e5'];
         yield 'dot exponent signed' => [
             'SELECT 1.e+5',
-            TokenKind::Real,
+            Token::KIND_REAL,
             '1.e+5',
         ];
-        yield 'hex integer' => ['SELECT 0x1F', TokenKind::Integer, '31'];
+        yield 'hex integer' => ['SELECT 0x1F', Token::KIND_INTEGER, '31'];
         yield 'hex separator' => [
             'SELECT 0x1_F',
-            TokenKind::Integer,
+            Token::KIND_INTEGER,
             '31',
         ];
     }
 
     #[DataProvider('numbers')]
-    public function testNumbers(
-        string $sql,
-        TokenKind $class,
-        string $text,
-    ): void {
+    public function testNumbers(string $sql, int $class, string $text): void
+    {
         $tokens = $this->tokenize($sql);
         self::assertCount(2, $tokens);
-        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame(Token::KIND_SELECT, $tokens[0]->kind);
         self::assertSame($class, $tokens[1]->kind);
         self::assertSame($text, $tokens[1]->text);
     }
 
-    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
+    /** @return iterable<string, array{0: string, 1: Token::KIND_*, 2: string}> */
     public static function identifiers(): iterable
     {
-        yield 'bare' => ['SELECT a', TokenKind::Identifier, 'a'];
+        yield 'bare' => ['SELECT a', Token::KIND_IDENTIFIER, 'a'];
         yield 'mixed case with digits' => [
             'SELECT AbC123',
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'AbC123',
         ];
-        yield 'underscore start' => ['SELECT _x', TokenKind::Identifier, '_x'];
+        yield 'underscore start' => ['SELECT _x', Token::KIND_IDENTIFIER, '_x'];
         yield 'utf-8 run is one token' => [
             'SELECT héllo',
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'héllo',
         ];
         yield 'utf-8 at the start of a name' => [
             'SELECT über',
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'über',
         ];
         yield 'ascii resumes after utf-8' => [
             'SELECT café1',
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'café1',
         ];
         yield 'utf-8 and ascii alternating' => [
             'SELECT ünïcödé_name',
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'ünïcödé_name',
         ];
         yield 'utf-8 at the end of the input' => [
             'SELECT naïvé',
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'naïvé',
         ];
     }
@@ -187,35 +183,32 @@ final class LexerTest extends TestCase
     }
 
     #[DataProvider('identifiers')]
-    public function testIdentifiers(
-        string $sql,
-        TokenKind $class,
-        string $text,
-    ): void {
+    public function testIdentifiers(string $sql, int $class, string $text): void
+    {
         $tokens = $this->tokenize($sql);
         self::assertCount(2, $tokens);
-        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame(Token::KIND_SELECT, $tokens[0]->kind);
         self::assertSame($class, $tokens[1]->kind);
         self::assertSame($text, $tokens[1]->text);
     }
 
-    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
+    /** @return iterable<string, array{0: string, 1: Token::KIND_*, 2: string}> */
     public static function booleanKinds(): iterable
     {
-        yield 'lower' => ['SELECT true', TokenKind::True, 'true'];
-        yield 'upper' => ['SELECT FALSE', TokenKind::False, 'FALSE'];
-        yield 'mixed case' => ['SELECT TrUe', TokenKind::True, 'TrUe'];
+        yield 'lower' => ['SELECT true', Token::KIND_TRUE, 'true'];
+        yield 'upper' => ['SELECT FALSE', Token::KIND_FALSE, 'FALSE'];
+        yield 'mixed case' => ['SELECT TrUe', Token::KIND_TRUE, 'TrUe'];
     }
 
     #[DataProvider('booleanKinds')]
     public function testBooleanKinds(
         string $sql,
-        TokenKind $class,
+        int $class,
         string $text,
     ): void {
         $tokens = $this->tokenize($sql);
         self::assertCount(2, $tokens);
-        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame(Token::KIND_SELECT, $tokens[0]->kind);
         self::assertSame($class, $tokens[1]->kind);
         self::assertSame($text, $tokens[1]->text);
     }
@@ -236,46 +229,43 @@ final class LexerTest extends TestCase
     {
         $tokens = $this->tokenize($sql);
         self::assertCount($count, $tokens);
-        self::assertSame(TokenKind::Select, $tokens[0]->kind);
-        self::assertSame(TokenKind::Integer, $tokens[1]->kind);
+        self::assertSame(Token::KIND_SELECT, $tokens[0]->kind);
+        self::assertSame(Token::KIND_INTEGER, $tokens[1]->kind);
     }
 
-    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
+    /** @return iterable<string, array{0: string, 1: Token::KIND_*, 2: string}> */
     public static function operators(): iterable
     {
-        yield 'double eq' => ['==', TokenKind::Equal, '=='];
-        yield 'not eq bang' => ['!=', TokenKind::NotEqual, '!='];
-        yield 'not eq angle' => ['<>', TokenKind::NotEqual, '<>'];
-        yield 'lt' => ['<', TokenKind::LessThan, '<'];
-        yield 'le' => ['<=', TokenKind::LessEqual, '<='];
-        yield 'gt' => ['>', TokenKind::GreaterThan, '>'];
-        yield 'ge' => ['>=', TokenKind::GreaterEqual, '>='];
-        yield 'concat' => ['||', TokenKind::Concat, '||'];
-        yield 'bit or' => ['|', TokenKind::BitOr, '|'];
-        yield 'bit and' => ['&', TokenKind::BitAnd, '&'];
-        yield 'lshift' => ['<<', TokenKind::LeftShift, '<<'];
-        yield 'rshift' => ['>>', TokenKind::RightShift, '>>'];
-        yield 'bit not' => ['~', TokenKind::BitNot, '~'];
-        yield 'ptr' => ['->', TokenKind::Pointer, '->'];
-        yield 'ptr double' => ['->>', TokenKind::Pointer, '->>'];
-        yield 'minus' => ['-', TokenKind::Minus, '-'];
-        yield 'lp' => ['(', TokenKind::LeftParen, '('];
-        yield 'rp' => [')', TokenKind::RightParen, ')'];
-        yield 'comma' => [',', TokenKind::Comma, ','];
-        yield 'dot' => ['.', TokenKind::Dot, '.'];
-        yield 'semicolon' => [';', TokenKind::Semicolon, ';'];
-        yield 'star' => ['*', TokenKind::Star, '*'];
-        yield 'plus' => ['+', TokenKind::Plus, '+'];
-        yield 'slash' => ['/', TokenKind::Slash, '/'];
-        yield 'percent' => ['%', TokenKind::Percent, '%'];
+        yield 'double eq' => ['==', Token::KIND_EQUAL, '=='];
+        yield 'not eq bang' => ['!=', Token::KIND_NOT_EQUAL, '!='];
+        yield 'not eq angle' => ['<>', Token::KIND_NOT_EQUAL, '<>'];
+        yield 'lt' => ['<', Token::KIND_LESS_THAN, '<'];
+        yield 'le' => ['<=', Token::KIND_LESS_EQUAL, '<='];
+        yield 'gt' => ['>', Token::KIND_GREATER_THAN, '>'];
+        yield 'ge' => ['>=', Token::KIND_GREATER_EQUAL, '>='];
+        yield 'concat' => ['||', Token::KIND_CONCAT, '||'];
+        yield 'bit or' => ['|', Token::KIND_BIT_OR, '|'];
+        yield 'bit and' => ['&', Token::KIND_BIT_AND, '&'];
+        yield 'lshift' => ['<<', Token::KIND_LEFT_SHIFT, '<<'];
+        yield 'rshift' => ['>>', Token::KIND_RIGHT_SHIFT, '>>'];
+        yield 'bit not' => ['~', Token::KIND_BIT_NOT, '~'];
+        yield 'ptr' => ['->', Token::KIND_POINTER, '->'];
+        yield 'ptr double' => ['->>', Token::KIND_POINTER, '->>'];
+        yield 'minus' => ['-', Token::KIND_MINUS, '-'];
+        yield 'lp' => ['(', Token::KIND_LEFT_PAREN, '('];
+        yield 'rp' => [')', Token::KIND_RIGHT_PAREN, ')'];
+        yield 'comma' => [',', Token::KIND_COMMA, ','];
+        yield 'dot' => ['.', Token::KIND_DOT, '.'];
+        yield 'semicolon' => [';', Token::KIND_SEMICOLON, ';'];
+        yield 'star' => ['*', Token::KIND_STAR, '*'];
+        yield 'plus' => ['+', Token::KIND_PLUS, '+'];
+        yield 'slash' => ['/', Token::KIND_SLASH, '/'];
+        yield 'percent' => ['%', Token::KIND_PERCENT, '%'];
     }
 
     #[DataProvider('operators')]
-    public function testOperators(
-        string $sql,
-        TokenKind $class,
-        string $text,
-    ): void {
+    public function testOperators(string $sql, int $class, string $text): void
+    {
         $tokens = $this->tokenize($sql);
         self::assertCount(1, $tokens);
         self::assertSame($class, $tokens[0]->kind);
@@ -301,49 +291,49 @@ final class LexerTest extends TestCase
     {
         $tokens = $this->tokenize($sql);
         self::assertCount(1, $tokens);
-        self::assertSame(TokenKind::Variable, $tokens[0]->kind);
+        self::assertSame(Token::KIND_VARIABLE, $tokens[0]->kind);
         self::assertSame($text, $tokens[0]->text);
     }
 
     public function testStringEscapedQuote(): void
     {
         $tokens = $this->tokenize("SELECT 'it''s'");
-        self::assertSame(TokenKind::StringLiteral, $tokens[1]->kind);
+        self::assertSame(Token::KIND_STRING_LITERAL, $tokens[1]->kind);
         self::assertSame("'it''s'", $tokens[1]->text);
     }
 
     public function testStringBackslashOrdinary(): void
     {
         $tokens = $this->tokenize("SELECT 'a\\nb'");
-        self::assertSame(TokenKind::StringLiteral, $tokens[1]->kind);
+        self::assertSame(Token::KIND_STRING_LITERAL, $tokens[1]->kind);
         self::assertSame("'a\\nb'", $tokens[1]->text);
     }
 
     public function testDblquoted(): void
     {
         $tokens = $this->tokenize('SELECT "a b"');
-        self::assertSame(TokenKind::DoubleQuoted, $tokens[1]->kind);
+        self::assertSame(Token::KIND_DOUBLE_QUOTED, $tokens[1]->kind);
         self::assertSame('"a b"', $tokens[1]->text);
     }
 
     public function testDblquotedEscaped(): void
     {
         $tokens = $this->tokenize('SELECT "a""b"');
-        self::assertSame(TokenKind::DoubleQuoted, $tokens[1]->kind);
+        self::assertSame(Token::KIND_DOUBLE_QUOTED, $tokens[1]->kind);
         self::assertSame('"a""b"', $tokens[1]->text);
     }
 
     public function testBracketed(): void
     {
         $tokens = $this->tokenize('SELECT [tab]');
-        self::assertSame(TokenKind::Bracket, $tokens[1]->kind);
+        self::assertSame(Token::KIND_BRACKET, $tokens[1]->kind);
         self::assertSame('[tab]', $tokens[1]->text);
     }
 
     public function testBackquoted(): void
     {
         $tokens = $this->tokenize('SELECT `c`');
-        self::assertSame(TokenKind::Backquoted, $tokens[1]->kind);
+        self::assertSame(Token::KIND_BACKQUOTED, $tokens[1]->kind);
         self::assertSame('`c`', $tokens[1]->text);
     }
 
@@ -352,7 +342,7 @@ final class LexerTest extends TestCase
         foreach (["X'FF01'", "x'ff01'"] as $sql) {
             $tokens = $this->tokenize($sql);
             self::assertCount(1, $tokens);
-            self::assertSame(TokenKind::Blob, $tokens[0]->kind);
+            self::assertSame(Token::KIND_BLOB, $tokens[0]->kind);
             self::assertSame($sql, $tokens[0]->text);
         }
     }
@@ -407,582 +397,582 @@ final class LexerTest extends TestCase
     public function testTrailingDotBeforeAComma(): void
     {
         $tokens = $this->tokenize('SELECT 1., 2');
-        self::assertSame(TokenKind::Real, $tokens[1]->kind);
+        self::assertSame(Token::KIND_REAL, $tokens[1]->kind);
         self::assertSame('1.', $tokens[1]->text);
-        self::assertSame(TokenKind::Comma, $tokens[2]->kind);
+        self::assertSame(Token::KIND_COMMA, $tokens[2]->kind);
     }
 
     public function testDotDotNumberSequence(): void
     {
         $tokens = $this->tokenize('SELECT 1.2.3');
         self::assertCount(3, $tokens);
-        self::assertSame(TokenKind::Real, $tokens[1]->kind);
+        self::assertSame(Token::KIND_REAL, $tokens[1]->kind);
         self::assertSame('1.2', $tokens[1]->text);
-        self::assertSame(TokenKind::Real, $tokens[2]->kind);
+        self::assertSame(Token::KIND_REAL, $tokens[2]->kind);
         self::assertSame('.3', $tokens[2]->text);
     }
 
     public function testKeywordMixedCase(): void
     {
         $tokens = $this->tokenize('SeLeCt 1');
-        self::assertSame(TokenKind::Select, $tokens[0]->kind);
+        self::assertSame(Token::KIND_SELECT, $tokens[0]->kind);
         self::assertSame('SeLeCt', $tokens[0]->text);
     }
 
-    /** @return iterable<string, array{0: string, 1: TokenKind}> */
+    /** @return iterable<string, array{0: string, 1: Token::KIND_*}> */
     public static function keywords(): iterable
     {
         yield 'ABORT' => [
             'abort',
-            TokenKind::Abort,
+            Token::KIND_ABORT,
         ];
         yield 'ACTION' => [
             'action',
-            TokenKind::Action,
+            Token::KIND_ACTION,
         ];
         yield 'ADD' => [
             'add',
-            TokenKind::Add,
+            Token::KIND_ADD,
         ];
         yield 'AFTER' => [
             'after',
-            TokenKind::After,
+            Token::KIND_AFTER,
         ];
         yield 'ALL' => [
             'all',
-            TokenKind::All,
+            Token::KIND_ALL,
         ];
         yield 'ALTER' => [
             'alter',
-            TokenKind::Alter,
+            Token::KIND_ALTER,
         ];
         yield 'ALWAYS' => [
             'always',
-            TokenKind::Always,
+            Token::KIND_ALWAYS,
         ];
         yield 'ANALYZE' => [
             'analyze',
-            TokenKind::Analyze,
+            Token::KIND_ANALYZE,
         ];
         yield 'AND' => [
             'and',
-            TokenKind::And,
+            Token::KIND_AND,
         ];
-        yield 'AS' => ['as', TokenKind::As];
+        yield 'AS' => ['as', Token::KIND_AS];
         yield 'ASC' => [
             'asc',
-            TokenKind::Asc,
+            Token::KIND_ASC,
         ];
         yield 'ATTACH' => [
             'attach',
-            TokenKind::Attach,
+            Token::KIND_ATTACH,
         ];
         yield 'AUTOINCREMENT' => [
             'autoincrement',
-            TokenKind::Autoincrement,
+            Token::KIND_AUTOINCREMENT,
         ];
         yield 'BEFORE' => [
             'before',
-            TokenKind::Before,
+            Token::KIND_BEFORE,
         ];
         yield 'BEGIN' => [
             'begin',
-            TokenKind::Begin,
+            Token::KIND_BEGIN,
         ];
         yield 'BETWEEN' => [
             'between',
-            TokenKind::Between,
+            Token::KIND_BETWEEN,
         ];
-        yield 'BY' => ['by', TokenKind::By];
+        yield 'BY' => ['by', Token::KIND_BY];
         yield 'CASCADE' => [
             'cascade',
-            TokenKind::Cascade,
+            Token::KIND_CASCADE,
         ];
         yield 'CASE' => [
             'case',
-            TokenKind::Case,
+            Token::KIND_CASE,
         ];
         yield 'CAST' => [
             'cast',
-            TokenKind::Cast,
+            Token::KIND_CAST,
         ];
         yield 'CHECK' => [
             'check',
-            TokenKind::Check,
+            Token::KIND_CHECK,
         ];
         yield 'COLLATE' => [
             'collate',
-            TokenKind::Collate,
+            Token::KIND_COLLATE,
         ];
         yield 'COLUMN' => [
             'column',
-            TokenKind::Column,
+            Token::KIND_COLUMN,
         ];
         yield 'COMMIT' => [
             'commit',
-            TokenKind::Commit,
+            Token::KIND_COMMIT,
         ];
         yield 'CONFLICT' => [
             'conflict',
-            TokenKind::Conflict,
+            Token::KIND_CONFLICT,
         ];
         yield 'CONSTRAINT' => [
             'constraint',
-            TokenKind::Constraint,
+            Token::KIND_CONSTRAINT,
         ];
         yield 'CREATE' => [
             'create',
-            TokenKind::Create,
+            Token::KIND_CREATE,
         ];
         yield 'CROSS' => [
             'cross',
-            TokenKind::Cross,
+            Token::KIND_CROSS,
         ];
         yield 'CURRENT' => [
             'current',
-            TokenKind::Current,
+            Token::KIND_CURRENT,
         ];
         yield 'CURRENT_DATE' => [
             'current_date',
-            TokenKind::CurrentDate,
+            Token::KIND_CURRENT_DATE,
         ];
         yield 'CURRENT_TIME' => [
             'current_time',
-            TokenKind::CurrentTime,
+            Token::KIND_CURRENT_TIME,
         ];
         yield 'CURRENT_TIMESTAMP' => [
             'current_timestamp',
-            TokenKind::CurrentTimestamp,
+            Token::KIND_CURRENT_TIMESTAMP,
         ];
         yield 'DATABASE' => [
             'database',
-            TokenKind::Database,
+            Token::KIND_DATABASE,
         ];
         yield 'DEFAULT' => [
             'default',
-            TokenKind::Default,
+            Token::KIND_DEFAULT,
         ];
         yield 'DEFERRED' => [
             'deferred',
-            TokenKind::Deferred,
+            Token::KIND_DEFERRED,
         ];
         yield 'DEFERRABLE' => [
             'deferrable',
-            TokenKind::Deferrable,
+            Token::KIND_DEFERRABLE,
         ];
         yield 'DELETE' => [
             'delete',
-            TokenKind::Delete,
+            Token::KIND_DELETE,
         ];
         yield 'DESC' => [
             'desc',
-            TokenKind::Desc,
+            Token::KIND_DESC,
         ];
         yield 'DETACH' => [
             'detach',
-            TokenKind::Detach,
+            Token::KIND_DETACH,
         ];
         yield 'DISTINCT' => [
             'distinct',
-            TokenKind::Distinct,
+            Token::KIND_DISTINCT,
         ];
-        yield 'DO' => ['do', TokenKind::Do];
+        yield 'DO' => ['do', Token::KIND_DO];
         yield 'DROP' => [
             'drop',
-            TokenKind::Drop,
+            Token::KIND_DROP,
         ];
         yield 'EACH' => [
             'each',
-            TokenKind::Each,
+            Token::KIND_EACH,
         ];
         yield 'ELSE' => [
             'else',
-            TokenKind::Else,
+            Token::KIND_ELSE,
         ];
         yield 'END' => [
             'end',
-            TokenKind::End,
+            Token::KIND_END,
         ];
         yield 'ESCAPE' => [
             'escape',
-            TokenKind::Escape,
+            Token::KIND_ESCAPE,
         ];
         yield 'EXCEPT' => [
             'except',
-            TokenKind::Except,
+            Token::KIND_EXCEPT,
         ];
         yield 'EXCLUDE' => [
             'exclude',
-            TokenKind::Exclude,
+            Token::KIND_EXCLUDE,
         ];
         yield 'EXCLUSIVE' => [
             'exclusive',
-            TokenKind::Exclusive,
+            Token::KIND_EXCLUSIVE,
         ];
         yield 'EXISTS' => [
             'exists',
-            TokenKind::Exists,
+            Token::KIND_EXISTS,
         ];
         yield 'EXPLAIN' => [
             'explain',
-            TokenKind::Explain,
+            Token::KIND_EXPLAIN,
         ];
         yield 'FAIL' => [
             'fail',
-            TokenKind::Fail,
+            Token::KIND_FAIL,
         ];
         yield 'FIRST' => [
             'first',
-            TokenKind::First,
+            Token::KIND_FIRST,
         ];
         yield 'FOLLOWING' => [
             'following',
-            TokenKind::Following,
+            Token::KIND_FOLLOWING,
         ];
         yield 'FOR' => [
             'for',
-            TokenKind::For,
+            Token::KIND_FOR,
         ];
         yield 'FOREIGN' => [
             'foreign',
-            TokenKind::Foreign,
+            Token::KIND_FOREIGN,
         ];
         yield 'FROM' => [
             'from',
-            TokenKind::From,
+            Token::KIND_FROM,
         ];
         yield 'FULL' => [
             'full',
-            TokenKind::Full,
+            Token::KIND_FULL,
         ];
         yield 'GENERATED' => [
             'generated',
-            TokenKind::Generated,
+            Token::KIND_GENERATED,
         ];
         yield 'GLOB' => [
             'glob',
-            TokenKind::Glob,
+            Token::KIND_GLOB,
         ];
         yield 'GROUP' => [
             'group',
-            TokenKind::Group,
+            Token::KIND_GROUP,
         ];
         yield 'GROUPS' => [
             'groups',
-            TokenKind::Groups,
+            Token::KIND_GROUPS,
         ];
         yield 'HAVING' => [
             'having',
-            TokenKind::Having,
+            Token::KIND_HAVING,
         ];
-        yield 'IF' => ['if', TokenKind::If];
+        yield 'IF' => ['if', Token::KIND_IF];
         yield 'IGNORE' => [
             'ignore',
-            TokenKind::Ignore,
+            Token::KIND_IGNORE,
         ];
         yield 'IMMEDIATE' => [
             'immediate',
-            TokenKind::Immediate,
+            Token::KIND_IMMEDIATE,
         ];
-        yield 'IN' => ['in', TokenKind::In];
+        yield 'IN' => ['in', Token::KIND_IN];
         yield 'INDEX' => [
             'index',
-            TokenKind::Index,
+            Token::KIND_INDEX,
         ];
         yield 'INDEXED' => [
             'indexed',
-            TokenKind::Indexed,
+            Token::KIND_INDEXED,
         ];
         yield 'INITIALLY' => [
             'initially',
-            TokenKind::Initially,
+            Token::KIND_INITIALLY,
         ];
         yield 'INNER' => [
             'inner',
-            TokenKind::Inner,
+            Token::KIND_INNER,
         ];
         yield 'INSERT' => [
             'insert',
-            TokenKind::Insert,
+            Token::KIND_INSERT,
         ];
         yield 'INSTEAD' => [
             'instead',
-            TokenKind::Instead,
+            Token::KIND_INSTEAD,
         ];
         yield 'INTERSECT' => [
             'intersect',
-            TokenKind::Intersect,
+            Token::KIND_INTERSECT,
         ];
         yield 'INTO' => [
             'into',
-            TokenKind::Into,
+            Token::KIND_INTO,
         ];
-        yield 'IS' => ['is', TokenKind::Is];
+        yield 'IS' => ['is', Token::KIND_IS];
         yield 'ISNULL' => [
             'isnull',
-            TokenKind::Isnull,
+            Token::KIND_ISNULL,
         ];
         yield 'JOIN' => [
             'join',
-            TokenKind::Join,
+            Token::KIND_JOIN,
         ];
         yield 'KEY' => [
             'key',
-            TokenKind::Key,
+            Token::KIND_KEY,
         ];
         yield 'LAST' => [
             'last',
-            TokenKind::Last,
+            Token::KIND_LAST,
         ];
         yield 'LEFT' => [
             'left',
-            TokenKind::Left,
+            Token::KIND_LEFT,
         ];
         yield 'LIKE' => [
             'like',
-            TokenKind::Like,
+            Token::KIND_LIKE,
         ];
         yield 'LIMIT' => [
             'limit',
-            TokenKind::Limit,
+            Token::KIND_LIMIT,
         ];
         yield 'MATCH' => [
             'match',
-            TokenKind::Match,
+            Token::KIND_MATCH,
         ];
         yield 'MATERIALIZED' => [
             'materialized',
-            TokenKind::Materialized,
+            Token::KIND_MATERIALIZED,
         ];
         yield 'NATURAL' => [
             'natural',
-            TokenKind::Natural,
+            Token::KIND_NATURAL,
         ];
-        yield 'NO' => ['no', TokenKind::No];
+        yield 'NO' => ['no', Token::KIND_NO];
         yield 'NOT' => [
             'not',
-            TokenKind::Not,
+            Token::KIND_NOT,
         ];
         yield 'NOTHING' => [
             'nothing',
-            TokenKind::Nothing,
+            Token::KIND_NOTHING,
         ];
         yield 'NOTNULL' => [
             'notnull',
-            TokenKind::Notnull,
+            Token::KIND_NOTNULL,
         ];
         yield 'NULL' => [
             'null',
-            TokenKind::Null,
+            Token::KIND_NULL,
         ];
         yield 'NULLS' => [
             'nulls',
-            TokenKind::Nulls,
+            Token::KIND_NULLS,
         ];
-        yield 'OF' => ['of', TokenKind::Of];
+        yield 'OF' => ['of', Token::KIND_OF];
         yield 'OFFSET' => [
             'offset',
-            TokenKind::Offset,
+            Token::KIND_OFFSET,
         ];
-        yield 'ON' => ['on', TokenKind::On];
-        yield 'OR' => ['or', TokenKind::Or];
+        yield 'ON' => ['on', Token::KIND_ON];
+        yield 'OR' => ['or', Token::KIND_OR];
         yield 'ORDER' => [
             'order',
-            TokenKind::Order,
+            Token::KIND_ORDER,
         ];
         yield 'OTHERS' => [
             'others',
-            TokenKind::Others,
+            Token::KIND_OTHERS,
         ];
         yield 'OUTER' => [
             'outer',
-            TokenKind::Outer,
+            Token::KIND_OUTER,
         ];
         yield 'PARTITION' => [
             'partition',
-            TokenKind::Partition,
+            Token::KIND_PARTITION,
         ];
         yield 'PLAN' => [
             'plan',
-            TokenKind::Plan,
+            Token::KIND_PLAN,
         ];
         yield 'PRAGMA' => [
             'pragma',
-            TokenKind::Pragma,
+            Token::KIND_PRAGMA,
         ];
         yield 'PRECEDING' => [
             'preceding',
-            TokenKind::Preceding,
+            Token::KIND_PRECEDING,
         ];
         yield 'PRIMARY' => [
             'primary',
-            TokenKind::Primary,
+            Token::KIND_PRIMARY,
         ];
         yield 'QUERY' => [
             'query',
-            TokenKind::Query,
+            Token::KIND_QUERY,
         ];
         yield 'RAISE' => [
             'raise',
-            TokenKind::Raise,
+            Token::KIND_RAISE,
         ];
         yield 'RANGE' => [
             'range',
-            TokenKind::Range,
+            Token::KIND_RANGE,
         ];
         yield 'RECURSIVE' => [
             'recursive',
-            TokenKind::Recursive,
+            Token::KIND_RECURSIVE,
         ];
         yield 'REFERENCES' => [
             'references',
-            TokenKind::References,
+            Token::KIND_REFERENCES,
         ];
         yield 'REGEXP' => [
             'regexp',
-            TokenKind::Regexp,
+            Token::KIND_REGEXP,
         ];
         yield 'REINDEX' => [
             'reindex',
-            TokenKind::Reindex,
+            Token::KIND_REINDEX,
         ];
         yield 'RELEASE' => [
             'release',
-            TokenKind::Release,
+            Token::KIND_RELEASE,
         ];
         yield 'RENAME' => [
             'rename',
-            TokenKind::Rename,
+            Token::KIND_RENAME,
         ];
         yield 'REPLACE' => [
             'replace',
-            TokenKind::Replace,
+            Token::KIND_REPLACE,
         ];
         yield 'RESTRICT' => [
             'restrict',
-            TokenKind::Restrict,
+            Token::KIND_RESTRICT,
         ];
         yield 'RETURNING' => [
             'returning',
-            TokenKind::Returning,
+            Token::KIND_RETURNING,
         ];
         yield 'RIGHT' => [
             'right',
-            TokenKind::Right,
+            Token::KIND_RIGHT,
         ];
         yield 'ROLLBACK' => [
             'rollback',
-            TokenKind::Rollback,
+            Token::KIND_ROLLBACK,
         ];
         yield 'ROW' => [
             'row',
-            TokenKind::Row,
+            Token::KIND_ROW,
         ];
         yield 'ROWS' => [
             'rows',
-            TokenKind::Rows,
+            Token::KIND_ROWS,
         ];
         yield 'SAVEPOINT' => [
             'savepoint',
-            TokenKind::Savepoint,
+            Token::KIND_SAVEPOINT,
         ];
         yield 'SELECT' => [
             'select',
-            TokenKind::Select,
+            Token::KIND_SELECT,
         ];
         yield 'SET' => [
             'set',
-            TokenKind::Set,
+            Token::KIND_SET,
         ];
         yield 'TABLE' => [
             'table',
-            TokenKind::Table,
+            Token::KIND_TABLE,
         ];
         yield 'TEMP' => [
             'temp',
-            TokenKind::Temp,
+            Token::KIND_TEMP,
         ];
         yield 'TEMPORARY' => [
             'temporary',
-            TokenKind::Temp,
+            Token::KIND_TEMP,
         ];
         yield 'THEN' => [
             'then',
-            TokenKind::Then,
+            Token::KIND_THEN,
         ];
         yield 'TIES' => [
             'ties',
-            TokenKind::Ties,
+            Token::KIND_TIES,
         ];
-        yield 'TO' => ['to', TokenKind::To];
+        yield 'TO' => ['to', Token::KIND_TO];
         yield 'TRANSACTION' => [
             'transaction',
-            TokenKind::Transaction,
+            Token::KIND_TRANSACTION,
         ];
         yield 'TRIGGER' => [
             'trigger',
-            TokenKind::Trigger,
+            Token::KIND_TRIGGER,
         ];
         yield 'UNBOUNDED' => [
             'unbounded',
-            TokenKind::Unbounded,
+            Token::KIND_UNBOUNDED,
         ];
         yield 'UNION' => [
             'union',
-            TokenKind::Union,
+            Token::KIND_UNION,
         ];
         yield 'UNIQUE' => [
             'unique',
-            TokenKind::Unique,
+            Token::KIND_UNIQUE,
         ];
         yield 'UPDATE' => [
             'update',
-            TokenKind::Update,
+            Token::KIND_UPDATE,
         ];
         yield 'USING' => [
             'using',
-            TokenKind::Using,
+            Token::KIND_USING,
         ];
         yield 'VACUUM' => [
             'vacuum',
-            TokenKind::Vacuum,
+            Token::KIND_VACUUM,
         ];
         yield 'VALUES' => [
             'values',
-            TokenKind::Values,
+            Token::KIND_VALUES,
         ];
         yield 'VIEW' => [
             'view',
-            TokenKind::View,
+            Token::KIND_VIEW,
         ];
         yield 'VIRTUAL' => [
             'virtual',
-            TokenKind::Virtual,
+            Token::KIND_VIRTUAL,
         ];
         yield 'WHEN' => [
             'when',
-            TokenKind::When,
+            Token::KIND_WHEN,
         ];
         yield 'WHERE' => [
             'where',
-            TokenKind::Where,
+            Token::KIND_WHERE,
         ];
         yield 'WITH' => [
             'with',
-            TokenKind::With,
+            Token::KIND_WITH,
         ];
         yield 'WITHIN' => [
             'within',
-            TokenKind::Within,
+            Token::KIND_WITHIN,
         ];
         yield 'WITHOUT' => [
             'without',
-            TokenKind::Without,
+            Token::KIND_WITHOUT,
         ];
     }
 
     #[DataProvider('keywords')]
-    public function testKeyword(string $word, TokenKind $class): void
+    public function testKeyword(string $word, int $class): void
     {
         $tokens = $this->tokenize($word);
         self::assertCount(1, $tokens);
@@ -990,73 +980,73 @@ final class LexerTest extends TestCase
         self::assertSame($word, $tokens[0]->text);
     }
 
-    /** @return iterable<string, array{0: string, 1: int, 2: TokenKind, 3: string}> */
+    /** @return iterable<string, array{0: string, 1: int, 2: Token::KIND_*, 3: string}> */
     public static function contextSensitive(): iterable
     {
         yield 'over after rp and lp' => [
             'SELECT count(*) OVER (PARTITION BY x) FROM t',
             5,
-            TokenKind::Over,
+            Token::KIND_OVER,
             'OVER',
         ];
         yield 'over after rp and ident' => [
             'SELECT sum(x) over y FROM t',
             5,
-            TokenKind::Over,
+            Token::KIND_OVER,
             'over',
         ];
         yield 'over skips comment between' => [
             'SELECT count(*)/*c*/OVER (x) FROM t',
             5,
-            TokenKind::Over,
+            Token::KIND_OVER,
             'OVER',
         ];
         yield 'over without rp before is id' => [
             'SELECT over x FROM t',
             1,
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'over',
         ];
         yield 'over then true keyword is id' => [
             'SELECT sum(x) over FROM t',
             5,
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'over',
         ];
         yield 'filter after rp and lp' => [
             'SELECT sum(x) FILTER (WHERE c > 0) FROM t',
             5,
-            TokenKind::Filter,
+            Token::KIND_FILTER,
             'FILTER',
         ];
         yield 'filter then ident is id' => [
             'SELECT sum(x) filter y FROM t',
             5,
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'filter',
         ];
         yield 'window ident as' => [
             'SELECT x FROM t WINDOW w AS (ORDER BY x)',
             4,
-            TokenKind::Window,
+            Token::KIND_WINDOW,
             'WINDOW',
         ];
         yield 'window lowercase' => [
             'select x from t window w as (order by x)',
             4,
-            TokenKind::Window,
+            Token::KIND_WINDOW,
             'window',
         ];
         yield 'window then true keyword is id' => [
             'SELECT window FROM t',
             1,
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'window',
         ];
         yield 'window without as is id' => [
             'SELECT x FROM t WINDOW w ORDER BY x',
             4,
-            TokenKind::Identifier,
+            Token::KIND_IDENTIFIER,
             'WINDOW',
         ];
     }
@@ -1065,7 +1055,7 @@ final class LexerTest extends TestCase
     public function testContextSensitive(
         string $sql,
         int $i,
-        TokenKind $class,
+        int $class,
         string $text,
     ): void {
         $tokens = $this->tokenize($sql);

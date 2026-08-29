@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -18,8 +17,8 @@ final class TargetTableHint
         Token $token,
     ): ?StateInterface {
         if (
-            $token->kind !== TokenKind::Indexed
-            && $token->kind !== TokenKind::Not
+            $token->kind !== Token::KIND_INDEXED
+            && $token->kind !== Token::KIND_NOT
         ) {
             return null;
         }
@@ -33,7 +32,7 @@ final class TargetTableHint
             );
         }
 
-        return $token->kind === TokenKind::Indexed
+        return $token->kind === Token::KIND_INDEXED
             ? new TargetTableIndexed($host, $target)
             : new TargetTableNotIndexed($host, $target);
     }

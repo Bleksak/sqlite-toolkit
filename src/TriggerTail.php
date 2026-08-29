@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -17,13 +16,13 @@ final class TriggerTail
         Token $token,
     ): StateInterface {
         return match ($token->kind) {
-            TokenKind::For => new TriggerFor($trigger, $token->end),
-            TokenKind::When => new ExpressionOperand(
+            Token::KIND_FOR => new TriggerFor($trigger, $token->end),
+            Token::KIND_WHEN => new ExpressionOperand(
                 new ExpressionStack($trigger->create->numbering),
                 new TriggerWhenHost($trigger),
                 $token->end,
             ),
-            TokenKind::Begin => new TriggerBody($trigger, $token->end),
+            Token::KIND_BEGIN => new TriggerBody($trigger, $token->end),
             default => throw ParseError::unexpected($token),
         };
     }

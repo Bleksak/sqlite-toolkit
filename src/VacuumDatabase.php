@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\Vacuum;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,11 +22,11 @@ final class VacuumDatabase extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Into) {
+        if ($token->kind === Token::KIND_INTO) {
             return VacuumIntoHost::begin($this->start, $this->db, $token->end);
         }
 
-        if ($token->kind !== TokenKind::Semicolon) {
+        if ($token->kind !== Token::KIND_SEMICOLON) {
             throw ParseError::unexpected($token);
         }
 

@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -29,13 +28,13 @@ final class ExpressionNot implements StateInterface
         );
 
         return match ($token->kind) {
-            TokenKind::Null => $operator->postfix(IsMode::NotNull, $token),
-            TokenKind::Between => $operator->between($token, true),
-            TokenKind::In => $operator->in($token, true),
-            TokenKind::Like => $operator->like(LikeOp::Like, $token, true),
-            TokenKind::Glob => $operator->like(LikeOp::Glob, $token, true),
-            TokenKind::Regexp => $operator->like(LikeOp::Regexp, $token, true),
-            TokenKind::Match => $operator->like(LikeOp::Match, $token, true),
+            Token::KIND_NULL => $operator->postfix(IsMode::NotNull, $token),
+            Token::KIND_BETWEEN => $operator->between($token, true),
+            Token::KIND_IN => $operator->in($token, true),
+            Token::KIND_LIKE => $operator->like(LikeOp::Like, $token, true),
+            Token::KIND_GLOB => $operator->like(LikeOp::Glob, $token, true),
+            Token::KIND_REGEXP => $operator->like(LikeOp::Regexp, $token, true),
+            Token::KIND_MATCH => $operator->like(LikeOp::Match, $token, true),
             default => throw ParseError::unexpected($token),
         };
     }

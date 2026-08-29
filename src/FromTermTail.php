@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -17,20 +16,20 @@ final class FromTermTail
         Token $token,
     ): ?StateInterface {
         return match ($token->kind) {
-            TokenKind::Indexed => new FromIndexed(
+            Token::KIND_INDEXED => new FromIndexed(
                 $state->host,
                 $state->terms,
                 $state->pending,
                 $state->numbering,
             ),
-            TokenKind::Not => new FromNotIndexed(
+            Token::KIND_NOT => new FromNotIndexed(
                 $state->host,
                 $state->terms,
                 $state->pending,
                 $state->numbering,
             ),
-            TokenKind::On => self::on($state, $token),
-            TokenKind::Using => self::using($state, $token),
+            Token::KIND_ON => self::on($state, $token),
+            Token::KIND_USING => self::using($state, $token),
             default => null,
         };
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -18,10 +17,10 @@ final class CreateObject
         bool $temporary = false,
     ): StateInterface {
         $kind = match ($token->kind) {
-            TokenKind::Table => CreateKind::Table,
-            TokenKind::View => CreateKind::View,
-            TokenKind::Trigger => CreateKind::Trigger,
-            TokenKind::Index => $temporary ? null : CreateKind::Index,
+            Token::KIND_TABLE => CreateKind::Table,
+            Token::KIND_VIEW => CreateKind::View,
+            Token::KIND_TRIGGER => CreateKind::Trigger,
+            Token::KIND_INDEX => $temporary ? null : CreateKind::Index,
             default => null,
         };
 

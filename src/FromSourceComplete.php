@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\FromSource;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -14,7 +13,7 @@ final class FromSourceComplete extends AbstractFromTerm
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::As) {
+        if ($token->kind === Token::KIND_AS) {
             return new FromAs(
                 $this->host,
                 $this->terms,
@@ -29,7 +28,9 @@ final class FromSourceComplete extends AbstractFromTerm
             return $tail;
         }
 
-        if ($token->kind->isName() && !$token->kind->isJoinKeyword()) {
+        if (
+            Token::isName($token->kind) && !Token::isJoinKeyword($token->kind)
+        ) {
             return new FromAliased(
                 $this->host,
                 $this->terms,

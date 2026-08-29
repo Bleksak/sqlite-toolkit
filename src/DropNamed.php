@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Drop;
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -27,7 +26,7 @@ final class DropNamed extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Dot && $this->db === null) {
+        if ($token->kind === Token::KIND_DOT && $this->db === null) {
             return new DropDot(
                 $this->start,
                 $token->end,
@@ -37,7 +36,7 @@ final class DropNamed extends AbstractStatement
             );
         }
 
-        if ($token->kind !== TokenKind::Semicolon) {
+        if ($token->kind !== Token::KIND_SEMICOLON) {
             throw ParseError::unexpected($token);
         }
 

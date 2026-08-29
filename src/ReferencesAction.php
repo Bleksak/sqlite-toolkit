@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\ForeignKeyAction;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -16,7 +15,7 @@ final class ReferencesAction implements StateInterface
         public ReferencesHostInterface $host,
         public int $end,
         public ForeignKeyContext $key,
-        public TokenKind $event,
+        public int $event,
     ) {}
 
     #[\Override]
@@ -26,8 +25,8 @@ final class ReferencesAction implements StateInterface
 
         if ($action === null) {
             if (
-                $token->kind !== TokenKind::Set
-                && $token->kind !== TokenKind::No
+                $token->kind !== Token::KIND_SET
+                && $token->kind !== Token::KIND_NO
             ) {
                 throw ParseError::unexpected($token);
             }
@@ -57,8 +56,8 @@ final class ReferencesAction implements StateInterface
     private function applied(ForeignKeyAction $action): ForeignKeyContext
     {
         return match ($this->event) {
-            TokenKind::Delete => $this->key->withOnDelete($action),
-            TokenKind::Update => $this->key->withOnUpdate($action),
+            Token::KIND_DELETE => $this->key->withOnDelete($action),
+            Token::KIND_UPDATE => $this->key->withOnUpdate($action),
             default => $this->key,
         };
     }

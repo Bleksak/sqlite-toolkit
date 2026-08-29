@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -19,11 +18,11 @@ final class WindowFrameComplete implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Exclude) {
+        if ($token->kind === Token::KIND_EXCLUDE) {
             return new WindowFrameExclude($this->host, $this->spec);
         }
 
-        if ($token->kind !== TokenKind::RightParen) {
+        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
             throw ParseError::unexpected($token);
         }
 

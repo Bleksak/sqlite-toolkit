@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Limit;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -71,9 +70,9 @@ abstract class AbstractCompleteSelect implements StateInterface
     final protected function compound(Token $token): ?StateInterface
     {
         $op = match ($token->kind) {
-            TokenKind::Union => CompoundOp::Union,
-            TokenKind::Except => CompoundOp::Except,
-            TokenKind::Intersect => CompoundOp::Intersect,
+            Token::KIND_UNION => CompoundOp::Union,
+            Token::KIND_EXCEPT => CompoundOp::Except,
+            Token::KIND_INTERSECT => CompoundOp::Intersect,
             default => null,
         };
 

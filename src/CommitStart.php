@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Commit;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -22,11 +21,11 @@ final class CommitStart extends AbstractStatement
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::Transaction => new CommitTransaction(
+            Token::KIND_TRANSACTION => new CommitTransaction(
                 $this->start,
                 $token->end,
             ),
-            TokenKind::Semicolon => $this->semicolon(),
+            Token::KIND_SEMICOLON => $this->semicolon(),
             default => throw ParseError::unexpected($token),
         };
     }

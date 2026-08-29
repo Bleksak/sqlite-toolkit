@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,7 +22,7 @@ final class PragmaEqual implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Plus) {
+        if ($token->kind === Token::KIND_PLUS) {
             return new PragmaSign(
                 $this->start,
                 $token->end,
@@ -34,7 +33,7 @@ final class PragmaEqual implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Minus) {
+        if ($token->kind === Token::KIND_MINUS) {
             return new PragmaSign(
                 $this->start,
                 $token->end,
@@ -56,8 +55,8 @@ final class PragmaEqual implements StateInterface
         }
 
         if (
-            !$token->kind->isKeyword()
-            && $token->kind !== TokenKind::Identifier
+            !Token::isKeyword($token->kind)
+            && $token->kind !== Token::KIND_IDENTIFIER
         ) {
             throw ParseError::unexpected($token);
         }

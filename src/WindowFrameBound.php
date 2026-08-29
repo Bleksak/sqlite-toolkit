@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,7 +20,7 @@ final class WindowFrameBound implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Unbounded) {
+        if ($token->kind === Token::KIND_UNBOUNDED) {
             return new WindowFrameUnbounded(
                 $this->host,
                 $this->spec,
@@ -30,7 +29,7 @@ final class WindowFrameBound implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Current) {
+        if ($token->kind === Token::KIND_CURRENT) {
             return new WindowFrameCurrent(
                 $this->host,
                 $this->spec,

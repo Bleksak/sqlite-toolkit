@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\DefaultValues;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -20,7 +19,7 @@ final class InsertDefault implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind !== TokenKind::Values) {
+        if ($token->kind !== Token::KIND_VALUES) {
             throw ParseError::unexpected($token);
         }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -19,11 +18,11 @@ final class CreateTableOption implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Without) {
+        if ($token->kind === Token::KIND_WITHOUT) {
             return new CreateTableWithout($this->body, $token->end);
         }
 
-        if ($token->kind->isName() && $token->word() === 'strict') {
+        if (Token::isName($token->kind) && $token->word() === 'strict') {
             $this->body->options[] = $token->word();
 
             return new CreateTableOptions($this->body, $token->end);

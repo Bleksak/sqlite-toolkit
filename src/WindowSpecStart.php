@@ -22,7 +22,7 @@ final class WindowSpecStart implements StateInterface
             $this->spec->base === null
             && $this->spec->partitionBy === []
             && $this->spec->orderBy === []
-            && $token->kind->isName()
+            && Token::isName($token->kind)
             && !WindowSpecPart::starts($token)
         ) {
             $this->spec->base = ExpressionPath::name($token);

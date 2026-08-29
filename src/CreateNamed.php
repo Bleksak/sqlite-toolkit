@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,7 +20,7 @@ final class CreateNamed implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Dot && $this->context->db === null) {
+        if ($token->kind === Token::KIND_DOT && $this->context->db === null) {
             $this->context->db = $this->name;
 
             return new CreateNameDot($this->context, $token->end);

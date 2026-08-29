@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\TriggerEvent;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -25,7 +24,7 @@ final class TriggerUpdateEvent implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Of) {
+        if ($token->kind === Token::KIND_OF) {
             return new TriggerUpdateOf(
                 $this->trigger,
                 $token->end,

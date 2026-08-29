@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -13,7 +12,7 @@ final class ReturningItemComplete extends AbstractReturningItem
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::As) {
+        if ($token->kind === Token::KIND_AS) {
             return new ReturningItemAs(
                 $this->host,
                 $this->items,
@@ -22,7 +21,7 @@ final class ReturningItemComplete extends AbstractReturningItem
             );
         }
 
-        if ($token->kind->isName()) {
+        if (Token::isName($token->kind)) {
             return new ReturningItemDone(
                 $this->host,
                 $this->items,

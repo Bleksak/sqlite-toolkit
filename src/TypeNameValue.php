@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -14,11 +13,11 @@ final class TypeNameValue extends AbstractTypeName
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Comma && $this->type->scale === null) {
+        if ($token->kind === Token::KIND_COMMA && $this->type->scale === null) {
             return new TypeNameParen($this->host, $this->type);
         }
 
-        if ($token->kind !== TokenKind::RightParen) {
+        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
             throw ParseError::unexpected($token);
         }
 

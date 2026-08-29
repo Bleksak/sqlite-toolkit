@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -29,10 +28,10 @@ final class ColumnPrimaryKey implements
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::Asc => $this->with($token->end, desc: false),
-            TokenKind::Desc => $this->with($token->end, desc: true),
-            TokenKind::On => new ConflictClauseOn($this, $token->end),
-            TokenKind::Autoincrement => $this->with(
+            Token::KIND_ASC => $this->with($token->end, desc: false),
+            Token::KIND_DESC => $this->with($token->end, desc: true),
+            Token::KIND_ON => new ConflictClauseOn($this, $token->end),
+            Token::KIND_AUTOINCREMENT => $this->with(
                 $token->end,
                 autoincrement: true,
             ),

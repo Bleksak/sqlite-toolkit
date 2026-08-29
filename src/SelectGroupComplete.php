@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -13,15 +12,15 @@ final class SelectGroupComplete extends AbstractCompleteSelect
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Semicolon) {
+        if ($token->kind === Token::KIND_SEMICOLON) {
             return new SelectSemicolon($this->context, $this->end);
         }
 
         return SelectClause::next($this->context, $token, [
-            TokenKind::Having,
-            TokenKind::Window,
-            TokenKind::Order,
-            TokenKind::Limit,
+            Token::KIND_HAVING,
+            Token::KIND_WINDOW,
+            Token::KIND_ORDER,
+            Token::KIND_LIMIT,
         ]) ?? $this->compound($token) ?? $this->endOfSelect($token);
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -19,11 +18,11 @@ final class AlterAdd implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Constraint) {
+        if ($token->kind === Token::KIND_CONSTRAINT) {
             return new AlterAddConstraint($this->context, $token->end);
         }
 
-        if ($token->kind === TokenKind::Check) {
+        if ($token->kind === Token::KIND_CHECK) {
             return new AlterAddCheck(
                 $this->context,
                 $token->end,
@@ -32,7 +31,7 @@ final class AlterAdd implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Column) {
+        if ($token->kind === Token::KIND_COLUMN) {
             return new AlterAddColumn($this->context, $token->end);
         }
 

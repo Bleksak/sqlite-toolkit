@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -22,19 +21,19 @@ final class JoinOperator
         $seen = [];
 
         foreach ($words as $word) {
-            if (!$word->kind->isJoinKeyword()) {
+            if (!Token::isJoinKeyword($word->kind)) {
                 throw self::unknown($words, $join);
             }
 
             $seen[] = $word->kind;
         }
 
-        $natural = \in_array(TokenKind::Natural, $seen, true);
-        $cross = \in_array(TokenKind::Cross, $seen, true);
-        $outer = \in_array(TokenKind::Outer, $seen, true);
-        $left = \in_array(TokenKind::Left, $seen, true);
-        $right = \in_array(TokenKind::Right, $seen, true);
-        $full = \in_array(TokenKind::Full, $seen, true);
+        $natural = \in_array(Token::KIND_NATURAL, $seen, true);
+        $cross = \in_array(Token::KIND_CROSS, $seen, true);
+        $outer = \in_array(Token::KIND_OUTER, $seen, true);
+        $left = \in_array(Token::KIND_LEFT, $seen, true);
+        $right = \in_array(Token::KIND_RIGHT, $seen, true);
+        $full = \in_array(Token::KIND_FULL, $seen, true);
 
         if ($outer && !$left && !$right && !$full) {
             throw self::unknown($words, $join);
@@ -63,7 +62,7 @@ final class JoinOperator
     public static function isNatural(array $words): bool
     {
         foreach ($words as $word) {
-            if ($word->kind === TokenKind::Natural) {
+            if ($word->kind === Token::KIND_NATURAL) {
                 return true;
             }
         }

@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,16 +22,16 @@ final class ExpressionCallOpen implements StateInterface
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::RightParen => ExpressionCall::close(
+            Token::KIND_RIGHT_PAREN => ExpressionCall::close(
                 $this->stack,
                 $this->host,
                 $this->frame,
                 $token,
             ),
-            TokenKind::Star => $this->star($token),
-            TokenKind::Distinct => $this->modifier(Distinct::Distinct, $token),
-            TokenKind::All => $this->modifier(Distinct::All, $token),
-            TokenKind::Order => new ExpressionCallOrder(
+            Token::KIND_STAR => $this->star($token),
+            Token::KIND_DISTINCT => $this->modifier(Distinct::Distinct, $token),
+            Token::KIND_ALL => $this->modifier(Distinct::All, $token),
+            Token::KIND_ORDER => new ExpressionCallOrder(
                 $this->stack,
                 $this->host,
                 $this->frame,

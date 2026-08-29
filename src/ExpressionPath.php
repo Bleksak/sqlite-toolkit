@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -14,18 +13,19 @@ final class ExpressionPath
 {
     private function __construct() {}
 
-    /** @var array<string, true> */
+    /** @var array<Token::KIND_*, true> */
     private const array QUOTED = [
-        TokenKind::StringLiteral->value => true,
-        TokenKind::DoubleQuoted->value => true,
-        TokenKind::Backquoted->value => true,
-        TokenKind::Bracket->value => true,
+        Token::KIND_STRING_LITERAL => true,
+        Token::KIND_DOUBLE_QUOTED => true,
+        Token::KIND_BACKQUOTED => true,
+        Token::KIND_BRACKET => true,
     ];
 
     public static function name(Token $token): Name
     {
-        $quotedKind = self::QUOTED[$token->kind->value] ?? false;
-        $text = $quotedKind ? $token->unquoted() : $token->text;
+        $text = self::QUOTED[$token->kind] ?? false
+            ? $token->unquoted()
+            : $token->text;
 
         return new Name(
             text: $text,

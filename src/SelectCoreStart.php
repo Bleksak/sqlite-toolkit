@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,8 +20,8 @@ final class SelectCoreStart implements StateInterface
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::All => $this->modifier(Distinct::All, $token),
-            TokenKind::Distinct => $this->modifier(Distinct::Distinct, $token),
+            Token::KIND_ALL => $this->modifier(Distinct::All, $token),
+            Token::KIND_DISTINCT => $this->modifier(Distinct::Distinct, $token),
             default => SelectItemHost::begin($this->context, $this->end)->next(
                 $token,
             ),

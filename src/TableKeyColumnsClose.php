@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\SortItem;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -25,7 +24,7 @@ final class TableKeyColumnsClose implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Autoincrement && $this->primary) {
+        if ($token->kind === Token::KIND_AUTOINCREMENT && $this->primary) {
             return new self(
                 $this->body,
                 $token->end,
@@ -36,7 +35,7 @@ final class TableKeyColumnsClose implements StateInterface
             );
         }
 
-        if ($token->kind !== TokenKind::RightParen) {
+        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
             throw ParseError::unexpected($token);
         }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,11 +20,11 @@ final class ExpressionNameDot implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Star) {
+        if ($token->kind === Token::KIND_STAR) {
             return $this->qualifiedStar($token);
         }
 
-        if (!$token->kind->isName()) {
+        if (!Token::isName($token->kind)) {
             throw ParseError::unexpected($token);
         }
 

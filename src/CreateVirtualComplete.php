@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\CreateVirtualTable;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -25,7 +24,7 @@ final class CreateVirtualComplete extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::LeftParen && $this->args === []) {
+        if ($token->kind === Token::KIND_LEFT_PAREN && $this->args === []) {
             return new CreateVirtualArgs(
                 $this->context,
                 $token->end,
@@ -35,7 +34,7 @@ final class CreateVirtualComplete extends AbstractStatement
             );
         }
 
-        if ($token->kind !== TokenKind::Semicolon) {
+        if ($token->kind !== Token::KIND_SEMICOLON) {
             throw ParseError::unexpected($token);
         }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -14,7 +13,7 @@ final class ExpressionCaseResult extends AbstractExpressionCase
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::When => $this->branch(
+            Token::KIND_WHEN => $this->branch(
                 new ExpressionCaseWhenHost(
                     $this->stack,
                     $this->host,
@@ -22,7 +21,7 @@ final class ExpressionCaseResult extends AbstractExpressionCase
                 ),
                 $token->end,
             ),
-            TokenKind::Else => $this->branch(
+            Token::KIND_ELSE => $this->branch(
                 new ExpressionCaseElseHost(
                     $this->stack,
                     $this->host,
@@ -30,7 +29,7 @@ final class ExpressionCaseResult extends AbstractExpressionCase
                 ),
                 $token->end,
             ),
-            TokenKind::End => $this->end($token),
+            Token::KIND_END => $this->end($token),
             default => throw ParseError::unexpected($token),
         };
     }

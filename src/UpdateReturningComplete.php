@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,7 +20,7 @@ final class UpdateReturningComplete extends AbstractStatement
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::Semicolon => $this->semicolon(),
+            Token::KIND_SEMICOLON => $this->semicolon(),
             default => throw ParseError::unexpected($token),
         };
     }

@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -17,23 +16,23 @@ final class WithStatement
     public static function of(CteContext $context, Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::Select => new SelectCoreStart(
+            Token::KIND_SELECT => new SelectCoreStart(
                 self::selectContext($context),
                 $token->end,
             ),
-            TokenKind::Insert => new InsertStart(
+            Token::KIND_INSERT => new InsertStart(
                 self::insertContext($context),
                 $token->end,
             ),
-            TokenKind::Replace => new ReplaceStart(
+            Token::KIND_REPLACE => new ReplaceStart(
                 self::replaceContext($context, $token),
                 $token->end,
             ),
-            TokenKind::Update => new UpdateStart(
+            Token::KIND_UPDATE => new UpdateStart(
                 self::updateContext($context),
                 $token->end,
             ),
-            TokenKind::Delete => new DeleteStart(
+            Token::KIND_DELETE => new DeleteStart(
                 self::deleteContext($context),
                 $token->end,
             ),

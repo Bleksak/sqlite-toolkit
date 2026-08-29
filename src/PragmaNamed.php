@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Pragma;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,11 +23,11 @@ final class PragmaNamed extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Dot && $this->db === null) {
+        if ($token->kind === Token::KIND_DOT && $this->db === null) {
             return new PragmaDot($this->start, $token->end, $this->name);
         }
 
-        if ($token->kind === TokenKind::Equal) {
+        if ($token->kind === Token::KIND_EQUAL) {
             return new PragmaEqual(
                 $this->start,
                 $token->end,
@@ -37,7 +36,7 @@ final class PragmaNamed extends AbstractStatement
             );
         }
 
-        if ($token->kind === TokenKind::LeftParen) {
+        if ($token->kind === Token::KIND_LEFT_PAREN) {
             return new PragmaParen(
                 $this->start,
                 $token->end,
@@ -46,7 +45,7 @@ final class PragmaNamed extends AbstractStatement
             );
         }
 
-        if ($token->kind !== TokenKind::Semicolon) {
+        if ($token->kind !== Token::KIND_SEMICOLON) {
             throw ParseError::unexpected($token);
         }
 

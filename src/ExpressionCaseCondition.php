@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,7 +22,7 @@ final class ExpressionCaseCondition extends AbstractExpressionCase
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind !== TokenKind::Then) {
+        if ($token->kind !== Token::KIND_THEN) {
             throw ParseError::unexpected($token);
         }
 

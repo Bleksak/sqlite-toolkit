@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -17,27 +16,27 @@ final class TableConstraint
         Token $token,
     ): ?StateInterface {
         return match ($token->kind) {
-            TokenKind::Constraint => new TableConstraintName(
+            Token::KIND_CONSTRAINT => new TableConstraintName(
                 $body,
                 $token->end,
             ),
-            TokenKind::Primary => new TablePrimary(
+            Token::KIND_PRIMARY => new TablePrimary(
                 $body,
                 $token->end,
                 $token->start,
             ),
-            TokenKind::Unique => new TableKeyColumns(
+            Token::KIND_UNIQUE => new TableKeyColumns(
                 $body,
                 $token->end,
                 $token->start,
                 false,
             ),
-            TokenKind::Check => new TableCheck(
+            Token::KIND_CHECK => new TableCheck(
                 $body,
                 $token->end,
                 $token->start,
             ),
-            TokenKind::Foreign => new TableForeign(
+            Token::KIND_FOREIGN => new TableForeign(
                 $body,
                 $token->end,
                 $token->start,

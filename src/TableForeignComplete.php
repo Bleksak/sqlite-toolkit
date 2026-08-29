@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\ForeignKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -27,7 +26,7 @@ final class TableForeignComplete implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Deferrable) {
+        if ($token->kind === Token::KIND_DEFERRABLE) {
             return new self(
                 $this->body,
                 $token->end,
@@ -39,7 +38,7 @@ final class TableForeignComplete implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Initially) {
+        if ($token->kind === Token::KIND_INITIALLY) {
             return new TableForeignInitially(
                 $this->body,
                 $token->end,

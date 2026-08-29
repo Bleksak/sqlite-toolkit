@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
 use Bleksak\SqliteParser\Ast\FrameBound;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,8 +23,8 @@ final class WindowFrameUnbounded implements StateInterface
     public function next(Token $token): StateInterface
     {
         $kind = match ($token->kind) {
-            TokenKind::Preceding => FrameBoundKind::UnboundedPreceding,
-            TokenKind::Following => FrameBoundKind::UnboundedFollowing,
+            Token::KIND_PRECEDING => FrameBoundKind::UnboundedPreceding,
+            Token::KIND_FOLLOWING => FrameBoundKind::UnboundedFollowing,
             default => throw ParseError::unexpected($token),
         };
 

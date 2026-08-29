@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -26,8 +25,8 @@ final class TableForeignInitially implements StateInterface
     public function next(Token $token): StateInterface
     {
         if (
-            $token->kind !== TokenKind::Deferred
-            && $token->kind !== TokenKind::Immediate
+            $token->kind !== Token::KIND_DEFERRED
+            && $token->kind !== Token::KIND_IMMEDIATE
         ) {
             throw ParseError::unexpected($token);
         }
@@ -39,7 +38,7 @@ final class TableForeignInitially implements StateInterface
             $this->columns,
             $this->key,
             $this->deferrable,
-            $token->kind === TokenKind::Deferred,
+            $token->kind === Token::KIND_DEFERRED,
         );
     }
 

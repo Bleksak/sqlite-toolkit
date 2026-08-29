@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\Upsert;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -22,7 +21,7 @@ final class InsertUpsertDo implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Nothing) {
+        if ($token->kind === Token::KIND_NOTHING) {
             $this->context->upserts[] = new Upsert(
                 target: $this->upsert->target,
                 targetWhere: $this->upsert->targetWhere,
@@ -38,7 +37,7 @@ final class InsertUpsertDo implements StateInterface
             );
         }
 
-        if ($token->kind !== TokenKind::Update) {
+        if ($token->kind !== Token::KIND_UPDATE) {
             throw ParseError::unexpected($token);
         }
 

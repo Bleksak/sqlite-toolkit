@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,7 +20,7 @@ final class AlterTableNamed implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Dot && $this->context->db === null) {
+        if ($token->kind === Token::KIND_DOT && $this->context->db === null) {
             $this->context->db = $this->name;
 
             return new AlterTableDot($this->context, $token->end);
@@ -30,10 +29,10 @@ final class AlterTableNamed implements StateInterface
         $this->context->table = $this->name;
 
         return match ($token->kind) {
-            TokenKind::Rename => new AlterRename($this->context, $token->end),
-            TokenKind::Add => new AlterAdd($this->context, $token->end),
-            TokenKind::Drop => new AlterDrop($this->context, $token->end),
-            TokenKind::Alter => new AlterColumn($this->context, $token->end),
+            Token::KIND_RENAME => new AlterRename($this->context, $token->end),
+            Token::KIND_ADD => new AlterAdd($this->context, $token->end),
+            Token::KIND_DROP => new AlterDrop($this->context, $token->end),
+            Token::KIND_ALTER => new AlterColumn($this->context, $token->end),
             default => throw ParseError::unexpected($token),
         };
     }

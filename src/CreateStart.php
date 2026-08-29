@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -19,19 +18,19 @@ final class CreateStart implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Temp) {
+        if ($token->kind === Token::KIND_TEMP) {
             $this->context->temp = true;
 
             return new CreateTemp($this->context, $token->end);
         }
 
-        if ($token->kind === TokenKind::Unique) {
+        if ($token->kind === Token::KIND_UNIQUE) {
             $this->context->unique = true;
 
             return new CreateUnique($this->context, $token->end);
         }
 
-        if ($token->kind === TokenKind::Virtual) {
+        if ($token->kind === Token::KIND_VIRTUAL) {
             return new CreateVirtual($this->context, $token->end);
         }
 

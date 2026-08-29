@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\NotNullConstraint;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -25,7 +24,7 @@ final class ColumnNotNullDone implements
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::On) {
+        if ($token->kind === Token::KIND_ON) {
             return new ConflictClauseOn($this, $token->end);
         }
 

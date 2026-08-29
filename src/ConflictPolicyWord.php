@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -17,11 +16,11 @@ final class ConflictPolicyWord
     public static function of(Token $token): ?ConflictPolicy
     {
         $kind = match ($token->kind) {
-            TokenKind::Rollback => ConflictPolicyKind::Rollback,
-            TokenKind::Abort => ConflictPolicyKind::Abort,
-            TokenKind::Fail => ConflictPolicyKind::Fail,
-            TokenKind::Ignore => ConflictPolicyKind::Ignore,
-            TokenKind::Replace => ConflictPolicyKind::Replace,
+            Token::KIND_ROLLBACK => ConflictPolicyKind::Rollback,
+            Token::KIND_ABORT => ConflictPolicyKind::Abort,
+            Token::KIND_FAIL => ConflictPolicyKind::Fail,
+            Token::KIND_IGNORE => ConflictPolicyKind::Ignore,
+            Token::KIND_REPLACE => ConflictPolicyKind::Replace,
             default => null,
         };
 

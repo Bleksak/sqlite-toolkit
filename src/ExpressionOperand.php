@@ -6,12 +6,17 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
 final class ExpressionOperand implements StateInterface
 {
+    public function __construct(
+        public ExpressionStack $stack,
+        public ExpressionHostInterface $host,
+        public int $end,
+    ) {}
+
     private const int OPENS_NAME = 1;
     private const int OPENS_PREFIX_MINUS = 2;
     private const int OPENS_PREFIX_PLUS = 3;
@@ -25,49 +30,32 @@ final class ExpressionOperand implements StateInterface
     private const int OPENS_CASE = 11;
 
     /**
-     * What each token kind opens an operand with. Every operand in a
-     * statement passes through here, so the choice costs one lookup
-     * rather than a walk down a dozen enum comparisons. Term kinds are
-     * not in here; they are their own set, asked for below.
+     * What each token kind opens an operand with. Matching a kind against
+     * constants from another class costs one comparison per arm, because
+     * the compiler cannot fold them; a lookup here and a match over the
+     * branches above, which it can fold, is a jump table. Term kinds are
+     * not in here - they are their own set, asked for in operand().
      *
-     * @var array<string, int>
+     * @var array<Token::KIND_*, int>
      */
     private const array OPENS = [
-        TokenKind::Identifier->value => self::OPENS_NAME,
-        TokenKind::Minus->value => self::OPENS_PREFIX_MINUS,
-        TokenKind::Plus->value => self::OPENS_PREFIX_PLUS,
-        TokenKind::BitNot->value => self::OPENS_PREFIX_BIT_NOT,
-        TokenKind::Not->value => self::OPENS_PREFIX_NOT,
-        TokenKind::LeftParen->value => self::OPENS_GROUP,
-        TokenKind::Star->value => self::OPENS_STAR,
-        TokenKind::Exists->value => self::OPENS_EXISTS,
-        TokenKind::Select->value => self::OPENS_SUBQUERY,
-        TokenKind::Cast->value => self::OPENS_CAST,
-        TokenKind::Case->value => self::OPENS_CASE,
+        Token::KIND_IDENTIFIER => self::OPENS_NAME,
+        Token::KIND_MINUS => self::OPENS_PREFIX_MINUS,
+        Token::KIND_PLUS => self::OPENS_PREFIX_PLUS,
+        Token::KIND_BIT_NOT => self::OPENS_PREFIX_BIT_NOT,
+        Token::KIND_NOT => self::OPENS_PREFIX_NOT,
+        Token::KIND_LEFT_PAREN => self::OPENS_GROUP,
+        Token::KIND_STAR => self::OPENS_STAR,
+        Token::KIND_EXISTS => self::OPENS_EXISTS,
+        Token::KIND_SELECT => self::OPENS_SUBQUERY,
+        Token::KIND_CAST => self::OPENS_CAST,
+        Token::KIND_CASE => self::OPENS_CASE,
     ];
-
-    public function __construct(
-        public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
-        public int $end,
-    ) {}
 
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        $opens = self::OPENS[$token->kind->value] ?? null;
-
-        if ($opens === null) {
-            if (ExpressionTerm::isTerm($token->kind)) {
-                return $this->term($token);
-            }
-
-            return $token->kind->isExpressionName()
-                ? new ExpressionName($this->stack, $this->host, $token)
-                : throw ParseError::unexpected($token);
-        }
-
-        return match ($opens) {
+        return match (self::OPENS[$token->kind] ?? 0) {
             self::OPENS_NAME => new ExpressionName(
                 $this->stack,
                 $this->host,
@@ -104,12 +92,24 @@ final class ExpressionOperand implements StateInterface
                 $token->start,
                 $token->end,
             ),
-            default => new ExpressionCase(
+            self::OPENS_CASE => new ExpressionCase(
                 $this->stack,
                 $this->host,
                 new CaseContext($token->start),
             ),
+            default => $this->operand($token),
         };
+    }
+
+    private function operand(Token $token): StateInterface
+    {
+        if (ExpressionTerm::isTerm($token->kind)) {
+            return $this->term($token);
+        }
+
+        return Token::isExpressionName($token->kind)
+            ? new ExpressionName($this->stack, $this->host, $token)
+            : throw ParseError::unexpected($token);
     }
 
     private function term(Token $token): ExpressionOperator

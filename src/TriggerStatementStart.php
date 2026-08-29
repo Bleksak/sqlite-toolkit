@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,28 +23,28 @@ final class TriggerStatementStart implements StateInterface
         $numbering = $this->trigger->create->numbering;
 
         return match ($token->kind) {
-            TokenKind::Select => new SelectCoreStart(
+            Token::KIND_SELECT => new SelectCoreStart(
                 new SelectContext($token->start, $numbering),
                 $token->end,
             ),
-            TokenKind::Values => ValuesQueryHost::begin(
+            Token::KIND_VALUES => ValuesQueryHost::begin(
                 $numbering,
                 $token->start,
                 $token->end,
             ),
-            TokenKind::Insert => new InsertStart(
+            Token::KIND_INSERT => new InsertStart(
                 new InsertContext($token->start, $numbering, inTrigger: true),
                 $token->end,
             ),
-            TokenKind::Replace => new ReplaceStart(
+            Token::KIND_REPLACE => new ReplaceStart(
                 self::replaceContext($token, $numbering),
                 $token->end,
             ),
-            TokenKind::Update => new UpdateStart(
+            Token::KIND_UPDATE => new UpdateStart(
                 new UpdateContext($token->start, $numbering, inTrigger: true),
                 $token->end,
             ),
-            TokenKind::Delete => new DeleteStart(
+            Token::KIND_DELETE => new DeleteStart(
                 new DeleteContext($token->start, $numbering, inTrigger: true),
                 $token->end,
             ),

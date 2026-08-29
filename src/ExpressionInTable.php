@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,7 +22,7 @@ final class ExpressionInTable implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::LeftParen) {
+        if ($token->kind === Token::KIND_LEFT_PAREN) {
             return ExpressionInFunctionHost::begin(
                 $this->stack,
                 $this->host,
@@ -35,7 +34,7 @@ final class ExpressionInTable implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Dot) {
+        if ($token->kind === Token::KIND_DOT) {
             return new ExpressionInTableDot(
                 $this->stack,
                 $this->host,

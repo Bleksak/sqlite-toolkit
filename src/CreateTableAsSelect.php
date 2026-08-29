@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\AsSelectBody;
 use Bleksak\SqliteParser\Ast\CreateTable;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,7 +23,7 @@ final class CreateTableAsSelect extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind !== TokenKind::Semicolon) {
+        if ($token->kind !== Token::KIND_SEMICOLON) {
             throw ParseError::unexpected($token);
         }
 

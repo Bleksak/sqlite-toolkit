@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\SortNulls;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -16,13 +15,13 @@ final class SortItemNulls extends AbstractSortItem
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::First => new SortItemDone(
+            Token::KIND_FIRST => new SortItemDone(
                 $this->host,
                 $this->items,
                 $this->numbering,
                 $this->withNulls(SortNulls::First, $token),
             ),
-            TokenKind::Last => new SortItemDone(
+            Token::KIND_LAST => new SortItemDone(
                 $this->host,
                 $this->items,
                 $this->numbering,

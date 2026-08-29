@@ -24,7 +24,7 @@ final class CreateTableColumns implements StateInterface
             return $constraint;
         }
 
-        if (!$token->kind->isName()) {
+        if (!Token::isName($token->kind)) {
             throw ParseError::unexpected($token);
         }
 

@@ -13,7 +13,7 @@ final class TypeNameStart extends AbstractTypeName
     public function next(Token $token): StateInterface
     {
         if (
-            !$token->kind->isName()
+            !Token::isName($token->kind)
             || ColumnConstraint::startsWithName($token->kind)
         ) {
             return $this->endOfType($token);

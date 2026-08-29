@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Reindex;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,11 +20,11 @@ final class ReindexStart extends AbstractStatement
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Semicolon) {
+        if ($token->kind === Token::KIND_SEMICOLON) {
             return $this->semicolon();
         }
 
-        if (!$token->kind->isName()) {
+        if (!Token::isName($token->kind)) {
             throw ParseError::unexpected($token);
         }
 

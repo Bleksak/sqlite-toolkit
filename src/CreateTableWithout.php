@@ -18,7 +18,7 @@ final class CreateTableWithout implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if (!$token->kind->isName() || $token->word() !== 'rowid') {
+        if (!Token::isName($token->kind) || $token->word() !== 'rowid') {
             throw new ParseError(
                 \sprintf('unknown table option: %s', $token->text),
                 $token->start,

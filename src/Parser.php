@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Lexer;
+use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
 final class Parser implements ParserInterface
@@ -24,7 +24,7 @@ final class Parser implements ParserInterface
 
         foreach (new Lexer($sql)->tokenChunks() as $chunk) {
             foreach ($chunk as $token) {
-                if ($token->kind !== TokenKind::Semicolon) {
+                if ($token->kind !== Token::KIND_SEMICOLON) {
                     $state = $state->next($token);
 
                     continue;

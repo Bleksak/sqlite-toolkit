@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,10 +20,10 @@ final class DropStart implements StateInterface
     public function next(Token $token): StateInterface
     {
         $kind = match ($token->kind) {
-            TokenKind::Table => DropKind::Table,
-            TokenKind::Index => DropKind::Index,
-            TokenKind::View => DropKind::View,
-            TokenKind::Trigger => DropKind::Trigger,
+            Token::KIND_TABLE => DropKind::Table,
+            Token::KIND_INDEX => DropKind::Index,
+            Token::KIND_VIEW => DropKind::View,
+            Token::KIND_TRIGGER => DropKind::Trigger,
             default => throw ParseError::unexpected($token),
         };
 

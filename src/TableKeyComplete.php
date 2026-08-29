@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\PrimaryKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\TableConstraintInterface;
 use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -31,7 +30,7 @@ final class TableKeyComplete implements
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::On) {
+        if ($token->kind === Token::KIND_ON) {
             return new ConflictClauseOn($this, $token->end);
         }
 

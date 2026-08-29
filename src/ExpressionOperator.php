@@ -9,12 +9,17 @@ use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
 final class ExpressionOperator implements StateInterface
 {
+    public function __construct(
+        public ExpressionStack $stack,
+        public ExpressionHostInterface $host,
+        public int $end,
+    ) {}
+
     private const int CONTINUES_CLOSE = 1;
     private const int CONTINUES_COMMA = 2;
     private const int CONTINUES_AND = 3;
@@ -33,48 +38,38 @@ final class ExpressionOperator implements StateInterface
     private const int CONTINUES_COLLATE = 16;
 
     /**
-     * The token kinds that carry an expression on past a settled operand.
-     * Anything absent is a binary operator or the end of the expression,
-     * and every token in a statement passes through here, so the choice
-     * is one lookup rather than a walk down seventeen comparisons.
+     * The token kinds that carry an expression on past a settled operand,
+     * and the branch each takes. Every token in a statement reaches this
+     * state, and matching a kind against constants from another class
+     * costs one comparison per arm because the compiler cannot fold them.
+     * A lookup here and a match over the branches above, which it can
+     * fold, is a jump table instead.
      *
-     * @var array<string, int>
+     * @var array<Token::KIND_*, int>
      */
     private const array CONTINUES = [
-        TokenKind::RightParen->value => self::CONTINUES_CLOSE,
-        TokenKind::Comma->value => self::CONTINUES_COMMA,
-        TokenKind::And->value => self::CONTINUES_AND,
-        TokenKind::In->value => self::CONTINUES_IN,
-        TokenKind::Order->value => self::CONTINUES_ORDER,
-        TokenKind::Is->value => self::CONTINUES_IS,
-        TokenKind::Not->value => self::CONTINUES_NOT,
-        TokenKind::Between->value => self::CONTINUES_BETWEEN,
-        TokenKind::Like->value => self::CONTINUES_LIKE,
-        TokenKind::Glob->value => self::CONTINUES_GLOB,
-        TokenKind::Regexp->value => self::CONTINUES_REGEXP,
-        TokenKind::Match->value => self::CONTINUES_MATCH,
-        TokenKind::Escape->value => self::CONTINUES_ESCAPE,
-        TokenKind::Isnull->value => self::CONTINUES_ISNULL,
-        TokenKind::Notnull->value => self::CONTINUES_NOTNULL,
-        TokenKind::Collate->value => self::CONTINUES_COLLATE,
+        Token::KIND_RIGHT_PAREN => self::CONTINUES_CLOSE,
+        Token::KIND_COMMA => self::CONTINUES_COMMA,
+        Token::KIND_AND => self::CONTINUES_AND,
+        Token::KIND_IN => self::CONTINUES_IN,
+        Token::KIND_ORDER => self::CONTINUES_ORDER,
+        Token::KIND_IS => self::CONTINUES_IS,
+        Token::KIND_NOT => self::CONTINUES_NOT,
+        Token::KIND_BETWEEN => self::CONTINUES_BETWEEN,
+        Token::KIND_LIKE => self::CONTINUES_LIKE,
+        Token::KIND_GLOB => self::CONTINUES_GLOB,
+        Token::KIND_REGEXP => self::CONTINUES_REGEXP,
+        Token::KIND_MATCH => self::CONTINUES_MATCH,
+        Token::KIND_ESCAPE => self::CONTINUES_ESCAPE,
+        Token::KIND_ISNULL => self::CONTINUES_ISNULL,
+        Token::KIND_NOTNULL => self::CONTINUES_NOTNULL,
+        Token::KIND_COLLATE => self::CONTINUES_COLLATE,
     ];
-
-    public function __construct(
-        public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
-        public int $end,
-    ) {}
 
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        $continues = self::CONTINUES[$token->kind->value] ?? null;
-
-        if ($continues === null) {
-            return $this->binaryOrEnd($token);
-        }
-
-        return match ($continues) {
+        return match (self::CONTINUES[$token->kind] ?? 0) {
             self::CONTINUES_CLOSE => $this->close($token),
             self::CONTINUES_COMMA => $this->comma($token),
             self::CONTINUES_AND => $this->and($token),
@@ -102,17 +97,18 @@ final class ExpressionOperator implements StateInterface
             self::CONTINUES_ESCAPE => $this->escape($token),
             self::CONTINUES_ISNULL => $this->postfix(IsMode::IsNull, $token),
             self::CONTINUES_NOTNULL => $this->postfix(IsMode::NotNull, $token),
-            default => new ExpressionCollate(
+            self::CONTINUES_COLLATE => new ExpressionCollate(
                 $this->stack,
                 $this->host,
                 $token->end,
             ),
+            default => $this->binaryOrEnd($token),
         };
     }
 
     private function binaryOrEnd(Token $token): StateInterface
     {
-        $operator = self::BINARY_OPERATORS[$token->kind->value] ?? null;
+        $operator = self::BINARY_OPERATORS[$token->kind] ?? null;
 
         $binary = $operator === null
             ? self::pointerOperator($token)
@@ -265,30 +261,30 @@ final class ExpressionOperator implements StateInterface
         return new self($this->stack, $this->host, $token->end);
     }
 
-    /** @var array<string, BinaryOperator> */
+    /** @var array<Token::KIND_*, BinaryOperator> */
     private const array BINARY_OPERATORS = [
-        TokenKind::Or->value => BinaryOperator::Or,
-        TokenKind::Equal->value => BinaryOperator::Equal,
-        TokenKind::NotEqual->value => BinaryOperator::NotEqual,
-        TokenKind::LessThan->value => BinaryOperator::Less,
-        TokenKind::LessEqual->value => BinaryOperator::LessEqual,
-        TokenKind::GreaterThan->value => BinaryOperator::Greater,
-        TokenKind::GreaterEqual->value => BinaryOperator::GreaterEqual,
-        TokenKind::BitAnd->value => BinaryOperator::BitAnd,
-        TokenKind::BitOr->value => BinaryOperator::BitOr,
-        TokenKind::LeftShift->value => BinaryOperator::ShiftLeft,
-        TokenKind::RightShift->value => BinaryOperator::ShiftRight,
-        TokenKind::Plus->value => BinaryOperator::Plus,
-        TokenKind::Minus->value => BinaryOperator::Minus,
-        TokenKind::Star->value => BinaryOperator::Multiply,
-        TokenKind::Slash->value => BinaryOperator::Divide,
-        TokenKind::Percent->value => BinaryOperator::Modulo,
-        TokenKind::Concat->value => BinaryOperator::Concat,
+        Token::KIND_OR => BinaryOperator::Or,
+        Token::KIND_EQUAL => BinaryOperator::Equal,
+        Token::KIND_NOT_EQUAL => BinaryOperator::NotEqual,
+        Token::KIND_LESS_THAN => BinaryOperator::Less,
+        Token::KIND_LESS_EQUAL => BinaryOperator::LessEqual,
+        Token::KIND_GREATER_THAN => BinaryOperator::Greater,
+        Token::KIND_GREATER_EQUAL => BinaryOperator::GreaterEqual,
+        Token::KIND_BIT_AND => BinaryOperator::BitAnd,
+        Token::KIND_BIT_OR => BinaryOperator::BitOr,
+        Token::KIND_LEFT_SHIFT => BinaryOperator::ShiftLeft,
+        Token::KIND_RIGHT_SHIFT => BinaryOperator::ShiftRight,
+        Token::KIND_PLUS => BinaryOperator::Plus,
+        Token::KIND_MINUS => BinaryOperator::Minus,
+        Token::KIND_STAR => BinaryOperator::Multiply,
+        Token::KIND_SLASH => BinaryOperator::Divide,
+        Token::KIND_PERCENT => BinaryOperator::Modulo,
+        Token::KIND_CONCAT => BinaryOperator::Concat,
     ];
 
     private static function pointerOperator(Token $token): ?PendingBinary
     {
-        if ($token->kind !== TokenKind::Pointer) {
+        if ($token->kind !== Token::KIND_POINTER) {
             return null;
         }
 

@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -22,19 +21,19 @@ final class CreateTriggerStart implements StateInterface
     {
         $trigger = new TriggerContext($this->context);
 
-        if ($token->kind === TokenKind::Before) {
+        if ($token->kind === Token::KIND_BEFORE) {
             $trigger->timing = TriggerTiming::Before;
 
             return new TriggerEventStart($trigger, $token->end);
         }
 
-        if ($token->kind === TokenKind::After) {
+        if ($token->kind === Token::KIND_AFTER) {
             $trigger->timing = TriggerTiming::After;
 
             return new TriggerEventStart($trigger, $token->end);
         }
 
-        if ($token->kind === TokenKind::Instead) {
+        if ($token->kind === Token::KIND_INSTEAD) {
             return new TriggerInstead($trigger, $token->end);
         }
 

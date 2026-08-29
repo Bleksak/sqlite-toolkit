@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
 use Bleksak\SqliteParser\Ast\ForeignKeyAction;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -17,8 +16,8 @@ final class ForeignKeyActionWord
     public static function single(Token $token): ?ForeignKeyAction
     {
         $kind = match ($token->kind) {
-            TokenKind::Cascade => ForeignKeyActionKind::Cascade,
-            TokenKind::Restrict => ForeignKeyActionKind::Restrict,
+            Token::KIND_CASCADE => ForeignKeyActionKind::Cascade,
+            Token::KIND_RESTRICT => ForeignKeyActionKind::Restrict,
             default => null,
         };
 
@@ -38,13 +37,14 @@ final class ForeignKeyActionWord
         Token $second,
     ): ?ForeignKeyAction {
         $kind = match (true) {
-            $first->kind === TokenKind::Set && $second->kind === TokenKind::Null
+            $first->kind === Token::KIND_SET
+                && $second->kind === Token::KIND_NULL
                 => ForeignKeyActionKind::SetNull,
-            $first->kind === TokenKind::Set
-                && $second->kind === TokenKind::Default
+            $first->kind === Token::KIND_SET
+                && $second->kind === Token::KIND_DEFAULT
                 => ForeignKeyActionKind::SetDefault,
-            $first->kind === TokenKind::No
-                && $second->kind === TokenKind::Action
+            $first->kind === Token::KIND_NO
+                && $second->kind === Token::KIND_ACTION
                 => ForeignKeyActionKind::NoAction,
             default => null,
         };

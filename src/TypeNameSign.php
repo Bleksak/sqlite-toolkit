@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,8 +22,8 @@ final class TypeNameSign extends AbstractTypeName
     public function next(Token $token): StateInterface
     {
         if (
-            $token->kind !== TokenKind::Integer
-            && $token->kind !== TokenKind::Real
+            $token->kind !== Token::KIND_INTEGER
+            && $token->kind !== Token::KIND_REAL
         ) {
             throw ParseError::unexpected($token);
         }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,12 +22,14 @@ final class SelectLimitCount extends AbstractCompleteSelect
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::Offset, TokenKind::Comma => SelectLimitOffsetHost::begin(
+            Token::KIND_OFFSET,
+            Token::KIND_COMMA,
+                => SelectLimitOffsetHost::begin(
                 $this->context,
                 $this->count,
                 $token->end,
             ),
-            TokenKind::Semicolon => new SelectSemicolon(
+            Token::KIND_SEMICOLON => new SelectSemicolon(
                 $this->context,
                 $this->end,
             ),

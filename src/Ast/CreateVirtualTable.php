@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 final readonly class CreateVirtualTable extends AbstractAstNode implements
@@ -50,7 +49,7 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
     {
         $args = '';
         foreach ($this->args as $token) {
-            $args .= $token->kind === TokenKind::Comma
+            $args .= $token->kind === Token::KIND_COMMA
                 ? ','
                 : ($args === '' ? '' : ' ') . $token->text;
         }

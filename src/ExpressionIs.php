@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -22,13 +21,13 @@ final class ExpressionIs implements StateInterface
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::Null => $this->isNull($token),
-            TokenKind::Not => new ExpressionIsNot(
+            Token::KIND_NULL => $this->isNull($token),
+            Token::KIND_NOT => new ExpressionIsNot(
                 $this->stack,
                 $this->host,
                 $token->end,
             ),
-            TokenKind::Distinct => new ExpressionIsDistinct(
+            Token::KIND_DISTINCT => new ExpressionIsDistinct(
                 $this->stack,
                 $this->host,
                 $token->end,

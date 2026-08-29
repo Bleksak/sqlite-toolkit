@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\GeneratedColumnConstraint;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,10 +23,10 @@ final class ColumnGeneratedStorage implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind->isName()) {
+        if (Token::isName($token->kind)) {
             $word = $token->word();
 
-            if ($word !== 'stored' && $word !== TokenKind::Virtual->value) {
+            if ($word !== 'stored' && $word !== 'virtual') {
                 throw new ParseError(
                     'error in generated column',
                     $token->start,

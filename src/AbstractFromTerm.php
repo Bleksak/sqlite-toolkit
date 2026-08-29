@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -34,21 +33,21 @@ abstract class AbstractFromTerm implements StateInterface
 
     final protected function joinOrEnd(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Comma) {
+        if ($token->kind === Token::KIND_COMMA) {
             return $this->join(
                 new JoinContext(JoinType::Comma, $token->start),
                 $token->end,
             );
         }
 
-        if ($token->kind === TokenKind::Join) {
+        if ($token->kind === Token::KIND_JOIN) {
             return $this->join(
                 new JoinContext(JoinType::Inner, $token->start),
                 $token->end,
             );
         }
 
-        if ($token->kind->isJoinKeyword()) {
+        if (Token::isJoinKeyword($token->kind)) {
             return new FromJoinWords(
                 $this->host,
                 $this->completed(),

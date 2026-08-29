@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\Values;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -26,9 +25,9 @@ final class ValuesQueryComplete implements StateInterface
     public function next(Token $token): StateInterface
     {
         $op = match ($token->kind) {
-            TokenKind::Union => CompoundOp::Union,
-            TokenKind::Except => CompoundOp::Except,
-            TokenKind::Intersect => CompoundOp::Intersect,
+            Token::KIND_UNION => CompoundOp::Union,
+            Token::KIND_EXCEPT => CompoundOp::Except,
+            Token::KIND_INTERSECT => CompoundOp::Intersect,
             default => null,
         };
 
@@ -42,7 +41,7 @@ final class ValuesQueryComplete implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Semicolon && $this->host === null) {
+        if ($token->kind === Token::KIND_SEMICOLON && $this->host === null) {
             return new StatementSemicolon($this->select());
         }
 

@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\CheckTableConstraint;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -26,7 +25,7 @@ final class TableCheckComplete implements
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::On) {
+        if ($token->kind === Token::KIND_ON) {
             return new ConflictClauseOn($this, $token->end);
         }
 

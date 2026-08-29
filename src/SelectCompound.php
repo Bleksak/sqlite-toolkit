@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -23,7 +22,7 @@ final class SelectCompound implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($this->allowsAll && $token->kind === TokenKind::All) {
+        if ($this->allowsAll && $token->kind === Token::KIND_ALL) {
             return new self(
                 $this->compound->withOperator(
                     CompoundOp::UnionAll,
@@ -35,7 +34,7 @@ final class SelectCompound implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Values) {
+        if ($token->kind === Token::KIND_VALUES) {
             return ValuesQueryHost::begin(
                 $this->numbering,
                 $token->start,
@@ -45,7 +44,7 @@ final class SelectCompound implements StateInterface
             );
         }
 
-        if ($token->kind !== TokenKind::Select) {
+        if ($token->kind !== Token::KIND_SELECT) {
             throw ParseError::unexpected($token);
         }
 

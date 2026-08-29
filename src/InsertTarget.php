@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -19,22 +18,22 @@ final class InsertTarget implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::LeftParen) {
+        if ($token->kind === Token::KIND_LEFT_PAREN) {
             return new InsertColumns($this->context, $token->end);
         }
 
         return match ($token->kind) {
-            TokenKind::Values => new ValuesStart(
+            Token::KIND_VALUES => new ValuesStart(
                 new InsertValuesHost($this->context),
                 $this->context->numbering,
                 $token->start,
                 $token->end,
             ),
-            TokenKind::Select => NestedSelect::begin(
+            Token::KIND_SELECT => NestedSelect::begin(
                 new InsertSelectHost($this->context),
                 $this->context->numbering,
             )->next($token),
-            TokenKind::Default => $this->context->inTrigger
+            Token::KIND_DEFAULT => $this->context->inTrigger
                 ? throw ParseError::unexpected($token)
                 : new InsertDefault($this->context, $token->start),
             default => throw ParseError::unexpected($token),

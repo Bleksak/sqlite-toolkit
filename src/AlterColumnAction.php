@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -22,8 +21,8 @@ final class AlterColumnAction implements StateInterface
     public function next(Token $token): StateInterface
     {
         if (
-            $token->kind !== TokenKind::Set
-            && $token->kind !== TokenKind::Drop
+            $token->kind !== Token::KIND_SET
+            && $token->kind !== Token::KIND_DROP
         ) {
             throw ParseError::unexpected($token);
         }
@@ -32,7 +31,7 @@ final class AlterColumnAction implements StateInterface
             $this->context,
             $token->end,
             $this->column,
-            $token->kind === TokenKind::Set,
+            $token->kind === Token::KIND_SET,
         );
     }
 

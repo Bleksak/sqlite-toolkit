@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -22,7 +21,7 @@ final class TriggerTable implements StateInterface
     public function next(Token $token): StateInterface
     {
         if (
-            $token->kind === TokenKind::Dot
+            $token->kind === Token::KIND_DOT
             && $this->trigger->onTableDb === null
         ) {
             $this->trigger->onTableDb = $this->name;

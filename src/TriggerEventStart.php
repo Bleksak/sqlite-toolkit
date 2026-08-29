@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
 use Bleksak\SqliteParser\Ast\TriggerEvent;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,7 +20,7 @@ final class TriggerEventStart implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Update) {
+        if ($token->kind === Token::KIND_UPDATE) {
             return new TriggerUpdateEvent(
                 $this->trigger,
                 $token->end,
@@ -30,8 +29,8 @@ final class TriggerEventStart implements StateInterface
         }
 
         $kind = match ($token->kind) {
-            TokenKind::Insert => TriggerEventKind::Insert,
-            TokenKind::Delete => TriggerEventKind::Delete,
+            Token::KIND_INSERT => TriggerEventKind::Insert,
+            Token::KIND_DELETE => TriggerEventKind::Delete,
             default => throw ParseError::unexpected($token),
         };
 

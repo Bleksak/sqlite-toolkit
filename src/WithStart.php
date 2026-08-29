@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -19,11 +18,11 @@ final class WithStart implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Recursive) {
+        if ($token->kind === Token::KIND_RECURSIVE) {
             return new CteStart($this->context->recursive(), $token->end);
         }
 
-        if (!$token->kind->isName()) {
+        if (!Token::isName($token->kind)) {
             throw ParseError::unexpected($token);
         }
 

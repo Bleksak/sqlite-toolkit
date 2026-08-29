@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -20,17 +19,17 @@ final class InsertColumnsClosed implements StateInterface
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::Values => new ValuesStart(
+            Token::KIND_VALUES => new ValuesStart(
                 new InsertValuesHost($this->context),
                 $this->context->numbering,
                 $token->start,
                 $token->end,
             ),
-            TokenKind::Select => NestedSelect::begin(
+            Token::KIND_SELECT => NestedSelect::begin(
                 new InsertSelectHost($this->context),
                 $this->context->numbering,
             )->next($token),
-            TokenKind::Default => $this->context->inTrigger
+            Token::KIND_DEFAULT => $this->context->inTrigger
                 ? throw ParseError::unexpected($token)
                 : new InsertDefault($this->context, $token->start),
             default => throw ParseError::unexpected($token),

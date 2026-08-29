@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\WindowRef;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,7 +23,7 @@ final class ExpressionCallClosed implements StateInterface
     public function next(Token $token): StateInterface
     {
         if (
-            $token->kind === TokenKind::Filter
+            $token->kind === Token::KIND_FILTER
             && $this->call->filter === null
         ) {
             return new ExpressionCallFilter(
@@ -34,7 +33,7 @@ final class ExpressionCallClosed implements StateInterface
             );
         }
 
-        if ($token->kind === TokenKind::Over && $this->call->window === null) {
+        if ($token->kind === Token::KIND_OVER && $this->call->window === null) {
             return new ExpressionCallOver(
                 $this->stack,
                 $this->host,

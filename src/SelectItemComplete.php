@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -22,11 +21,11 @@ final class SelectItemComplete extends AbstractCompleteSelect
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::As) {
+        if ($token->kind === Token::KIND_AS) {
             return new SelectItemAs($this->context, $token->end);
         }
 
-        if ($token->kind->isName()) {
+        if (Token::isName($token->kind)) {
             $this->context->aliasLastItem(ExpressionPath::name($token));
 
             return new SelectItemDone($this->context, $token->end);

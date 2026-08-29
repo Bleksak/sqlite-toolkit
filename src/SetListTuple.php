@@ -26,7 +26,7 @@ final class SetListTuple implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if (!$token->kind->isName()) {
+        if (!Token::isName($token->kind)) {
             throw ParseError::unexpected($token);
         }
 

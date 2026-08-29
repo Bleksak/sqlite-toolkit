@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Enum\FrameKind;
 use Bleksak\SqliteParser\Ast\FrameBound;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -17,11 +16,11 @@ final class WindowSpecPart
     public static function starts(Token $token): bool
     {
         return match ($token->kind) {
-            TokenKind::Partition,
-            TokenKind::Order,
-            TokenKind::Range,
-            TokenKind::Rows,
-            TokenKind::Groups,
+            Token::KIND_PARTITION,
+            Token::KIND_ORDER,
+            Token::KIND_RANGE,
+            Token::KIND_ROWS,
+            Token::KIND_GROUPS,
                 => true,
             default => false,
         };
@@ -33,9 +32,9 @@ final class WindowSpecPart
         Token $token,
     ): ?StateInterface {
         $kind = match ($token->kind) {
-            TokenKind::Range => FrameKind::Range,
-            TokenKind::Rows => FrameKind::Rows,
-            TokenKind::Groups => FrameKind::Groups,
+            Token::KIND_RANGE => FrameKind::Range,
+            Token::KIND_ROWS => FrameKind::Rows,
+            Token::KIND_GROUPS => FrameKind::Groups,
             default => null,
         };
 
@@ -46,9 +45,9 @@ final class WindowSpecPart
         }
 
         return match ($token->kind) {
-            TokenKind::Partition => new WindowPartition($host, $spec),
-            TokenKind::Order => new WindowOrder($host, $spec),
-            TokenKind::RightParen
+            Token::KIND_PARTITION => new WindowPartition($host, $spec),
+            Token::KIND_ORDER => new WindowOrder($host, $spec),
+            Token::KIND_RIGHT_PAREN
                 => $host->completeWindowSpec($spec->toWindowSpec($token->end)),
             default => null,
         };

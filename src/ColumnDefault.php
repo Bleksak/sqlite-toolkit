@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\DefaultConstraint;
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\StringLiteral;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -24,7 +23,7 @@ final class ColumnDefault implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::LeftParen) {
+        if ($token->kind === Token::KIND_LEFT_PAREN) {
             return new ExpressionOperand(
                 new ExpressionStack($this->column->numbering),
                 new ColumnDefaultHost(
@@ -37,15 +36,15 @@ final class ColumnDefault implements StateInterface
         }
 
         if (
-            $token->kind === TokenKind::Plus
-            || $token->kind === TokenKind::Minus
+            $token->kind === Token::KIND_PLUS
+            || $token->kind === Token::KIND_MINUS
         ) {
             return new ColumnDefaultSign(
                 $this->host,
                 $this->column,
                 $token->end,
                 $this->constraintStart,
-                $token->kind === TokenKind::Minus
+                $token->kind === Token::KIND_MINUS
                     ? UnaryOperator::Minus
                     : UnaryOperator::Plus,
                 $token->start,
@@ -66,7 +65,7 @@ final class ColumnDefault implements StateInterface
             );
         }
 
-        if (!$token->kind->isName()) {
+        if (!Token::isName($token->kind)) {
             throw ParseError::unexpected($token);
         }
 

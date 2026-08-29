@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -40,7 +39,7 @@ abstract class AbstractReturningItem implements StateInterface
 
     final protected function endOfList(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Comma) {
+        if ($token->kind === Token::KIND_COMMA) {
             return ReturningItemHost::begin(
                 $this->host,
                 [...$this->items, $this->item],

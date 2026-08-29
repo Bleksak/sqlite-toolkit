@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\IndexHint;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -15,7 +14,7 @@ final class FromNotIndexed extends AbstractFromTerm
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if ($token->kind !== TokenKind::Indexed) {
+        if ($token->kind !== Token::KIND_INDEXED) {
             throw ParseError::unexpected($token);
         }
 

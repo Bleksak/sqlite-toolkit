@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
@@ -21,18 +20,18 @@ final class ReferencesTable implements StateInterface
     public function next(Token $token): StateInterface
     {
         return match ($token->kind) {
-            TokenKind::LeftParen => new ReferencesColumns(
+            Token::KIND_LEFT_PAREN => new ReferencesColumns(
                 $this->host,
                 $token->end,
                 $this->key,
                 [],
             ),
-            TokenKind::Match => new ReferencesMatch(
+            Token::KIND_MATCH => new ReferencesMatch(
                 $this->host,
                 $token->end,
                 $this->key,
             ),
-            TokenKind::On => new ReferencesOn(
+            Token::KIND_ON => new ReferencesOn(
                 $this->host,
                 $token->end,
                 $this->key,

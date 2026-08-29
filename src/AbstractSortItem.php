@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Ast\SortItem;
-use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
@@ -52,7 +51,7 @@ abstract class AbstractSortItem implements StateInterface
 
     final protected function endOfList(Token $token): StateInterface
     {
-        if ($token->kind === TokenKind::Comma) {
+        if ($token->kind === Token::KIND_COMMA) {
             return SortItemHost::begin(
                 $this->host,
                 [...$this->items, $this->item],
