@@ -23,3 +23,11 @@ test:
 # lookups rather than the arithmetic a JIT can do anything with.
 bench rounds = "15":
     php -d xdebug.mode=off -d opcache.enable_cli=1 tools/bench.php {{rounds}}
+
+# Benchmark the caches, on the workload a cache can help: a small set of
+# statements issued over and over, rather than the ten thousand distinct
+# ones `just bench` parses. APCu is enabled here because it is off for the
+# command line by default; install igbinary for the faster rows.
+# Usage: just bench-apcu [shapes] [repeats]
+bench-apcu shapes = "50" repeats = "200":
+    php -d xdebug.mode=off -d opcache.enable_cli=1 -d apc.enable_cli=1 tools/bench_cache.php {{shapes}} {{repeats}}
