@@ -98,10 +98,109 @@ final class ExpressionState implements StateInterface
         int $start,
         int $end,
     ): StateInterface {
-        return match ($this->mode) {
-            self::MODE_OPERATOR => $this->settled($kind, $text, $start, $end),
-            self::MODE_OPERAND => $this->wanted($kind, $text, $start, $end),
-            default => $this->named($kind, $text, $start, $end),
+        // Part way through a name, which either grows or settles into an
+        // operand and falls through to the operator half below.
+        if ($this->mode === self::MODE_NAME) {
+            if ($this->afterDot) {
+                return $this->part($kind, $text, $start, $end);
+            }
+
+            if (
+                $kind === Token::KIND_LEFT_PAREN
+                && \count($this->parts) === 1
+            ) {
+                return new ExpressionCallOpen(
+                    $this->stack,
+                    $this->stack->openCallFrame(
+                        $start,
+                        new CallContext($this->parts[0]),
+                    ),
+                    $end,
+                );
+            }
+
+            if (
+                $kind === Token::KIND_DOT
+                && \count($this->parts) < self::MAX_PARTS
+            ) {
+                $this->afterDot = true;
+                $this->end = $end;
+
+                return $this;
+            }
+
+            $this->pushName();
+            $this->mode = self::MODE_OPERATOR;
+        }
+
+        if ($this->mode === self::MODE_OPERAND) {
+            return match (self::OPENS[$kind] ?? 0) {
+                self::OPENS_NAME => $this->name($kind, $text, $start, $end),
+                self::OPENS_PREFIX_MINUS => $this->prefix(
+                    UnaryOperator::Minus,
+                    $start,
+                    $end,
+                ),
+                self::OPENS_PREFIX_PLUS => $this->prefix(
+                    UnaryOperator::Plus,
+                    $start,
+                    $end,
+                ),
+                self::OPENS_PREFIX_BIT_NOT => $this->prefix(
+                    UnaryOperator::BitNot,
+                    $start,
+                    $end,
+                ),
+                self::OPENS_PREFIX_NOT => $this->prefix(
+                    UnaryOperator::Not,
+                    $start,
+                    $end,
+                ),
+                self::OPENS_GROUP => $this->open($start, $end),
+                self::OPENS_STAR => $this->star($text, $start, $end),
+                self::OPENS_EXISTS => new ExpressionExists(
+                    $this->stack,
+                    $start,
+                    $end,
+                ),
+                self::OPENS_SUBQUERY => NestedSelect::begin(
+                    new ExpressionSubqueryHost($this->stack),
+                    $this->stack->numbering,
+                )->next($kind, $text, $start, $end),
+                self::OPENS_CAST => new ExpressionCast(
+                    $this->stack,
+                    $start,
+                    $end,
+                ),
+                self::OPENS_CASE => new ExpressionCase(
+                    $this->stack,
+                    new CaseContext($start),
+                ),
+                default => $this->term($kind, $text, $start, $end),
+            };
+        }
+
+        return match (self::CONTINUES[$kind] ?? 0) {
+            self::CONTINUES_CLOSE => $this->close($kind, $text, $start, $end),
+            self::CONTINUES_COMMA => $this->comma($kind, $text, $start, $end),
+            self::CONTINUES_AND => $this->and($end),
+            self::CONTINUES_IN => $this->in($end, false),
+            self::CONTINUES_ORDER => $this->order($kind, $text, $start, $end),
+            self::CONTINUES_IS => new ExpressionIs($this->stack, $end),
+            self::CONTINUES_NOT => new ExpressionNot($this->stack, $end),
+            self::CONTINUES_BETWEEN => $this->between($end, false),
+            self::CONTINUES_LIKE => $this->like(LikeOp::Like, $end, false),
+            self::CONTINUES_GLOB => $this->like(LikeOp::Glob, $end, false),
+            self::CONTINUES_REGEXP => $this->like(LikeOp::Regexp, $end, false),
+            self::CONTINUES_MATCH => $this->like(LikeOp::Match, $end, false),
+            self::CONTINUES_ESCAPE => $this->escape($text, $start, $end),
+            self::CONTINUES_ISNULL => $this->postfix(IsMode::IsNull, $end),
+            self::CONTINUES_NOTNULL => $this->postfix(IsMode::NotNull, $end),
+            self::CONTINUES_COLLATE => new ExpressionCollate(
+                $this->stack,
+                $end,
+            ),
+            default => $this->binaryOrEnd($kind, $text, $start, $end),
         };
     }
 
@@ -152,54 +251,6 @@ final class ExpressionState implements StateInterface
         Token::KIND_CAST => self::OPENS_CAST,
         Token::KIND_CASE => self::OPENS_CASE,
     ];
-
-    private function wanted(
-        int $kind,
-        string $text,
-        int $start,
-        int $end,
-    ): StateInterface {
-        return match (self::OPENS[$kind] ?? 0) {
-            self::OPENS_NAME => $this->name($kind, $text, $start, $end),
-            self::OPENS_PREFIX_MINUS => $this->prefix(
-                UnaryOperator::Minus,
-                $start,
-                $end,
-            ),
-            self::OPENS_PREFIX_PLUS => $this->prefix(
-                UnaryOperator::Plus,
-                $start,
-                $end,
-            ),
-            self::OPENS_PREFIX_BIT_NOT => $this->prefix(
-                UnaryOperator::BitNot,
-                $start,
-                $end,
-            ),
-            self::OPENS_PREFIX_NOT => $this->prefix(
-                UnaryOperator::Not,
-                $start,
-                $end,
-            ),
-            self::OPENS_GROUP => $this->open($start, $end),
-            self::OPENS_STAR => $this->star($text, $start, $end),
-            self::OPENS_EXISTS => new ExpressionExists(
-                $this->stack,
-                $start,
-                $end,
-            ),
-            self::OPENS_SUBQUERY => NestedSelect::begin(
-                new ExpressionSubqueryHost($this->stack),
-                $this->stack->numbering,
-            )->next($kind, $text, $start, $end),
-            self::OPENS_CAST => new ExpressionCast($this->stack, $start, $end),
-            self::OPENS_CASE => new ExpressionCase(
-                $this->stack,
-                new CaseContext($start),
-            ),
-            default => $this->term($kind, $text, $start, $end),
-        };
-    }
 
     private function term(
         int $kind,
@@ -267,43 +318,6 @@ final class ExpressionState implements StateInterface
     }
 
     // ---- part way through a name -----------------------------------
-
-    private function named(
-        int $kind,
-        string $text,
-        int $start,
-        int $end,
-    ): StateInterface {
-        if ($this->afterDot) {
-            return $this->part($kind, $text, $start, $end);
-        }
-
-        if ($kind === Token::KIND_LEFT_PAREN && \count($this->parts) === 1) {
-            return new ExpressionCallOpen(
-                $this->stack,
-                $this->stack->openCallFrame(
-                    $start,
-                    new CallContext($this->parts[0]),
-                ),
-                $end,
-            );
-        }
-
-        if (
-            $kind === Token::KIND_DOT
-            && \count($this->parts) < self::MAX_PARTS
-        ) {
-            $this->afterDot = true;
-            $this->end = $end;
-
-            return $this;
-        }
-
-        $this->pushName();
-        $this->mode = self::MODE_OPERATOR;
-
-        return $this->settled($kind, $text, $start, $end);
-    }
 
     /** The name, or the star, on the far side of a dot. */
     private function part(
@@ -381,36 +395,6 @@ final class ExpressionState implements StateInterface
         Token::KIND_NOTNULL => self::CONTINUES_NOTNULL,
         Token::KIND_COLLATE => self::CONTINUES_COLLATE,
     ];
-
-    private function settled(
-        int $kind,
-        string $text,
-        int $start,
-        int $end,
-    ): StateInterface {
-        return match (self::CONTINUES[$kind] ?? 0) {
-            self::CONTINUES_CLOSE => $this->close($kind, $text, $start, $end),
-            self::CONTINUES_COMMA => $this->comma($kind, $text, $start, $end),
-            self::CONTINUES_AND => $this->and($end),
-            self::CONTINUES_IN => $this->in($end, false),
-            self::CONTINUES_ORDER => $this->order($kind, $text, $start, $end),
-            self::CONTINUES_IS => new ExpressionIs($this->stack, $end),
-            self::CONTINUES_NOT => new ExpressionNot($this->stack, $end),
-            self::CONTINUES_BETWEEN => $this->between($end, false),
-            self::CONTINUES_LIKE => $this->like(LikeOp::Like, $end, false),
-            self::CONTINUES_GLOB => $this->like(LikeOp::Glob, $end, false),
-            self::CONTINUES_REGEXP => $this->like(LikeOp::Regexp, $end, false),
-            self::CONTINUES_MATCH => $this->like(LikeOp::Match, $end, false),
-            self::CONTINUES_ESCAPE => $this->escape($text, $start, $end),
-            self::CONTINUES_ISNULL => $this->postfix(IsMode::IsNull, $end),
-            self::CONTINUES_NOTNULL => $this->postfix(IsMode::NotNull, $end),
-            self::CONTINUES_COLLATE => new ExpressionCollate(
-                $this->stack,
-                $end,
-            ),
-            default => $this->binaryOrEnd($kind, $text, $start, $end),
-        };
-    }
 
     /** @var array<Token::KIND_*, BinaryOperator> */
     private const array BINARY_OPERATORS = [
