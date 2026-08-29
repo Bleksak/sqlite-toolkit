@@ -14,7 +14,8 @@ final readonly class Begin extends AbstractAstNode implements StatementInterface
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     public static function create(

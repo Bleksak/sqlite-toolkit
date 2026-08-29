@@ -24,7 +24,8 @@ final readonly class ForeignKeyTableConstraint extends
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /**

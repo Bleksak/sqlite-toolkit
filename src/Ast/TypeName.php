@@ -18,7 +18,8 @@ final readonly class TypeName extends AbstractAstNode
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     public static function create(

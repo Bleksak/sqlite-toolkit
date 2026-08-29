@@ -18,7 +18,8 @@ final readonly class Parameter extends AbstractExpr
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /** @return list<self> */

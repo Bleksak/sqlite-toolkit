@@ -9,7 +9,8 @@ final readonly class DefaultValues extends AbstractAstNode implements
 {
     public function __construct(int $start, int $end)
     {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     public static function create(): self

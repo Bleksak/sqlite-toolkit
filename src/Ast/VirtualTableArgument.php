@@ -14,8 +14,6 @@ use Bleksak\SqliteParser\Lexer\Token;
  * lexer's tokens, which are mutable: a cached statement hands the same
  * nodes to every caller, and none of them can change what the others
  * see.
- *
- * @api
  */
 final readonly class VirtualTableArgument extends AbstractAstNode
 {
@@ -26,7 +24,8 @@ final readonly class VirtualTableArgument extends AbstractAstNode
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     public static function of(Token $token): self

@@ -15,7 +15,8 @@ final readonly class Pragma extends AbstractAstNode implements
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     public static function create(

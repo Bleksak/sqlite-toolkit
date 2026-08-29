@@ -7,10 +7,15 @@ namespace Bleksak\SqliteParser\Ast;
 /** @api */
 abstract readonly class AbstractAstNode
 {
-    public function __construct(
-        public int $start,
-        public int $end,
-    ) {}
+    /**
+     * Declared here but written by each node's own constructor, which is
+     * what protected(set) is for: passing them up to a constructor here
+     * would be a call per node, and a statement is a few dozen nodes.
+     * They stay readonly, so nothing outside can write them at all.
+     */
+    public protected(set) int $start;
+
+    public protected(set) int $end;
 
     abstract public function toQuery(string $indent = '    '): string;
 

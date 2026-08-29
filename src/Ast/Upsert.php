@@ -14,7 +14,8 @@ final readonly class Upsert extends AbstractAstNode
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /** @param list<string|int|float|AbstractExpr|SortItem> $target */

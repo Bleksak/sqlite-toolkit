@@ -12,7 +12,8 @@ final readonly class Vector extends AbstractExpr
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /** @param list<string|int|float|AbstractExpr> $items */

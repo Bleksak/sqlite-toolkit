@@ -14,7 +14,8 @@ final readonly class ColumnDef extends AbstractAstNode
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /** @param list<ColumnConstraintInterface> $constraints */

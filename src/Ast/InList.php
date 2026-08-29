@@ -12,7 +12,8 @@ final readonly class InList extends AbstractAstNode implements InRhsInterface
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /** @param list<string|int|float|AbstractExpr> $items */

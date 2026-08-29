@@ -18,7 +18,8 @@ final readonly class WindowSpec extends AbstractAstNode
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /**

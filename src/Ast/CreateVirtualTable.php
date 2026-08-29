@@ -20,7 +20,8 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /** @param list<VirtualTableArgument> $args */

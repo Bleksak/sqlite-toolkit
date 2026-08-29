@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-/** @api */
 final readonly class Star extends AbstractExpr
 {
     public function __construct(int $start, int $end)
     {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     public static function create(): self

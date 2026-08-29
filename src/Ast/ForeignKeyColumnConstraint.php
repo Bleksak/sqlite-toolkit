@@ -20,7 +20,8 @@ final readonly class ForeignKeyColumnConstraint extends
         int $start,
         int $end,
     ) {
-        parent::__construct($start, $end);
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /** @param list<string|Name> $refColumns */
