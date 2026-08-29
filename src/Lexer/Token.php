@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Lexer;
 
-/** @api */
-final readonly class Token
+/**
+ * Not readonly, unlike the AST it feeds. A readonly property is written
+ * through zend_std_write_property rather than the inline assignment, and
+ * a token is built for every word and every bracket in the input, so the
+ * check costs more here than anywhere else in the parser. Nothing writes
+ * to a token after the lexer hands it over.
+ *
+ * @api
+ */
+final class Token
 {
     /**
      * Token kinds are plain integers rather than an enum because every
