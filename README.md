@@ -15,12 +15,12 @@ Setup time (≈1.7 s) is excluded; all times are best-of-rounds.
 | Workload (identical 10,000-statement script) | Time | Throughput |
 |---|---|---|
 | SQLite 3.53.4 — `prepare()` only (parse + compile, no execution, no AST) | 54 ms | 185k stmt/s |
-| **This project — parse into a full AST** | **329 ms** | **30.4k stmt/s** |
+| **This project — parse into a full AST** | **330 ms** | **30.3k stmt/s** |
 | SQLite 3.53.4 — `exec()` (parse + compile + execute) | 1,113 ms | 9k stmt/s |
 
 Peak memory: 184 MB; retained ASTs per 10,000-statement run: 61 MB.
 Under the settings in [Configuration](#configuration) the parser row is
-219 ms, 45.7k stmt/s.
+223 ms, 44.8k stmt/s.
 
 Measured with opcache on and nothing else, which is the floor PHP runs at
 wherever it is deployed. The tracing JIT and preloading are worth about a
@@ -61,9 +61,9 @@ opcache.preload_user = www-data
 
 | On top of opcache | Script row |
 |---|---|
-| tracing JIT | 329 ms to 278 ms |
-| preloading | 329 ms to 297 ms |
-| both | 329 ms to 219 ms |
+| tracing JIT | 330 ms to 278 ms |
+| preloading | 330 ms to 297 ms |
+| both | 330 ms to 223 ms |
 
 Preloading is the less obvious of the two and worth as much. Compiling
 one file at a time, the optimiser cannot see another class's constants: a
