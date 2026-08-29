@@ -26,7 +26,13 @@ final class Lexer implements LexerInterface
             'false' => Token::KIND_FALSE,
         ];
 
-    private const int CHUNK_SIZE = 1024;
+    /**
+     * Tokens per chunk. Four arrays of this many is about half a
+     * megabyte, which stays in cache while the parser reads it; smaller
+     * chunks pay the generator more often and the whole input at once
+     * costs more in cache misses than it saves in resumes.
+     */
+    private const int CHUNK_SIZE = 8192;
 
     /**
      * The keywords under both spellings people write them in, so the
