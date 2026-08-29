@@ -15,6 +15,35 @@ final class ExpressionOperand implements StateInterface
         public int $end,
     ) {}
 
+    private static ?self $reused = null;
+
+    /**
+     * One of these is live at a time - the machine holds a single state
+     * and this is the one it spends most of its tokens in - so it is
+     * built once and handed back with new fields. It is kept here rather
+     * than on the stack because the state holds the stack, and a cycle
+     * costs the collector more than the allocation ever cost.
+     */
+    public static function of(ExpressionStack $stack, int $end): self
+    {
+        $state = self::$reused;
+
+        if ($state === null) {
+            return self::$reused = new self($stack, $end);
+        }
+
+        $state->stack = $stack;
+        $state->end = $end;
+
+        return $state;
+    }
+
+    /** Drops the stack this was last used with, and the AST behind it. */
+    public static function release(): void
+    {
+        self::$reused = null;
+    }
+
     private const int OPENS_NAME = 1;
     private const int OPENS_PREFIX_MINUS = 2;
     private const int OPENS_PREFIX_PLUS = 3;
@@ -58,7 +87,7 @@ final class ExpressionOperand implements StateInterface
         int $end,
     ): StateInterface {
         return match (self::OPENS[$kind] ?? 0) {
-            self::OPENS_NAME => new ExpressionName(
+            self::OPENS_NAME => ExpressionName::of(
                 $this->stack,
                 [ExpressionPath::name($kind, $text, $start, $end)],
                 $end,
@@ -123,7 +152,7 @@ final class ExpressionOperand implements StateInterface
 
         return (
             Token::isExpressionName($kind)
-                ? new ExpressionName(
+                ? ExpressionName::of(
                     $this->stack,
                     [ExpressionPath::name($kind, $text, $start, $end)],
                     $end,
@@ -146,7 +175,7 @@ final class ExpressionOperand implements StateInterface
             $this->stack->numbering,
         );
 
-        return new ExpressionOperator($this->stack, $end);
+        return ExpressionOperator::of($this->stack, $end);
     }
 
     #[\Override]

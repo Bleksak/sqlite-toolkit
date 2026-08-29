@@ -31,7 +31,7 @@ final class CreateIndexComplete extends AbstractStatement
         int $end,
     ): StateInterface {
         if ($kind === Token::KIND_WHERE && $this->where === null) {
-            return new ExpressionOperand(
+            return ExpressionOperand::of(
                 new ExpressionStack(
                     new CreateIndexWhereHost(
                         $this->context,

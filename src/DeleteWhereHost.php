@@ -24,7 +24,7 @@ final readonly class DeleteWhereHost implements ExpressionHostInterface
         DeleteContext $context,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(new self($context), $context->numbering),
             $end,
         );

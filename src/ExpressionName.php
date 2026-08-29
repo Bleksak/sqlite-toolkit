@@ -27,6 +27,40 @@ final class ExpressionName implements StateInterface
         public bool $afterDot = false,
     ) {}
 
+    private static ?self $reused = null;
+
+    /**
+     * Reused like the two states either side of it; see
+     * {@see ExpressionOperator::of()} for why it is kept here rather
+     * than on the stack.
+     *
+     * @param list<Name> $parts
+     */
+    public static function of(
+        ExpressionStack $stack,
+        array $parts,
+        int $end,
+        bool $afterDot = false,
+    ): self {
+        $state = self::$reused;
+
+        if ($state === null) {
+            return self::$reused = new self($stack, $parts, $end, $afterDot);
+        }
+
+        $state->stack = $stack;
+        $state->parts = $parts;
+        $state->end = $end;
+        $state->afterDot = $afterDot;
+
+        return $state;
+    }
+
+    public static function release(): void
+    {
+        self::$reused = null;
+    }
+
     #[\Override]
     public function next(
         int $kind,
@@ -53,7 +87,7 @@ final class ExpressionName implements StateInterface
             $kind === Token::KIND_DOT
             && \count($this->parts) < self::MAX_PARTS
         ) {
-            return new self($this->stack, $this->parts, $end, afterDot: true);
+            return self::of($this->stack, $this->parts, $end, afterDot: true);
         }
 
         return $this->settled()->next($kind, $text, $start, $end);
@@ -84,7 +118,7 @@ final class ExpressionName implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return new self(
+        return self::of(
             $this->stack,
             [...$this->parts, ExpressionPath::name($kind, $text, $start, $end)],
             $end,
@@ -114,6 +148,6 @@ final class ExpressionName implements StateInterface
             ? $parts[0]
             : ExpressionPath::path(...$parts);
 
-        return new ExpressionOperator($this->stack, $this->end);
+        return ExpressionOperator::of($this->stack, $this->end);
     }
 }

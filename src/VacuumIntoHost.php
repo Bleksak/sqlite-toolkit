@@ -25,7 +25,7 @@ final readonly class VacuumIntoHost implements ExpressionHostInterface
         ?Name $db,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(new self($start, $db)),
             $end,
         );

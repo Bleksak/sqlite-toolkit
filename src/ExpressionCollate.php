@@ -32,7 +32,7 @@ final class ExpressionCollate implements StateInterface
             $end,
         ));
 
-        return new ExpressionOperator($this->stack, $end);
+        return ExpressionOperator::of($this->stack, $end);
     }
 
     #[\Override]

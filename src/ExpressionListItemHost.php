@@ -32,7 +32,7 @@ final readonly class ExpressionListItemHost implements ExpressionHostInterface
         ParameterNumbering $numbering,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(
                 new self($host, $items, $numbering),
                 $numbering,

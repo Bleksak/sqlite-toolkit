@@ -43,7 +43,7 @@ final class ExpressionIs implements StateInterface
                 new PendingIs($this->not ? IsMode::Is : IsMode::IsNot),
             );
 
-            return new ExpressionOperand($this->stack, $end);
+            return ExpressionOperand::of($this->stack, $end);
         }
 
         return match ($kind) {
@@ -74,7 +74,7 @@ final class ExpressionIs implements StateInterface
             $end,
         );
 
-        return new ExpressionOperator($this->stack, $end);
+        return ExpressionOperator::of($this->stack, $end);
     }
 
     private function operand(
@@ -87,7 +87,7 @@ final class ExpressionIs implements StateInterface
             new PendingIs($this->not ? IsMode::IsNot : IsMode::Is),
         );
 
-        return new ExpressionOperand($this->stack, $this->end)->next(
+        return ExpressionOperand::of($this->stack, $this->end)->next(
             $kind,
             $text,
             $start,

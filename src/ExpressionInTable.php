@@ -65,6 +65,6 @@ final class ExpressionInTable implements StateInterface
             null,
         );
 
-        return new ExpressionOperator($this->stack, $this->table->end);
+        return ExpressionOperator::of($this->stack, $this->table->end);
     }
 }

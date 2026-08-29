@@ -27,7 +27,7 @@ final class ColumnDefault implements StateInterface
         int $end,
     ): StateInterface {
         if ($kind === Token::KIND_LEFT_PAREN) {
-            return new ExpressionOperand(
+            return ExpressionOperand::of(
                 new ExpressionStack(
                     new ColumnDefaultHost(
                         $this->host,

@@ -26,7 +26,7 @@ final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
         AbstractExpr $count,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(
                 new self($context, $count),
                 $context->numbering,

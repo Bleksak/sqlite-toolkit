@@ -81,6 +81,6 @@ final class ExpressionCallClosed implements StateInterface
     {
         $this->stack->operands[] = $this->call;
 
-        return new ExpressionOperator($this->stack, $this->call->end);
+        return ExpressionOperator::of($this->stack, $this->call->end);
     }
 }

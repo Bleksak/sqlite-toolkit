@@ -35,14 +35,14 @@ abstract class AbstractExpressionCase implements StateInterface
             end: $end,
         );
 
-        return new ExpressionOperator($this->stack, $end);
+        return ExpressionOperator::of($this->stack, $end);
     }
 
     final protected function branch(
         ExpressionHostInterface $host,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack($host, $this->stack->numbering),
             $end,
         );

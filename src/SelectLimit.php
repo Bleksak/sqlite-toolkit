@@ -20,7 +20,7 @@ final class SelectLimit implements StateInterface
         int $start,
         int $end,
     ): StateInterface {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(
                 new SelectLimitHost($this->context),
                 $this->context->numbering,

@@ -18,6 +18,35 @@ final class ExpressionOperator implements StateInterface
         public int $end,
     ) {}
 
+    private static ?self $reused = null;
+
+    /**
+     * One of these is live at a time - the machine holds a single state
+     * and this is the one it spends most of its tokens in - so it is
+     * built once and handed back with new fields. It is kept here rather
+     * than on the stack because the state holds the stack, and a cycle
+     * costs the collector more than the allocation ever cost.
+     */
+    public static function of(ExpressionStack $stack, int $end): self
+    {
+        $state = self::$reused;
+
+        if ($state === null) {
+            return self::$reused = new self($stack, $end);
+        }
+
+        $state->stack = $stack;
+        $state->end = $end;
+
+        return $state;
+    }
+
+    /** Drops the stack this was last used with, and the AST behind it. */
+    public static function release(): void
+    {
+        self::$reused = null;
+    }
+
     private const int CONTINUES_CLOSE = 1;
     private const int CONTINUES_COMMA = 2;
     private const int CONTINUES_AND = 3;
@@ -160,7 +189,7 @@ final class ExpressionOperator implements StateInterface
                 new PendingBinary($operator, $operator->precedence()),
             );
 
-            return new ExpressionOperand($this->stack, $end);
+            return ExpressionOperand::of($this->stack, $end);
         }
 
         if ($this->stack->frames !== []) {
@@ -189,7 +218,7 @@ final class ExpressionOperator implements StateInterface
     ): ExpressionOperand {
         $this->stack->pushOperator(new PendingBetween($not));
 
-        return new ExpressionOperand($this->stack, $end);
+        return ExpressionOperand::of($this->stack, $end);
     }
 
     public function like(
@@ -202,7 +231,7 @@ final class ExpressionOperator implements StateInterface
     ): ExpressionOperand {
         $this->stack->pushOperator(new PendingLike($op, $not));
 
-        return new ExpressionOperand($this->stack, $end);
+        return ExpressionOperand::of($this->stack, $end);
     }
 
     public function in(
@@ -245,7 +274,7 @@ final class ExpressionOperator implements StateInterface
     ): StateInterface {
         $this->stack->pushAnd();
 
-        return new ExpressionOperand($this->stack, $end);
+        return ExpressionOperand::of($this->stack, $end);
     }
 
     private function escape(
@@ -258,7 +287,7 @@ final class ExpressionOperator implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return new ExpressionOperand($this->stack, $end);
+        return ExpressionOperand::of($this->stack, $end);
     }
 
     private function order(
@@ -299,7 +328,7 @@ final class ExpressionOperator implements StateInterface
 
         $this->stack->separateItem();
 
-        return new ExpressionOperand($this->stack, $end);
+        return ExpressionOperand::of($this->stack, $end);
     }
 
     private function close(

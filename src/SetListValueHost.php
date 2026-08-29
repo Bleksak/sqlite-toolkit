@@ -48,7 +48,7 @@ final readonly class SetListValueHost implements ExpressionHostInterface
         array $columns,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(
                 new self($host, $numbering, $sets, $itemStart, $columns),
                 $numbering,

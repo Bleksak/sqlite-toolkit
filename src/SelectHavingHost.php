@@ -24,7 +24,7 @@ final readonly class SelectHavingHost implements ExpressionHostInterface
         SelectContext $context,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(new self($context), $context->numbering),
             $end,
         );

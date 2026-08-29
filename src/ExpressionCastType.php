@@ -37,7 +37,7 @@ final class ExpressionCastType implements StateInterface
             end: $end,
         );
 
-        return new ExpressionOperator($this->stack, $end);
+        return ExpressionOperator::of($this->stack, $end);
     }
 
     #[\Override]

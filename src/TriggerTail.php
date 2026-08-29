@@ -19,7 +19,7 @@ final class TriggerTail
     ): StateInterface {
         return match ($kind) {
             Token::KIND_FOR => new TriggerFor($trigger, $end),
-            Token::KIND_WHEN => new ExpressionOperand(
+            Token::KIND_WHEN => ExpressionOperand::of(
                 new ExpressionStack(
                     new TriggerWhenHost($trigger),
                     $trigger->create->numbering,

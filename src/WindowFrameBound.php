@@ -42,7 +42,7 @@ final class WindowFrameBound implements StateInterface
             );
         }
 
-        return new ExpressionOperand(
+        return ExpressionOperand::of(
             new ExpressionStack(
                 new WindowFrameExpressionHost(
                     $this->host,

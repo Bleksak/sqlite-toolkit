@@ -23,7 +23,7 @@ final class ExpressionNot implements StateInterface
         int $start,
         int $end,
     ): StateInterface {
-        $operator = new ExpressionOperator($this->stack, $this->end);
+        $operator = ExpressionOperator::of($this->stack, $this->end);
 
         return match ($kind) {
             Token::KIND_NULL => $operator->postfix(
