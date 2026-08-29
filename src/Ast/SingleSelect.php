@@ -65,6 +65,13 @@ final readonly class SingleSelect extends AbstractAstNode implements
         );
     }
 
+    /** The items as written. */
+    #[\Override]
+    public function columns(): array
+    {
+        return $this->items;
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

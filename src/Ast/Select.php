@@ -37,6 +37,17 @@ final readonly class Select extends AbstractAstNode implements
         );
     }
 
+    /**
+     * The result columns this select produces, in the order written —
+     * each with the expression behind it and the alias, if any.
+     *
+     * @return list<SelectItem>
+     */
+    public function columns(): array
+    {
+        return $this->body->columns();
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

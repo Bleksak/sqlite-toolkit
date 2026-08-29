@@ -29,6 +29,17 @@ final readonly class CompoundSelect extends AbstractAstNode implements
         return new self(first: $first, terms: $terms, start: 0, end: 0);
     }
 
+    /**
+     * A compound takes its result columns from the first arm: the
+     * later arms must match it in count, and SQLite names the result
+     * after the first.
+     */
+    #[\Override]
+    public function columns(): array
+    {
+        return $this->first->columns();
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {

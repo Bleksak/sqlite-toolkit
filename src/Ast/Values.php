@@ -25,6 +25,17 @@ final readonly class Values extends AbstractAstNode implements SelectOpInterface
         return new self(rows: Coerce::rows($rows), start: 0, end: 0);
     }
 
+    /**
+     * A VALUES body names nothing — the engine calls the columns
+     * "column1", "column2" and so on, which is not something written
+     * in the statement and so not something to return from it.
+     */
+    #[\Override]
+    public function columns(): array
+    {
+        return [];
+    }
+
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
