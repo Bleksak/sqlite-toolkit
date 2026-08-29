@@ -27,17 +27,14 @@ final class CreateIndexComplete extends AbstractStatement
     public function next(Token $token): StateInterface
     {
         if ($token->kind === Token::KIND_WHERE && $this->where === null) {
-            return new ExpressionOperand(
-                new ExpressionStack(
-                    new CreateIndexWhereHost(
-                        $this->context,
-                        $this->table,
-                        $this->columns,
-                    ),
-                    $this->context->numbering,
+            return new ExpressionStack(
+                new CreateIndexWhereHost(
+                    $this->context,
+                    $this->table,
+                    $this->columns,
                 ),
-                $token->end,
-            );
+                $this->context->numbering,
+            )->operand($token->end);
         }
 
         if ($token->kind !== Token::KIND_SEMICOLON) {

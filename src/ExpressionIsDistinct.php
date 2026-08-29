@@ -24,7 +24,7 @@ final class ExpressionIsDistinct implements StateInterface
 
         $this->stack->pushOperator(new PendingIs(IsMode::IsNot));
 
-        return new ExpressionOperand($this->stack, $token->end);
+        return $this->stack->operand($token->end);
     }
 
     #[\Override]

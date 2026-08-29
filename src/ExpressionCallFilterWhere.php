@@ -22,13 +22,10 @@ final class ExpressionCallFilterWhere implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionOperand(
-            new ExpressionStack(
-                new ExpressionCallFilterHost($this->stack, $this->call),
-                $this->stack->numbering,
-            ),
-            $token->end,
-        );
+        return new ExpressionStack(
+            new ExpressionCallFilterHost($this->stack, $this->call),
+            $this->stack->numbering,
+        )->operand($token->end);
     }
 
     #[\Override]

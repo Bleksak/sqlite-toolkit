@@ -23,7 +23,7 @@ final class ExpressionCollate implements StateInterface
 
         $this->stack->pushCollate(ExpressionPath::name($token));
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return $this->stack->operator($token->end);
     }
 
     #[\Override]

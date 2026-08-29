@@ -23,6 +23,10 @@ final class ExpressionStack
     /** @var list<ExpressionFrame> */
     private array $frames = [];
 
+    private ?ExpressionOperator $operator = null;
+
+    private ?ExpressionOperand $operand = null;
+
     /**
      * The host travels with the stack rather than beside it through every
      * state: they are fixed together for the life of one expression, and
@@ -33,6 +37,37 @@ final class ExpressionStack
         public ExpressionHostInterface $host,
         public ParameterNumbering $numbering = new ParameterNumbering(),
     ) {}
+
+    /**
+     * One expression is only ever in one state, so the two states it
+     * spends nearly all its time in are built once and handed back with
+     * a new end rather than allocated per token.
+     */
+    public function operator(int $end): ExpressionOperator
+    {
+        $operator = $this->operator;
+
+        if ($operator === null) {
+            return $this->operator = new ExpressionOperator($this, $end);
+        }
+
+        $operator->end = $end;
+
+        return $operator;
+    }
+
+    public function operand(int $end): ExpressionOperand
+    {
+        $operand = $this->operand;
+
+        if ($operand === null) {
+            return $this->operand = new ExpressionOperand($this, $end);
+        }
+
+        $operand->end = $end;
+
+        return $operand;
+    }
 
     public function inFrame(): bool
     {
@@ -221,6 +256,13 @@ final class ExpressionStack
         while ($this->operators !== []) {
             $this->foldOnce();
         }
+
+        // The two cached states point back at this stack, and a cycle is
+        // the collector's problem rather than the refcount's. Dropping
+        // them where an expression ends keeps every one of them short
+        // enough to never reach the collector.
+        $this->operator = null;
+        $this->operand = null;
 
         /** @var AbstractExpr */
         return \array_pop($this->operands);

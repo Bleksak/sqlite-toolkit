@@ -33,9 +33,7 @@ final class ExpressionCallOpen implements StateInterface
                 $this->frame,
                 $token->end,
             ),
-            default => new ExpressionOperand($this->stack, $this->end)->next(
-                $token,
-            ),
+            default => $this->stack->operand($this->end)->next($token),
         };
     }
 

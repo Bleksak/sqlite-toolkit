@@ -24,17 +24,10 @@ final class AlterAddCheck implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionOperand(
-            new ExpressionStack(
-                new AlterCheckHost(
-                    $this->context,
-                    $this->actionStart,
-                    $this->name,
-                ),
-                $this->context->numbering,
-            ),
-            $token->end,
-        );
+        return new ExpressionStack(
+            new AlterCheckHost($this->context, $this->actionStart, $this->name),
+            $this->context->numbering,
+        )->operand($token->end);
     }
 
     #[\Override]

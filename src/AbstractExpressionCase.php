@@ -32,15 +32,14 @@ abstract class AbstractExpressionCase implements StateInterface
             end: $token->end,
         ));
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return $this->stack->operator($token->end);
     }
 
     final protected function branch(
         ExpressionHostInterface $host,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
-            new ExpressionStack($host, $this->stack->numbering),
+        return new ExpressionStack($host, $this->stack->numbering)->operand(
             $end,
         );
     }

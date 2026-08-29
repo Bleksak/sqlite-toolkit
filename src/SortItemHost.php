@@ -40,12 +40,9 @@ final readonly class SortItemHost implements ExpressionHostInterface
         ParameterNumbering $numbering,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
-            new ExpressionStack(
-                new self($host, $items, $numbering),
-                $numbering,
-            ),
-            $end,
-        );
+        return new ExpressionStack(
+            new self($host, $items, $numbering),
+            $numbering,
+        )->operand($end);
     }
 }

@@ -17,13 +17,12 @@ final class SelectLimit implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        return new ExpressionOperand(
-            new ExpressionStack(
-                new SelectLimitHost($this->context),
-                $this->context->numbering,
-            ),
-            $this->end,
-        )->next($token);
+        return new ExpressionStack(
+            new SelectLimitHost($this->context),
+            $this->context->numbering,
+        )
+            ->operand($this->end)
+            ->next($token);
     }
 
     #[\Override]

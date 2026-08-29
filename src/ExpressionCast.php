@@ -22,13 +22,10 @@ final class ExpressionCast implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionOperand(
-            new ExpressionStack(
-                new ExpressionCastHost($this->stack, $this->start),
-                $this->stack->numbering,
-            ),
-            $token->end,
-        );
+        return new ExpressionStack(
+            new ExpressionCastHost($this->stack, $this->start),
+            $this->stack->numbering,
+        )->operand($token->end);
     }
 
     #[\Override]

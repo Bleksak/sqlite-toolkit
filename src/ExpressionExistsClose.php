@@ -30,7 +30,7 @@ final class ExpressionExistsClose implements StateInterface
             end: $token->end,
         ));
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return $this->stack->operator($token->end);
     }
 
     #[\Override]

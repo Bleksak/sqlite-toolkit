@@ -20,9 +20,6 @@ final readonly class DetachHost implements ExpressionHostInterface
 
     public static function begin(int $start, int $end): ExpressionOperand
     {
-        return new ExpressionOperand(
-            new ExpressionStack(new self($start)),
-            $end,
-        );
+        return new ExpressionStack(new self($start))->operand($end);
     }
 }

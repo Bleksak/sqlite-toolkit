@@ -23,17 +23,14 @@ final class ColumnGeneratedAs implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionOperand(
-            new ExpressionStack(
-                new ColumnGeneratedHost(
-                    $this->host,
-                    $this->column,
-                    $this->constraintStart,
-                ),
-                $this->column->numbering,
+        return new ExpressionStack(
+            new ColumnGeneratedHost(
+                $this->host,
+                $this->column,
+                $this->constraintStart,
             ),
-            $token->end,
-        );
+            $this->column->numbering,
+        )->operand($token->end);
     }
 
     #[\Override]

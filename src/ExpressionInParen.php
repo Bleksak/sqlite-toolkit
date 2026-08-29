@@ -26,7 +26,7 @@ final class ExpressionInParen implements StateInterface
                 $token->end,
             ));
 
-            return new ExpressionOperator($this->stack, $token->end);
+            return $this->stack->operator($token->end);
         }
 
         if ($token->kind === Token::KIND_SELECT) {
@@ -40,7 +40,7 @@ final class ExpressionInParen implements StateInterface
             )->next($token);
         }
 
-        return new ExpressionOperand($this->stack, $this->end)->next($token);
+        return $this->stack->operand($this->end)->next($token);
     }
 
     #[\Override]

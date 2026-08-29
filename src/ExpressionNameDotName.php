@@ -43,6 +43,6 @@ final class ExpressionNameDotName implements StateInterface
             $this->second,
         ));
 
-        return new ExpressionOperator($this->stack, $this->second->end);
+        return $this->stack->operator($this->second->end);
     }
 }

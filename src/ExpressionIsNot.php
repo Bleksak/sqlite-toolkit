@@ -38,13 +38,13 @@ final class ExpressionIsNot implements StateInterface
     {
         $this->stack->pushPostfixIs(IsMode::NotNull, $token->end);
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return $this->stack->operator($token->end);
     }
 
     private function operand(Token $token): StateInterface
     {
         $this->stack->pushOperator(new PendingIs(IsMode::IsNot));
 
-        return new ExpressionOperand($this->stack, $this->end)->next($token);
+        return $this->stack->operand($this->end)->next($token);
     }
 }

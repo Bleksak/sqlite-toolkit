@@ -24,9 +24,9 @@ final readonly class UpdateWhereHost implements ExpressionHostInterface
         UpdateContext $context,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionOperand(
-            new ExpressionStack(new self($context), $context->numbering),
-            $end,
-        );
+        return new ExpressionStack(
+            new self($context),
+            $context->numbering,
+        )->operand($end);
     }
 }
