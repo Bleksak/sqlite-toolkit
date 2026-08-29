@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class SetItem extends AbstractAstNode
+final class SetItem extends AbstractAstNode
 {
     /** @param list<Name> $columns */
     public function __construct(

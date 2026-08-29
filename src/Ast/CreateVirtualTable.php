@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-final readonly class CreateVirtualTable extends AbstractAstNode implements
+final class CreateVirtualTable extends AbstractAstNode implements
     StatementInterface
 {
     /** @param list<VirtualTableArgument> $args as written */

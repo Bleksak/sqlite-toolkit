@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class ForeignKeyColumnConstraint extends
-    AbstractAstNode implements ColumnConstraintInterface
+final class ForeignKeyColumnConstraint extends AbstractAstNode implements
+    ColumnConstraintInterface
 {
     /** @param list<Name> $refColumns */
     public function __construct(

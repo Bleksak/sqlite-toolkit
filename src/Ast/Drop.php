@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
 
-final readonly class Drop extends AbstractAstNode implements StatementInterface
+final class Drop extends AbstractAstNode implements StatementInterface
 {
     public function __construct(
         public DropKind $kind,

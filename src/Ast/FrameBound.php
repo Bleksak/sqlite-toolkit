@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
 
-final readonly class FrameBound extends AbstractAstNode
+final class FrameBound extends AbstractAstNode
 {
     public function __construct(
         public FrameBoundKind $kind,

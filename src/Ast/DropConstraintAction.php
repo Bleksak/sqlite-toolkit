@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class DropConstraintAction extends AbstractAstNode implements
+final class DropConstraintAction extends AbstractAstNode implements
     AlterActionInterface
 {
     public function __construct(

@@ -6,8 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
 
-final readonly class CreateTrigger extends AbstractAstNode implements
-    StatementInterface
+final class CreateTrigger extends AbstractAstNode implements StatementInterface
 {
     /** @param list<AbstractAstNode&StatementInterface> $body */
     public function __construct(

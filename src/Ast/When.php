@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class When extends AbstractAstNode
+final class When extends AbstractAstNode
 {
     public function __construct(
         public AbstractExpr $cond,

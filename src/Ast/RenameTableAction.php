@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class RenameTableAction extends AbstractAstNode implements
+final class RenameTableAction extends AbstractAstNode implements
     AlterActionInterface
 {
     public function __construct(

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class Subquery extends AbstractExpr
+final class Subquery extends AbstractExpr
 {
     public function __construct(
         public Select $select,

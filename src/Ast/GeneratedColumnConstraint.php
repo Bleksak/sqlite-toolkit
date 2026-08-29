@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class GeneratedColumnConstraint extends
-    AbstractAstNode implements ColumnConstraintInterface
+final class GeneratedColumnConstraint extends AbstractAstNode implements
+    ColumnConstraintInterface
 {
     public function __construct(
         public AbstractExpr $expr,

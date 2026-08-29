@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class Select extends AbstractAstNode implements
-    StatementInterface
+final class Select extends AbstractAstNode implements StatementInterface
 {
     /** @param list<Cte> $ctes from WITH */
     public function __construct(

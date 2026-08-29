@@ -6,8 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 
-final readonly class Update extends AbstractAstNode implements
-    StatementInterface
+final class Update extends AbstractAstNode implements StatementInterface
 {
     /**
      * @param list<Cte> $ctes

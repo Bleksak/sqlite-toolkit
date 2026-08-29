@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class CreateView extends AbstractAstNode implements
-    StatementInterface
+final class CreateView extends AbstractAstNode implements StatementInterface
 {
     /** @param list<Name> $columns */
     public function __construct(

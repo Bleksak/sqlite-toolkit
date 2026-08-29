@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class ColumnDef extends AbstractAstNode
+final class ColumnDef extends AbstractAstNode
 {
     /** @param list<ColumnConstraintInterface> $constraints */
     public function __construct(

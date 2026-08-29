@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 
-final readonly class AlterColumnNullAction extends AbstractAstNode implements
+final class AlterColumnNullAction extends AbstractAstNode implements
     AlterActionInterface
 {
     public function __construct(

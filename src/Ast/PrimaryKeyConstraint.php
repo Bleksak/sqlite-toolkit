@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 
-final readonly class PrimaryKeyConstraint extends AbstractAstNode implements
+final class PrimaryKeyConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
     public function __construct(

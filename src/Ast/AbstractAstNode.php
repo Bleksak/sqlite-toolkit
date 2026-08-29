@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser\Ast;
 
 /** @api */
-abstract readonly class AbstractAstNode
+abstract class AbstractAstNode
 {
     /**
      * Declared here but written by each node's own constructor, which is
      * what protected(set) is for: passing them up to a constructor here
      * would be a call per node, and a statement is a few dozen nodes.
-     * They stay readonly, so nothing outside can write them at all.
+     * Nothing outside the hierarchy can write them.
      */
     public protected(set) int $start;
 

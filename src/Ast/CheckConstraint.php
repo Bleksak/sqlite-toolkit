@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class CheckConstraint extends AbstractAstNode implements
+final class CheckConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
     public function __construct(

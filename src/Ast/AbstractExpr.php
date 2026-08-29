@@ -7,7 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 
 /** @api */
-abstract readonly class AbstractExpr extends AbstractAstNode
+abstract class AbstractExpr extends AbstractAstNode
 {
     public function precedence(): Precedence
     {

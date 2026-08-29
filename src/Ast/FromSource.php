@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
 
-final readonly class FromSource extends AbstractAstNode
+final class FromSource extends AbstractAstNode
 {
     /**
      * @param list<AbstractExpr> $funcArgs table-valued function args

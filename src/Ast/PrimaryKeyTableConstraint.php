@@ -6,8 +6,8 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 
-final readonly class PrimaryKeyTableConstraint extends
-    AbstractAstNode implements TableConstraintInterface
+final class PrimaryKeyTableConstraint extends AbstractAstNode implements
+    TableConstraintInterface
 {
     /** @param list<SortItem> $columns */
     public function __construct(

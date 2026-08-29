@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class Explain extends AbstractAstNode implements
-    StatementInterface
+final class Explain extends AbstractAstNode implements StatementInterface
 {
     public function __construct(
         public bool $queryPlan,

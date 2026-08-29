@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class BlobLiteral extends AbstractExpr
+final class BlobLiteral extends AbstractExpr
 {
     public function __construct(
         public string $hex,

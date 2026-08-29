@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
 
-final readonly class TriggerEvent extends AbstractAstNode
+final class TriggerEvent extends AbstractAstNode
 {
     /** @param list<Name> $columns */
     public function __construct(

@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 
-final readonly class BinaryExpr extends AbstractExpr
+final class BinaryExpr extends AbstractExpr
 {
     public function __construct(
         public BinaryOperator $op,

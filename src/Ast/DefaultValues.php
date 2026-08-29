@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class DefaultValues extends AbstractAstNode implements
+final class DefaultValues extends AbstractAstNode implements
     InsertSourceInterface
 {
     public function __construct(int $start, int $end)

@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 
-final readonly class Call extends AbstractExpr
+final class Call extends AbstractExpr
 {
     /**
      * @param list<AbstractExpr> $args

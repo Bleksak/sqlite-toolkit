@@ -7,7 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
 use Bleksak\SqliteParser\Ast\Enum\FrameKind;
 
-final readonly class Frame
+final class Frame
 {
     public function __construct(
         public ?FrameKind $kind,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class Vector extends AbstractExpr
+final class Vector extends AbstractExpr
 {
     /** @param list<AbstractExpr> $items size ≥ 2 */
     public function __construct(

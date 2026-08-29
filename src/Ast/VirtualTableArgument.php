@@ -15,7 +15,7 @@ use Bleksak\SqliteParser\Lexer\Token;
  * nodes to every caller, and none of them can change what the others
  * see.
  */
-final readonly class VirtualTableArgument extends AbstractAstNode
+final class VirtualTableArgument extends AbstractAstNode
 {
     /** @param Token::KIND_* $kind */
     public function __construct(

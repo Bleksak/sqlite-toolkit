@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 
-final readonly class ConflictPolicy extends AbstractAstNode
+final class ConflictPolicy extends AbstractAstNode
 {
     public function __construct(
         public ConflictPolicyKind $kind,

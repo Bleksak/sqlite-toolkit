@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 
-final readonly class LikeExpr extends AbstractExpr
+final class LikeExpr extends AbstractExpr
 {
     public function __construct(
         public AbstractExpr $left,

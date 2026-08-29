@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class Parameter extends AbstractExpr
+final class Parameter extends AbstractExpr
 {
     /**
      * @param string $prefix '?' ':' '@' '$' '#'

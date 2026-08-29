@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class InTable extends AbstractAstNode implements InRhsInterface
+final class InTable extends AbstractAstNode implements InRhsInterface
 {
     public function __construct(
         public ?Name $name,

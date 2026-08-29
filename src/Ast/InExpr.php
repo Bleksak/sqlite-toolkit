@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class InExpr extends AbstractExpr
+final class InExpr extends AbstractExpr
 {
     public function __construct(
         public AbstractExpr $expr,

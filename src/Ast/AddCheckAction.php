@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 
-final readonly class AddCheckAction extends AbstractAstNode implements
+final class AddCheckAction extends AbstractAstNode implements
     AlterActionInterface
 {
     public function __construct(

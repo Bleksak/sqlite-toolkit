@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class Upsert extends AbstractAstNode
+final class Upsert extends AbstractAstNode
 {
     /** @param list<SortItem> $target */
     public function __construct(

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-final readonly class CaseExpr extends AbstractExpr
+final class CaseExpr extends AbstractExpr
 {
     /** @param list<When> $whens size ≥ 1 */
     public function __construct(
