@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TriggerStatementStart implements StateInterface
 {
     public function __construct(

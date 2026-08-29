@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/** @internal */
 final readonly class SelectOrderHost implements SortListHostInterface
 {
     public function __construct(

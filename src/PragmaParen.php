@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class PragmaParen implements StateInterface
 {
     public function __construct(

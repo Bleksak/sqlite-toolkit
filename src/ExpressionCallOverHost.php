@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\WindowRef;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 
-/** @internal */
 final readonly class ExpressionCallOverHost implements WindowSpecHostInterface
 {
     public function __construct(

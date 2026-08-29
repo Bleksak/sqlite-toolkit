@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final readonly class FromFunctionHost implements CallHostInterface
 {
     /** @param list<FromTermContext> $terms */

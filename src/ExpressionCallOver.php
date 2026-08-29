@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\WindowRef;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionCallOver implements StateInterface
 {
     public function __construct(

@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class FromSubqueryClose implements StateInterface
 {
     /** @param list<FromTermContext> $terms */

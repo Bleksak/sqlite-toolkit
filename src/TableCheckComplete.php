@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\CheckTableConstraint;
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TableCheckComplete implements
     StateInterface,
     ConflictClauseHostInterface

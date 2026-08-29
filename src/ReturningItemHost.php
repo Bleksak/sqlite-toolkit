@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final readonly class ReturningItemHost implements StarHostInterface
 {
     /** @param list<SelectItem> $items */

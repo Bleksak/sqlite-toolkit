@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CreateViewStart implements StateInterface
 {
     public function __construct(

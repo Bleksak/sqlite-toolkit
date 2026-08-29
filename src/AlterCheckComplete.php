@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class AlterCheckComplete extends AbstractStatement implements
     ConflictClauseHostInterface
 {

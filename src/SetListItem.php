@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class SetListItem implements StateInterface
 {
     /** @param list<SetItem> $sets */

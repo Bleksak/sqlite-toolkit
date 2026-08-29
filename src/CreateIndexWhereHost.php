@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SortItem;
 
-/** @internal */
 final readonly class CreateIndexWhereHost implements ExpressionHostInterface
 {
     /** @param list<SortItem> $columns */

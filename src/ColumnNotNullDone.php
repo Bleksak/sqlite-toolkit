@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\NotNullConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ColumnNotNullDone implements
     StateInterface,
     ConflictClauseHostInterface

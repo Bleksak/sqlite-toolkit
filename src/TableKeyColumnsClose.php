@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TableKeyColumnsClose implements StateInterface
 {
     public function __construct(

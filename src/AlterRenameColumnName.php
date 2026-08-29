@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\RenameColumnAction;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class AlterRenameColumnName implements StateInterface
 {
     public function __construct(

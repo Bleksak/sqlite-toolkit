@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\Parameter;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class ParameterNumbering
 {
     private int $largest = 0;

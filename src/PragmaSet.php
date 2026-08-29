@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\Pragma;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class PragmaSet extends AbstractStatement
 {
     public function __construct(

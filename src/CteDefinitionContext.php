@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 
-/** @internal */
 final readonly class CteDefinitionContext
 {
     /** @param list<Name> $columns */

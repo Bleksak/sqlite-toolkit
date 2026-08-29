@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class InsertReturningComplete extends AbstractStatement
 {
     public function __construct(

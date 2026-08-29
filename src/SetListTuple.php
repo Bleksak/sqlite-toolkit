@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class SetListTuple implements StateInterface
 {
     public function __construct(

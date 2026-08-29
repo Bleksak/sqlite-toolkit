@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Enum\FrameKind;
 use Bleksak\SqliteParser\Ast\FrameBound;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class WindowSpecPart
 {
     private function __construct() {}

@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\WindowDefn;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 
-/** @internal */
 final readonly class SelectWindowHost implements WindowSpecHostInterface
 {
     public function __construct(

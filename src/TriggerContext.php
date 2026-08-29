@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\TriggerEvent;
 
-/** @internal */
 final class TriggerContext
 {
     public ?TriggerTiming $timing = null;

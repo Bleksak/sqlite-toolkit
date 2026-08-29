@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 
-/** @internal */
 final readonly class CreateViewHost implements SelectHostInterface
 {
     /** @param list<Name> $columns */

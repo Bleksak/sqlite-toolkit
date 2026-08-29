@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class StatementStart
 {
     private function __construct() {}

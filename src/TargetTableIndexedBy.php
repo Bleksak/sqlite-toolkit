@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TargetTableIndexedBy extends AbstractTargetTable
 {
     #[\Override]

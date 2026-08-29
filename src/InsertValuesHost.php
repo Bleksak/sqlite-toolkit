@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\ValuesSource;
 
-/** @internal */
 final readonly class InsertValuesHost implements ValuesRowsHostInterface
 {
     public function __construct(

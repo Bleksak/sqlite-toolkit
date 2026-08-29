@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class PragmaParenValue implements StateInterface
 {
     public function __construct(

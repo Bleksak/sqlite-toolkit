@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class CreateObject
 {
     private function __construct() {}

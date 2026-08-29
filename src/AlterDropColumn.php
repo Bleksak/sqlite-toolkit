@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\DropColumnAction;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class AlterDropColumn implements StateInterface
 {
     public function __construct(

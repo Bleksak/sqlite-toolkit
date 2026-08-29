@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Lexer;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class Parser implements ParserInterface
 {
     /**

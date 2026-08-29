@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExplainStatement implements StateInterface
 {
     public function __construct(

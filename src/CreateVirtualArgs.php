@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\VirtualTableArgument;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CreateVirtualArgs implements StateInterface
 {
     /** @param list<VirtualTableArgument> $args */

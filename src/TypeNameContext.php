@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final readonly class TypeNameContext
 {
     /** @param list<Token> $words */

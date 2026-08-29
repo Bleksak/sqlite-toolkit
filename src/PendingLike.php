@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Precedence;
 
-/** @internal */
 final readonly class PendingLike implements PendingOperatorInterface
 {
     public function __construct(

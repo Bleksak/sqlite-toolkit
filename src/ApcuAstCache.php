@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 
-/** @api */
 final class ApcuAstCache implements AstCacheInterface
 {
     private const string CACHE_VERSION = '1';

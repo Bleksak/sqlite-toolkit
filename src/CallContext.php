@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class CallContext
 {
     /** @param list<SortItem> $orderBy */

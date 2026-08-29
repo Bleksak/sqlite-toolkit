@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\TypeName;
 
-/** @internal */
 final readonly class ExpressionCastTypeHost implements TypeNameHostInterface
 {
     public function __construct(

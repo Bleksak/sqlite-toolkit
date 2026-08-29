@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\CheckConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ColumnCheckClose implements StateInterface
 {
     public function __construct(

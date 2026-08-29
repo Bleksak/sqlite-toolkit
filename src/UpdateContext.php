@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Ast\Update;
 
-/** @internal */
 final class UpdateContext
 {
     public ?ConflictPolicy $policy = null;

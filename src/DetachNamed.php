@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Detach;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class DetachNamed extends AbstractStatement
 {
     public function __construct(

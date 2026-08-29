@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
 use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class ForeignKeyActionWord
 {
     private function __construct() {}

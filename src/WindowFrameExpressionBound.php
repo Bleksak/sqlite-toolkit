@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
 use Bleksak\SqliteParser\Ast\FrameBound;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class WindowFrameExpressionBound implements StateInterface
 {
     public function __construct(

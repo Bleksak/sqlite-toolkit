@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\TypeName;
 
-/** @internal */
 final class ColumnDefContext
 {
     public TypeName $type;

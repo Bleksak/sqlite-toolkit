@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class FromNotIndexed extends AbstractFromTerm
 {
     #[\Override]

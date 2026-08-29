@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\RollbackTo;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class RollbackToNamed extends AbstractStatement
 {
     public function __construct(

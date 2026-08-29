@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 
-/** @api */
 final class MemoryAstCache implements AstCacheInterface
 {
     /** @var array<string, list<AbstractAstNode>> */

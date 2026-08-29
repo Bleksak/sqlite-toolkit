@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Select;
 
-/** @internal */
 final readonly class ExpressionInSelectHost implements SelectHostInterface
 {
     public function __construct(

@@ -13,7 +13,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 
-/** @internal */
 final class WindowSpecContext
 {
     public ?Name $base = null;

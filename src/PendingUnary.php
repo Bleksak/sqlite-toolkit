@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Precedence;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 
-/** @internal */
 final readonly class PendingUnary implements PendingOperatorInterface
 {
     public function __construct(

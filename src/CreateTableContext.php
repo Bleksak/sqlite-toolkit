@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\TableBodyInterface;
 use Bleksak\SqliteParser\Ast\TableConstraintInterface;
 
-/** @internal */
 final class CreateTableContext
 {
     /** @var list<ColumnDef> */

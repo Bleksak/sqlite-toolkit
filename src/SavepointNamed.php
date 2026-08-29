@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Savepoint;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class SavepointNamed extends AbstractStatement
 {
     public function __construct(

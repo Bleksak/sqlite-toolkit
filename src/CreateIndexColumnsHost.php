@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final readonly class CreateIndexColumnsHost implements SortListHostInterface
 {
     public function __construct(

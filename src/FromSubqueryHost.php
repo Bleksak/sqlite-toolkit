@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Select;
 
-/** @internal */
 final readonly class FromSubqueryHost implements SelectHostInterface
 {
     /** @param list<FromTermContext> $terms */

@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final readonly class FromTermContext
 {
     public function __construct(

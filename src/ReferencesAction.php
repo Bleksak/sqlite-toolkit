@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ReferencesAction implements StateInterface
 {
     public function __construct(

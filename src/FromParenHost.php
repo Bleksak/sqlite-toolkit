@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/** @internal */
 final readonly class FromParenHost implements FromListHostInterface
 {
     /** @param list<FromTermContext> $terms */

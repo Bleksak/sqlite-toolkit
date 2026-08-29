@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class SelectItemComplete extends AbstractCompleteSelect
 {
     public function __construct(

@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\TypeName;
 
-/** @internal */
 final readonly class CreateTableColumnHost implements
     TypeNameHostInterface,
     ColumnDefHostInterface

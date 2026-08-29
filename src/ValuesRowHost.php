@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/** @internal */
 final readonly class ValuesRowHost implements ExpressionListHostInterface
 {
     /** @param list<list<AbstractExpr>> $rows */

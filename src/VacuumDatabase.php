@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\Vacuum;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class VacuumDatabase extends AbstractStatement
 {
     public function __construct(

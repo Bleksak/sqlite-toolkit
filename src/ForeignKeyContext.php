@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final readonly class ForeignKeyContext
 {
     /** @param list<Name> $refColumns */

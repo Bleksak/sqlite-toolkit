@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Commit;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CommitTransaction extends AbstractStatement
 {
     public function __construct(

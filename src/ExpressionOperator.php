@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionOperator implements StateInterface
 {
     public function __construct(

@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CreateViewComplete extends AbstractStatement
 {
     public function __construct(

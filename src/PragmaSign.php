@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class PragmaSign implements StateInterface
 {
     public function __construct(

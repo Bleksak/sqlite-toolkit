@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionCallFilterClose implements StateInterface
 {
     public function __construct(

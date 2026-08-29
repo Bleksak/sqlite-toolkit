@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionSubquery implements StateInterface
 {
     public function __construct(

@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AddColumnAction;
 use Bleksak\SqliteParser\Ast\TypeName;
 
-/** @internal */
 final readonly class AlterAddColumnHost implements
     TypeNameHostInterface,
     ColumnDefHostInterface

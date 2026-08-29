@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionInTableDot implements StateInterface
 {
     public function __construct(

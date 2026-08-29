@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\TableConstraintInterface;
 use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TableKeyComplete implements
     StateInterface,
     ConflictClauseHostInterface

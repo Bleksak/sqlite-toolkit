@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\BetweenExpr;
 use Bleksak\SqliteParser\Ast\Precedence;
 
-/** @internal */
 final readonly class PendingBetween implements PendingOperatorInterface
 {
     public function __construct(

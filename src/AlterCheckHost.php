@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final readonly class AlterCheckHost implements ExpressionHostInterface
 {
     public function __construct(

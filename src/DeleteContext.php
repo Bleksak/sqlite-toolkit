@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Cte;
 use Bleksak\SqliteParser\Ast\Delete;
 use Bleksak\SqliteParser\Ast\SelectItem;
 
-/** @internal */
 final class DeleteContext
 {
     public TargetTableContext $target;

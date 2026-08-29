@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CreateIndexComplete extends AbstractStatement
 {
     public function __construct(

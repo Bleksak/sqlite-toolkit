@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ValuesQueryComplete implements StateInterface
 {
     public function __construct(

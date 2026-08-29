@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Cte;
 
-/** @internal */
 final readonly class CteContext
 {
     /** @param list<Cte> $ctes */

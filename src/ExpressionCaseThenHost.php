@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\When;
 
-/** @internal */
 final readonly class ExpressionCaseThenHost implements ExpressionHostInterface
 {
     public function __construct(

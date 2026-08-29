@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ColumnDefaultSign implements StateInterface
 {
     public function __construct(

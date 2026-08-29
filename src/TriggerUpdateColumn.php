@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\TriggerEvent;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TriggerUpdateColumn implements StateInterface
 {
     public function __construct(

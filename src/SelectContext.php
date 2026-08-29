@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\WindowDefn;
 
-/** @internal */
 final class SelectContext
 {
     /** @var list<SelectItem> */

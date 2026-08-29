@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\JoinType;
 use Bleksak\SqliteParser\Ast\Join;
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final readonly class JoinContext
 {
     /** @param list<Name> $using */

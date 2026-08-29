@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionCallOpen implements StateInterface
 {
     public function __construct(

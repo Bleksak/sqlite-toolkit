@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ColumnPrimaryKey implements
     StateInterface,
     ConflictClauseHostInterface

@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\AlterActionInterface;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class AlterComplete extends AbstractStatement
 {
     public function __construct(

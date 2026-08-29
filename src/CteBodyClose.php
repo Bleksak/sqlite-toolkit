@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CteBodyClose implements StateInterface
 {
     public function __construct(

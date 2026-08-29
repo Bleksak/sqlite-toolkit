@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\ForeignKeyTableConstraint;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TableForeignComplete implements StateInterface
 {
     /** @param list<Name> $columns */

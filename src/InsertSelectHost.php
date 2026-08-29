@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectSource;
 
-/** @internal */
 final readonly class InsertSelectHost implements SelectHostInterface
 {
     public function __construct(

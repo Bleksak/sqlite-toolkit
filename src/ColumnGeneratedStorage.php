@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\GeneratedColumnConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ColumnGeneratedStorage implements StateInterface
 {
     public function __construct(

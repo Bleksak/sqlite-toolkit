@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final class CreateContext
 {
     public bool $temp = false;

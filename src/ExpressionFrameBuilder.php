@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 
-/** @internal */
 final class ExpressionFrameBuilder
 {
     private function __construct() {}

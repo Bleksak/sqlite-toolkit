@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Enum\BeginMode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class BeginStart extends AbstractStatement
 {
     public function __construct(

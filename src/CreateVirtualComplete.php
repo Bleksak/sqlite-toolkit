@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\VirtualTableArgument;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CreateVirtualComplete extends AbstractStatement
 {
     /** @param list<VirtualTableArgument> $args */

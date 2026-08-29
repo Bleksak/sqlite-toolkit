@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Precedence;
 use Bleksak\SqliteParser\Ast\Vector;
 
-/** @internal */
 final class ExpressionStack
 {
     /** @var list<AbstractExpr> */

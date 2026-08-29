@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SetItem;
 
-/** @internal */
 final readonly class SetListValueHost implements ExpressionHostInterface
 {
     /**

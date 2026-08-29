@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/** @internal */
 final readonly class ColumnReferencesHost implements ReferencesHostInterface
 {
     public function __construct(

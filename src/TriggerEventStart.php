@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
 use Bleksak\SqliteParser\Ast\TriggerEvent;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class TriggerEventStart implements StateInterface
 {
     public function __construct(

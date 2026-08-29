@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class FromSourceComplete extends AbstractFromTerm
 {
     #[\Override]

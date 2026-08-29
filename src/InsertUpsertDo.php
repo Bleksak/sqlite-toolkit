@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\DoNothing;
 use Bleksak\SqliteParser\Ast\Upsert;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class InsertUpsertDo implements StateInterface
 {
     public function __construct(

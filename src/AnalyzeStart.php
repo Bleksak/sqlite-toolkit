@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Analyze;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class AnalyzeStart extends AbstractStatement
 {
     public function __construct(

@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\NullConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class ColumnConstraint
 {
     private function __construct() {}

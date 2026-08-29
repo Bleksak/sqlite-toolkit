@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\CollateConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ColumnCollate implements StateInterface
 {
     public function __construct(

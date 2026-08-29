@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class SortItemComplete extends AbstractSortItem
 {
     #[\Override]

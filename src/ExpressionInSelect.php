@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\InSelect;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionInSelect implements StateInterface
 {
     public function __construct(

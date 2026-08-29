@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionCaseCondition extends AbstractExpressionCase
 {
     public function __construct(

@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AlterActionInterface;
 use Bleksak\SqliteParser\Ast\AlterTable;
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final class AlterContext
 {
     public Name $table;

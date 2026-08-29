@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final readonly class TargetTableContext
 {
     public function __construct(

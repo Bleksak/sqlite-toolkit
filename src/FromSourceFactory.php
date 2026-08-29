@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class FromSourceFactory
 {
     private function __construct() {}

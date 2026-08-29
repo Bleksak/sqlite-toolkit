@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\DotPath;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class ExpressionPath
 {
     private function __construct() {}

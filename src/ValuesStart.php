@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ValuesStart implements StateInterface
 {
     /** @param list<list<AbstractExpr>> $rows */

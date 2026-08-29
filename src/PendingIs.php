@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Ast\IsExpr;
 use Bleksak\SqliteParser\Ast\Precedence;
 
-/** @internal */
 final readonly class PendingIs implements PendingOperatorInterface
 {
     public function __construct(

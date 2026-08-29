@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\Upsert;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class InsertUpsertSet extends AbstractStatement
 {
     /** @param list<SetItem> $sets */

@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Reindex;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ReindexStart extends AbstractStatement
 {
     public function __construct(

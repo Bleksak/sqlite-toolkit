@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\SetItem;
 
-/** @internal */
 final readonly class UpsertUpdateWhereHost implements ExpressionHostInterface
 {
     /** @param list<SetItem> $sets */

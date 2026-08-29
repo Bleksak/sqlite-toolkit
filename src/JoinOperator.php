@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\Enum\JoinType;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class JoinOperator
 {
     private function __construct() {}

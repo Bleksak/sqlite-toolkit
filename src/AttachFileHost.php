@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/** @internal */
 final readonly class AttachFileHost implements ExpressionHostInterface
 {
     public function __construct(

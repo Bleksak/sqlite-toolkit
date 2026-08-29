@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final readonly class ExpressionInFunctionHost implements CallHostInterface
 {
     public function __construct(

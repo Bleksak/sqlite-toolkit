@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Ast\UniqueConstraint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ColumnUnique implements StateInterface, ConflictClauseHostInterface
 {
     public function __construct(

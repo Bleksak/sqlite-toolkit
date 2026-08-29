@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class DropDot implements StateInterface
 {
     public function __construct(

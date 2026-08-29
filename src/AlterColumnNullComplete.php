@@ -11,7 +11,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class AlterColumnNullComplete extends AbstractStatement implements
     ConflictClauseHostInterface
 {

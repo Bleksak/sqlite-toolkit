@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionIsNot implements StateInterface
 {
     public function __construct(

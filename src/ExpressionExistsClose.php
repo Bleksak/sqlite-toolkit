@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Exists;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionExistsClose implements StateInterface
 {
     public function __construct(

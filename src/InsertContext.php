@@ -12,7 +12,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\Upsert;
 
-/** @internal */
 final class InsertContext
 {
     public ?ConflictPolicy $policy = null;

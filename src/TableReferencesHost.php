@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Name;
 
-/** @internal */
 final readonly class TableReferencesHost implements ReferencesHostInterface
 {
     /** @param list<Name> $columns */

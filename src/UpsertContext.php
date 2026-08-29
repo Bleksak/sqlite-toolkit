@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\SortItem;
 
-/** @internal */
 final readonly class UpsertContext
 {
     /** @param list<SortItem> $target */

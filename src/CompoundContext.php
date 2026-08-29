@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\CompoundTerm;
 use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Ast\SelectOpInterface;
 
-/** @internal */
 final readonly class CompoundContext
 {
     /** @param list<CompoundTerm> $terms */

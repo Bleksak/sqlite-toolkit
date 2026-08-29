@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\BinaryExpr;
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Precedence;
 
-/** @internal */
 final readonly class PendingBinary implements PendingOperatorInterface
 {
     public function __construct(

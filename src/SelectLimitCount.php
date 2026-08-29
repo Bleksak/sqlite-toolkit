@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class SelectLimitCount extends AbstractCompleteSelect
 {
     public function __construct(

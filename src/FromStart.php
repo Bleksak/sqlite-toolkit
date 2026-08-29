@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class FromStart implements StateInterface
 {
     /** @param list<FromTermContext> $terms */

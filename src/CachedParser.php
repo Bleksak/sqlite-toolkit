@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/** @api */
 final class CachedParser implements ParserInterface
 {
     public function __construct(

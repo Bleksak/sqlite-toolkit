@@ -9,7 +9,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class CreateIndexColumnsClose implements StateInterface
 {
     public function __construct(

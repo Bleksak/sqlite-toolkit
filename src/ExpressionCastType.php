@@ -10,7 +10,6 @@ use Bleksak\SqliteParser\Ast\Cast;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionCastType implements StateInterface
 {
     public function __construct(

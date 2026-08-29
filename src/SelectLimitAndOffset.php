@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class SelectLimitAndOffset extends AbstractCompleteSelect
 {
     #[\Override]

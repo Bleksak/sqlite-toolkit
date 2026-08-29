@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/** @internal */
 final readonly class FromOnHost implements ExpressionHostInterface
 {
     /** @param list<FromTermContext> $terms */

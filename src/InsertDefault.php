@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\DefaultValues;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class InsertDefault implements StateInterface
 {
     public function __construct(

@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Call;
 
-/** @internal */
 final readonly class ExpressionCallFilterHost implements ExpressionHostInterface
 {
     public function __construct(

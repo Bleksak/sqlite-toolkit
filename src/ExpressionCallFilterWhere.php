@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class ExpressionCallFilterWhere implements StateInterface
 {
     public function __construct(

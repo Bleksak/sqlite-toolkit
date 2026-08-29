@@ -14,7 +14,6 @@ use Bleksak\SqliteParser\Ast\NullLiteral;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @internal */
 final class ExpressionTerm
 {
     private function __construct() {}

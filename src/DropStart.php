@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/** @api */
 final class DropStart implements StateInterface
 {
     public function __construct(

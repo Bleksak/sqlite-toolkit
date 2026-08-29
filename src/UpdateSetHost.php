@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/** @internal */
 final readonly class UpdateSetHost implements SetListHostInterface
 {
     public function __construct(

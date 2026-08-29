@@ -10,8 +10,6 @@ namespace Bleksak\SqliteParser\Lexer;
  * a token is built for every word and every bracket in the input, so the
  * check costs more here than anywhere else in the parser. Nothing writes
  * to a token after the lexer hands it over.
- *
- * @api
  */
 final class Token
 {
