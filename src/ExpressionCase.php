@@ -17,13 +17,21 @@ final class ExpressionCase extends AbstractExpressionCase
     ): StateInterface {
         if ($kind === Token::KIND_WHEN) {
             return $this->branch(
-                new ExpressionCaseWhenHost($this->stack, $this->case),
+                new ExpressionCaseHost(
+                    $this->stack,
+                    $this->case,
+                    CaseSlot::Condition,
+                ),
                 $end,
             );
         }
 
         return $this->branch(
-            new ExpressionCaseOperandHost($this->stack, $this->case),
+            new ExpressionCaseHost(
+                $this->stack,
+                $this->case,
+                CaseSlot::Operand,
+            ),
             $this->case->start,
         )->next($kind, $text, $start, $end);
     }

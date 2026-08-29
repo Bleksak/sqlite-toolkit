@@ -26,7 +26,11 @@ final class ExpressionExists implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return new ExpressionExistsOpen($this->stack, $this->start, $end);
+        // The select machine takes it from the next token.
+        return NestedSelect::begin(
+            new ExpressionExistsHost($this->stack, $this->start),
+            $this->stack->numbering,
+        );
     }
 
     #[\Override]

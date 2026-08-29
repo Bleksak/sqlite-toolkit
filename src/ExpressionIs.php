@@ -8,11 +8,22 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Lexer\Token;
 
+/**
+ * Everything between IS and the operand it compares against: the NOT and
+ * the DISTINCT FROM are two flags rather than a state each, because that
+ * is all the four spellings differ by.
+ *
+ *     x IS y                x IS NOT y
+ *     x IS NULL             x IS NOT NULL
+ *     x IS DISTINCT FROM y  x IS NOT DISTINCT FROM y
+ */
 final class ExpressionIs implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
         public int $end,
+        public bool $not = false,
+        public bool $distinct = false,
     ) {}
 
     #[\Override]
@@ -22,12 +33,29 @@ final class ExpressionIs implements StateInterface
         int $start,
         int $end,
     ): StateInterface {
+        if ($this->distinct) {
+            if ($kind !== Token::KIND_FROM) {
+                throw ParseError::unexpected($text, $start);
+            }
+
+            // DISTINCT FROM is the comparison the other way round.
+            $this->stack->pushOperator(
+                new PendingIs($this->not ? IsMode::Is : IsMode::IsNot),
+            );
+
+            return new ExpressionOperand($this->stack, $end);
+        }
+
         return match ($kind) {
-            Token::KIND_NULL => $this->isNull($kind, $text, $start, $end),
-            Token::KIND_NOT => new ExpressionIsNot($this->stack, $end),
-            Token::KIND_DISTINCT => new ExpressionIsDistinct(
+            Token::KIND_NULL => $this->nullTest($end),
+            Token::KIND_NOT => $this->not
+                ? $this->operand($kind, $text, $start, $end)
+                : new self($this->stack, $end, not: true),
+            Token::KIND_DISTINCT => new self(
                 $this->stack,
                 $end,
+                $this->not,
+                distinct: true,
             ),
             default => $this->operand($kind, $text, $start, $end),
         };
@@ -39,13 +67,12 @@ final class ExpressionIs implements StateInterface
         throw ParseError::incomplete($this->end);
     }
 
-    private function isNull(
-        int $kind,
-        string $text,
-        int $start,
-        int $end,
-    ): ExpressionOperator {
-        $this->stack->pushPostfixIs(IsMode::IsNull, $end);
+    private function nullTest(int $end): ExpressionOperator
+    {
+        $this->stack->pushPostfixIs(
+            $this->not ? IsMode::NotNull : IsMode::IsNull,
+            $end,
+        );
 
         return new ExpressionOperator($this->stack, $end);
     }
@@ -56,7 +83,9 @@ final class ExpressionIs implements StateInterface
         int $start,
         int $end,
     ): StateInterface {
-        $this->stack->pushOperator(new PendingIs(IsMode::Is));
+        $this->stack->pushOperator(
+            new PendingIs($this->not ? IsMode::IsNot : IsMode::Is),
+        );
 
         return new ExpressionOperand($this->stack, $this->end)->next(
             $kind,

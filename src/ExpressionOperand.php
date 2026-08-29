@@ -60,7 +60,8 @@ final class ExpressionOperand implements StateInterface
         return match (self::OPENS[$kind] ?? 0) {
             self::OPENS_NAME => new ExpressionName(
                 $this->stack,
-                ExpressionPath::name($kind, $text, $start, $end),
+                [ExpressionPath::name($kind, $text, $start, $end)],
+                $end,
             ),
             self::OPENS_PREFIX_MINUS => $this->prefix(
                 UnaryOperator::Minus,
@@ -120,12 +121,15 @@ final class ExpressionOperand implements StateInterface
             return $this->term($kind, $text, $start, $end);
         }
 
-        return Token::isExpressionName($kind)
-            ? new ExpressionName(
-                $this->stack,
-                ExpressionPath::name($kind, $text, $start, $end),
-            )
-            : throw ParseError::unexpected($text, $start);
+        return (
+            Token::isExpressionName($kind)
+                ? new ExpressionName(
+                    $this->stack,
+                    [ExpressionPath::name($kind, $text, $start, $end)],
+                    $end,
+                )
+                : throw ParseError::unexpected($text, $start)
+        );
     }
 
     private function term(

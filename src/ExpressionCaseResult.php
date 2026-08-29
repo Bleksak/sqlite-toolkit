@@ -17,11 +17,19 @@ final class ExpressionCaseResult extends AbstractExpressionCase
     ): StateInterface {
         return match ($kind) {
             Token::KIND_WHEN => $this->branch(
-                new ExpressionCaseWhenHost($this->stack, $this->case),
+                new ExpressionCaseHost(
+                    $this->stack,
+                    $this->case,
+                    CaseSlot::Condition,
+                ),
                 $end,
             ),
             Token::KIND_ELSE => $this->branch(
-                new ExpressionCaseElseHost($this->stack, $this->case),
+                new ExpressionCaseHost(
+                    $this->stack,
+                    $this->case,
+                    CaseSlot::ElseResult,
+                ),
                 $end,
             ),
             Token::KIND_END => $this->end($kind, $text, $start, $end),

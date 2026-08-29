@@ -29,9 +29,10 @@ final class ExpressionCaseCondition extends AbstractExpressionCase
         }
 
         return $this->branch(
-            new ExpressionCaseThenHost(
+            new ExpressionCaseHost(
                 $this->stack,
                 $this->case,
+                CaseSlot::Result,
                 $this->condition,
             ),
             $end,
