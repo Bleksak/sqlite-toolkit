@@ -10,9 +10,11 @@ final readonly class ForeignKeyAction extends AbstractAstNode
 {
     public function __construct(
         public ForeignKeyActionKind $kind,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(ForeignKeyActionKind $kind): self
     {

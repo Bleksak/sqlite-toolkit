@@ -11,9 +11,11 @@ final readonly class DoUpdate extends AbstractAstNode implements
     public function __construct(
         public array $sets,
         public ?AbstractExpr $where,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<SetItem> $sets */
     public static function create(

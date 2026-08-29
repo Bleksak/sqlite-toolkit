@@ -9,9 +9,11 @@ final readonly class StringLiteral extends AbstractExpr
     /** @param string $value decoded ('' → ') */
     public function __construct(
         public string $value,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(string $value): self
     {

@@ -9,9 +9,11 @@ final readonly class CheckConstraint extends AbstractAstNode implements
 {
     public function __construct(
         public AbstractExpr $expr,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(string|int|float|AbstractExpr $expr): self
     {

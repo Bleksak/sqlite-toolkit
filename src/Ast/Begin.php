@@ -11,9 +11,11 @@ final readonly class Begin extends AbstractAstNode implements StatementInterface
     public function __construct(
         public BeginMode $mode,
         public ?Name $name,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         BeginMode $mode,

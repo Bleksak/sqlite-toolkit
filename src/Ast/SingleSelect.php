@@ -26,9 +26,11 @@ final readonly class SingleSelect extends AbstractAstNode implements
         public array $window,
         public array $orderBy,
         public ?Limit $limit,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /**
      * @param list<string|int|float|AbstractExpr|SelectItem> $items

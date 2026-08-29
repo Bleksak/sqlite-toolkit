@@ -8,9 +8,11 @@ final readonly class BlobLiteral extends AbstractExpr
 {
     public function __construct(
         public string $hex,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(string $hex): self
     {

@@ -11,9 +11,11 @@ final readonly class UnaryExpr extends AbstractExpr
     public function __construct(
         public UnaryOperator $op,
         public AbstractExpr $operand,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         UnaryOperator $op,

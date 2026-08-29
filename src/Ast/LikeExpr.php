@@ -14,9 +14,11 @@ final readonly class LikeExpr extends AbstractExpr
         public LikeOp $op,
         public bool $not,
         public ?AbstractExpr $escape,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|int|float|AbstractExpr $left,

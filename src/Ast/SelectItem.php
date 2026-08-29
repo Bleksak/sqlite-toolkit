@@ -10,9 +10,11 @@ final readonly class SelectItem extends AbstractAstNode
         public ?AbstractExpr $expr,
         public ?Name $starTable,
         public ?Name $alias,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|int|float|AbstractExpr|null $expr = null,

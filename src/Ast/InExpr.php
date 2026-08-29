@@ -10,9 +10,11 @@ final readonly class InExpr extends AbstractExpr
         public AbstractExpr $expr,
         public InRhsInterface $rhs,
         public bool $not,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|int|float|AbstractExpr $expr,

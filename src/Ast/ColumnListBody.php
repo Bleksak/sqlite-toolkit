@@ -16,9 +16,11 @@ final readonly class ColumnListBody extends AbstractAstNode implements
         public array $columns,
         public array $constraints,
         public array $options,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /**
      * @param list<ColumnDef> $columns

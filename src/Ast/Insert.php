@@ -25,9 +25,11 @@ final readonly class Insert extends AbstractAstNode implements
         public InsertSourceInterface $source,
         public array $upserts,
         public array $returning,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /**
      * @param list<Cte> $ctes

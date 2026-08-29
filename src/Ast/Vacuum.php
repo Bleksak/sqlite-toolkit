@@ -10,9 +10,11 @@ final readonly class Vacuum extends AbstractAstNode implements
     public function __construct(
         public ?Name $db,
         public ?AbstractExpr $into,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|Name|null $db = null,

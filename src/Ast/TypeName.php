@@ -15,9 +15,11 @@ final readonly class TypeName extends AbstractAstNode
         public string $raw,
         public ?int $precision,
         public ?int $scale,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string $raw,

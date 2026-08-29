@@ -9,9 +9,11 @@ final readonly class WindowRef extends AbstractAstNode
     public function __construct(
         public ?WindowSpec $spec,
         public ?Name $name,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         ?string $name = null,

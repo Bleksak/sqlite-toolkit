@@ -11,9 +11,11 @@ final readonly class CaseExpr extends AbstractExpr
         public ?AbstractExpr $operand,
         public array $whens,
         public ?AbstractExpr $elseExpr,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<When> $whens */
     public static function create(

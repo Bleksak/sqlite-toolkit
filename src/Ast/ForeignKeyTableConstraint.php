@@ -21,9 +21,11 @@ final readonly class ForeignKeyTableConstraint extends
         public ?ForeignKeyAction $onUpdate,
         public bool $deferrable,
         public bool $initiallyDeferred,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /**
      * @param list<string|Name> $columns

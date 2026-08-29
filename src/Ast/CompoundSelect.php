@@ -11,9 +11,11 @@ final readonly class CompoundSelect extends AbstractAstNode implements
     public function __construct(
         public SelectOpInterface $first,
         public array $terms,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<CompoundTerm> $terms */
     public static function create(

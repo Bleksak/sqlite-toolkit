@@ -26,9 +26,11 @@ final readonly class Update extends AbstractAstNode implements
         public array $from,
         public ?AbstractExpr $where,
         public array $returning,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /**
      * @param list<Cte> $ctes

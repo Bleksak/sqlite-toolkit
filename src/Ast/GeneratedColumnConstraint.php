@@ -10,9 +10,11 @@ final readonly class GeneratedColumnConstraint extends
     public function __construct(
         public AbstractExpr $expr,
         public bool $stored,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|int|float|AbstractExpr $expr,

@@ -13,9 +13,11 @@ final readonly class AlterColumnNullAction extends AbstractAstNode implements
         public Name $column,
         public bool $notNull,
         public ?ConflictPolicy $onConflict,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|Name $column,

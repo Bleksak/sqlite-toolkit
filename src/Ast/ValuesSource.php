@@ -10,9 +10,11 @@ final readonly class ValuesSource extends AbstractAstNode implements
     /** @param list<list<AbstractExpr>> $rows */
     public function __construct(
         public array $rows,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<list<string|int|float|AbstractExpr>> $rows */
     public static function create(array $rows = []): self

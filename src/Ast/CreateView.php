@@ -15,9 +15,11 @@ final readonly class CreateView extends AbstractAstNode implements
         public bool $ifNotExists,
         public array $columns,
         public Select $select,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<string|Name> $columns */
     public static function create(

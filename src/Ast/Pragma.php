@@ -12,9 +12,11 @@ final readonly class Pragma extends AbstractAstNode implements
         public ?Name $db,
         public ?AbstractExpr $value,
         public ?string $word,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|Name $name,

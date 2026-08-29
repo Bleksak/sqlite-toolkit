@@ -7,10 +7,10 @@ namespace Bleksak\SqliteParser\Ast;
 final readonly class DoNothing extends AbstractAstNode implements
     UpsertActionInterface
 {
-    public function __construct(
-        public int $start,
-        public int $end,
-    ) {}
+    public function __construct(int $start, int $end)
+    {
+        parent::__construct($start, $end);
+    }
 
     public static function create(): self
     {

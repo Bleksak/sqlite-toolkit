@@ -11,9 +11,11 @@ final readonly class Attach extends AbstractAstNode implements
         public AbstractExpr $filename,
         public Name $alias,
         public ?AbstractExpr $key,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|int|float|AbstractExpr $filename,

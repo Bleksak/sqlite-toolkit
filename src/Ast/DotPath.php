@@ -9,9 +9,11 @@ final readonly class DotPath extends AbstractExpr
     /** @param list<Name> $parts 1..3: col / table.col / db.table.col */
     public function __construct(
         public array $parts,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param string|list<string|Name> $parts */
 

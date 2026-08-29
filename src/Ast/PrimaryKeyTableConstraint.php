@@ -14,9 +14,11 @@ final readonly class PrimaryKeyTableConstraint extends
         public array $columns,
         public bool $autoincrement,
         public ?ConflictPolicy $onConflict,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<string|int|float|AbstractExpr|SortItem> $columns */
     public static function create(

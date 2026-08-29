@@ -10,9 +10,11 @@ final readonly class Reindex extends AbstractAstNode implements
     public function __construct(
         public ?Name $name,
         public ?Name $db,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|Name|null $name = null,

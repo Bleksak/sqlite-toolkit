@@ -11,9 +11,11 @@ final readonly class ColumnDef extends AbstractAstNode
         public Name $name,
         public TypeName $type,
         public array $constraints,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<ColumnConstraintInterface> $constraints */
     public static function create(

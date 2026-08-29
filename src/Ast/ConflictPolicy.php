@@ -10,9 +10,11 @@ final readonly class ConflictPolicy extends AbstractAstNode
 {
     public function __construct(
         public ConflictPolicyKind $kind,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(ConflictPolicyKind $kind): self
     {

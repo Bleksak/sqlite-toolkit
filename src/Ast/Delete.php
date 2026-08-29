@@ -19,9 +19,11 @@ final readonly class Delete extends AbstractAstNode implements
         public ?IndexHint $indexHint,
         public ?AbstractExpr $where,
         public array $returning,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /**
      * @param list<Cte> $ctes

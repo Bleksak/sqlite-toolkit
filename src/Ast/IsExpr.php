@@ -12,9 +12,11 @@ final readonly class IsExpr extends AbstractExpr
         public AbstractExpr $left,
         public ?AbstractExpr $right,
         public IsMode $mode,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|int|float|AbstractExpr $left,

@@ -7,14 +7,10 @@ namespace Bleksak\SqliteParser\Ast;
 /** @api */
 abstract readonly class AbstractAstNode
 {
-    /**
-     * Declared here for the shape, but promoted again by every node in
-     * its own constructor rather than passed up to one here. That is a
-     * call saved per node, and a statement is a few dozen nodes.
-     */
-    public int $start;
-
-    public int $end;
+    public function __construct(
+        public int $start,
+        public int $end,
+    ) {}
 
     abstract public function toQuery(string $indent = '    '): string;
 

@@ -9,9 +9,11 @@ final readonly class IndexHint extends AbstractAstNode
     public function __construct(
         public bool $notIndexed,
         public ?Name $name,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         bool $notIndexed = false,

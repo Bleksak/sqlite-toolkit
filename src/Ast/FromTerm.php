@@ -11,9 +11,11 @@ final readonly class FromTerm extends AbstractAstNode
         public ?Name $alias,
         public ?IndexHint $indexHint,
         public ?Join $join,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(
         string|FromSource|Select $source,

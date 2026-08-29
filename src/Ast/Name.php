@@ -9,9 +9,11 @@ final readonly class Name extends AbstractExpr
     public function __construct(
         public string $text,
         public bool $quoted,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(string $text, bool $quoted = false): self
     {

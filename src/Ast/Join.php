@@ -13,9 +13,11 @@ final readonly class Join extends AbstractAstNode
         public ?AbstractExpr $on,
         /** @var list<Name> */
         public array $using,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public function keyword(): string
     {

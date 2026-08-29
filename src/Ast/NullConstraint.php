@@ -7,11 +7,6 @@ namespace Bleksak\SqliteParser\Ast;
 final readonly class NullConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
-    public function __construct(
-        public int $start,
-        public int $end,
-    ) {}
-
     public static function create(): self
     {
         return new self(0, 0);

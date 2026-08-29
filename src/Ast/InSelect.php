@@ -8,9 +8,11 @@ final readonly class InSelect extends AbstractAstNode implements InRhsInterface
 {
     public function __construct(
         public Select $select,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(Select $select): self
     {

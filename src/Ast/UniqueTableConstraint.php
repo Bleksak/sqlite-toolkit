@@ -13,9 +13,11 @@ final readonly class UniqueTableConstraint extends AbstractAstNode implements
     public function __construct(
         public array $columns,
         public ?ConflictPolicy $onConflict,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<string|int|float|AbstractExpr|SortItem> $columns */
     public static function create(

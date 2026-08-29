@@ -22,9 +22,11 @@ final readonly class CreateTrigger extends AbstractAstNode implements
         public bool $forEachRow,
         public ?AbstractExpr $when,
         public array $body,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     /** @param list<string|(AbstractAstNode&StatementInterface)> $body */
     public static function create(

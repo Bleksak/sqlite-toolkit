@@ -9,9 +9,11 @@ final readonly class AddColumnAction extends AbstractAstNode implements
 {
     public function __construct(
         public ColumnDef $column,
-        public int $start,
-        public int $end,
-    ) {}
+        int $start,
+        int $end,
+    ) {
+        parent::__construct($start, $end);
+    }
 
     public static function create(ColumnDef $column): self
     {
