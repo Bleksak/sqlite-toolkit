@@ -21,6 +21,18 @@ final readonly class Parameter extends AbstractExpr
         parent::__construct($start, $end);
     }
 
+    /**
+     * A parameter is the one thing the walk is looking for, so it
+     * answers with itself rather than being searched for.
+     *
+     * @return list<self>
+     */
+    #[\Override]
+    public function parameters(): array
+    {
+        return [$this];
+    }
+
     public static function create(
         string $name = '',
         string $prefix = ':',
