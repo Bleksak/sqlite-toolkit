@@ -15,10 +15,12 @@ Setup time (≈1.7 s) is excluded; all times are best-of-rounds.
 | Workload (identical 10,000-statement script) | Time | Throughput |
 |---|---|---|
 | SQLite 3.53.4 — `prepare()` only (parse + compile, no execution, no AST) | 54 ms | 185k stmt/s |
-| **This project — parse into a full AST** | **454 ms** | **21.5k stmt/s** |
+| **This project — parse into a full AST** | **343 ms** | **29.2k stmt/s** |
 | SQLite 3.53.4 — `exec()` (parse + compile + execute) | 1,113 ms | 9k stmt/s |
 
 Peak memory: 184 MB; retained ASTs per 10,000-statement run: 61 MB.
+Under the settings in [Configuration](#configuration) the parser row is
+256 ms, 39k stmt/s.
 
 Measured with opcache on and nothing else, which is the floor PHP runs at
 wherever it is deployed. The tracing JIT and preloading are worth about a
