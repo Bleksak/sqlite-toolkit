@@ -6,8 +6,6 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\CachedParser;
-use Bleksak\SqliteParser\MemoryAstCache;
 use Bleksak\SqliteParser\Parser;
 use Bleksak\SqliteParser\ParserInterface;
 
@@ -253,6 +251,6 @@ final class Coerce
     {
         static $parser = null;
 
-        return $parser ??= new CachedParser(new Parser(), new MemoryAstCache());
+        return $parser ??= new Parser();
     }
 }
