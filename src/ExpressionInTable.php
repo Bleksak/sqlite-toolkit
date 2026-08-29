@@ -52,12 +52,12 @@ final class ExpressionInTable implements StateInterface
 
     private function settled(): ExpressionOperator
     {
-        $this->stack->pushOperand(ExpressionInTableBuilder::of(
+        $this->stack->operands[] = ExpressionInTableBuilder::of(
             $this->left,
             $this->not,
             $this->table,
             null,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $this->table->end);
     }

@@ -26,12 +26,12 @@ final class ExpressionCastType implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        $this->stack->pushOperand(new Cast(
+        $this->stack->operands[] = new Cast(
             expr: $this->expr,
             type: $this->type,
             start: $this->start,
             end: $token->end,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }

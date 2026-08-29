@@ -24,7 +24,7 @@ final class PragmaParenSign implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        if (!ExpressionTerm::isTerm($token->kind)) {
+        if (!(ExpressionTerm::KINDS[$token->kind] ?? false)) {
             throw ParseError::unexpected($token);
         }
 

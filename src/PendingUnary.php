@@ -34,11 +34,11 @@ final readonly class PendingUnary implements PendingOperatorInterface
     {
         $operand = $stack->popOperand();
 
-        $stack->pushOperand(new UnaryExpr(
+        $stack->operands[] = new UnaryExpr(
             op: $this->op,
             operand: $operand,
             start: $this->start,
             end: $operand->end,
-        ));
+        );
     }
 }

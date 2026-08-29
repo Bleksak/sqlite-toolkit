@@ -33,12 +33,12 @@ final readonly class PendingBinary implements PendingOperatorInterface
         $right = $stack->popOperand();
         $left = $stack->popOperand();
 
-        $stack->pushOperand(new BinaryExpr(
+        $stack->operands[] = new BinaryExpr(
             op: $this->op,
             left: $left,
             right: $right,
             start: $left->start,
             end: $right->end,
-        ));
+        );
     }
 }

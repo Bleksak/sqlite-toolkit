@@ -38,10 +38,10 @@ final class ExpressionNameDotName implements StateInterface
 
     private function settled(): ExpressionOperator
     {
-        $this->stack->pushOperand(ExpressionPath::path(
+        $this->stack->operands[] = ExpressionPath::path(
             $this->first,
             $this->second,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $this->second->end);
     }

@@ -24,11 +24,11 @@ final class ExpressionExistsClose implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        $this->stack->pushOperand(new Exists(
+        $this->stack->operands[] = new Exists(
             select: $this->select,
             start: $this->start,
             end: $token->end,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }

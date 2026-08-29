@@ -78,7 +78,7 @@ final class ExpressionCallClosed implements StateInterface
 
     private function settled(): ExpressionOperator
     {
-        $this->stack->pushOperand($this->call);
+        $this->stack->operands[] = $this->call;
 
         return new ExpressionOperator($this->stack, $this->call->end);
     }

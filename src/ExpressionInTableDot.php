@@ -25,12 +25,12 @@ final class ExpressionInTableDot implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        $this->stack->pushOperand(ExpressionInTableBuilder::of(
+        $this->stack->operands[] = ExpressionInTableBuilder::of(
             $this->left,
             $this->not,
             $token,
             $this->db,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }

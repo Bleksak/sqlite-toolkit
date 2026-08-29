@@ -43,7 +43,7 @@ final class PragmaEqual implements StateInterface
             );
         }
 
-        if (ExpressionTerm::isTerm($token->kind)) {
+        if (ExpressionTerm::KINDS[$token->kind] ?? false) {
             return new PragmaSet(
                 $this->start,
                 $token->end,

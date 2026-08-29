@@ -38,13 +38,13 @@ final readonly class PendingBetween implements PendingOperatorInterface
         $low = $stack->popOperand();
         $expr = $stack->popOperand();
 
-        $stack->pushOperand(new BetweenExpr(
+        $stack->operands[] = new BetweenExpr(
             expr: $expr,
             low: $low,
             high: $high,
             not: $this->not,
             start: $expr->start,
             end: $high->end,
-        ));
+        );
     }
 }

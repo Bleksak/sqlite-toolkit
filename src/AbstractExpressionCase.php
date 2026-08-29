@@ -24,13 +24,13 @@ abstract class AbstractExpressionCase implements StateInterface
 
     final protected function end(Token $token): ExpressionOperator
     {
-        $this->stack->pushOperand(new CaseExpr(
+        $this->stack->operands[] = new CaseExpr(
             operand: $this->case->operand,
             whens: $this->case->whens,
             elseExpr: $this->case->else,
             start: $this->case->start,
             end: $token->end,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }

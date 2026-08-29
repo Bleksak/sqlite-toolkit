@@ -23,11 +23,11 @@ final class ExpressionNameDotNameDot implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        $this->stack->pushOperand(ExpressionPath::path(
+        $this->stack->operands[] = ExpressionPath::path(
             $this->first,
             $this->second,
             $token,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }

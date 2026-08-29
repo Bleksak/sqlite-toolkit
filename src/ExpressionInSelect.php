@@ -29,7 +29,7 @@ final class ExpressionInSelect implements StateInterface
 
         $frame = $this->stack->closeFrame(empty: true);
 
-        $this->stack->pushOperand(new InExpr(
+        $this->stack->operands[] = new InExpr(
             expr: $this->left,
             rhs: new InSelect(
                 select: $this->select,
@@ -39,7 +39,7 @@ final class ExpressionInSelect implements StateInterface
             not: $this->not,
             start: $this->left->start,
             end: $token->end,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }

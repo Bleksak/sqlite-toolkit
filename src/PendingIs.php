@@ -32,12 +32,12 @@ final readonly class PendingIs implements PendingOperatorInterface
         $right = $stack->popOperand();
         $left = $stack->popOperand();
 
-        $stack->pushOperand(new IsExpr(
+        $stack->operands[] = new IsExpr(
             left: $left,
             right: $right,
             mode: $this->mode,
             start: $left->start,
             end: $right->end,
-        ));
+        );
     }
 }

@@ -31,7 +31,7 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
     #[\Override]
     public function completeCall(Call $call): StateInterface
     {
-        $this->stack->pushOperand(new InExpr(
+        $this->stack->operands[] = new InExpr(
             expr: $this->left,
             rhs: new InTable(
                 name: ExpressionPath::name($this->table),
@@ -43,7 +43,7 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
             not: $this->not,
             start: $this->left->start,
             end: $call->end,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $call->end);
     }

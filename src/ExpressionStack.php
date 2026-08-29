@@ -15,13 +15,13 @@ use Bleksak\SqliteParser\Ast\Vector;
 final class ExpressionStack
 {
     /** @var list<AbstractExpr> */
-    private array $operands = [];
+    public array $operands = [];
 
     /** @var list<PendingOperatorInterface> */
     private array $operators = [];
 
     /** @var list<ExpressionFrame> */
-    private array $frames = [];
+    public array $frames = [];
 
     /**
      * The host travels with the stack rather than beside it through every

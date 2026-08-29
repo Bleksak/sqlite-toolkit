@@ -43,7 +43,7 @@ final class PragmaParen implements StateInterface
             );
         }
 
-        if (ExpressionTerm::isTerm($token->kind)) {
+        if (ExpressionTerm::KINDS[$token->kind] ?? false) {
             return new PragmaParenValue(
                 $this->start,
                 $token->end,

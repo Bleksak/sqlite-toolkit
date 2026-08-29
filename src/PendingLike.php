@@ -40,7 +40,7 @@ final readonly class PendingLike implements PendingOperatorInterface
         $right = $stack->popOperand();
         $left = $stack->popOperand();
 
-        $stack->pushOperand(new LikeExpr(
+        $stack->operands[] = new LikeExpr(
             left: $left,
             right: $right,
             op: $this->op,
@@ -48,6 +48,6 @@ final readonly class PendingLike implements PendingOperatorInterface
             escape: $escape,
             start: $left->start,
             end: $escape->end ?? $right->end,
-        ));
+        );
     }
 }

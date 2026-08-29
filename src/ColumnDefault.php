@@ -52,7 +52,7 @@ final class ColumnDefault implements StateInterface
             );
         }
 
-        if (ExpressionTerm::isTerm($token->kind)) {
+        if (ExpressionTerm::KINDS[$token->kind] ?? false) {
             $this->column->add(new DefaultConstraint(
                 value: ExpressionTerm::of($token, $this->column->numbering),
                 start: $this->constraintStart,

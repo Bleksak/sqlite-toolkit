@@ -25,11 +25,11 @@ final class ExpressionSubquery implements StateInterface
 
         $frame = $this->stack->closeFrame(empty: true);
 
-        $this->stack->pushOperand(new Subquery(
+        $this->stack->operands[] = new Subquery(
             select: $this->select,
             start: $frame->start,
             end: $token->end,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }

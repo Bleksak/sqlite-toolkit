@@ -99,17 +99,21 @@ final class ExpressionOperator implements StateInterface
     {
         $operator = self::BINARY_OPERATORS[$token->kind] ?? null;
 
-        $binary = $operator === null
-            ? self::pointerOperator($token)
-            : new PendingBinary($operator, $operator->precedence());
+        if ($operator === null && $token->kind === Token::KIND_POINTER) {
+            $operator = $token->text === BinaryOperator::ArrowArrow->value
+                ? BinaryOperator::ArrowArrow
+                : BinaryOperator::Arrow;
+        }
 
-        if ($binary !== null) {
-            $this->stack->pushOperator($binary);
+        if ($operator !== null) {
+            $this->stack->pushOperator(
+                new PendingBinary($operator, $operator->precedence()),
+            );
 
             return new ExpressionOperand($this->stack, $token->end);
         }
 
-        if ($this->stack->inFrame()) {
+        if ($this->stack->frames !== []) {
             throw ParseError::unexpected($token);
         }
 
@@ -119,7 +123,7 @@ final class ExpressionOperator implements StateInterface
     #[\Override]
     public function build(): AbstractAstNode
     {
-        if ($this->stack->inFrame()) {
+        if ($this->stack->frames !== []) {
             throw ParseError::incomplete($this->end);
         }
 
@@ -180,7 +184,7 @@ final class ExpressionOperator implements StateInterface
 
     private function order(Token $token): StateInterface
     {
-        $frame = $this->stack->currentFrame();
+        $frame = $this->stack->frames[\count($this->stack->frames) - 1] ?? null;
 
         if (!$frame instanceof CallFrame) {
             return $this->finish()->next($token);
@@ -193,7 +197,7 @@ final class ExpressionOperator implements StateInterface
 
     private function comma(Token $token): StateInterface
     {
-        $frame = $this->stack->currentFrame();
+        $frame = $this->stack->frames[\count($this->stack->frames) - 1] ?? null;
 
         if ($frame === null) {
             return $this->finish()->next($token);
@@ -213,7 +217,7 @@ final class ExpressionOperator implements StateInterface
 
     private function close(Token $token): StateInterface
     {
-        $frame = $this->stack->currentFrame();
+        $frame = $this->stack->frames[\count($this->stack->frames) - 1] ?? null;
 
         if ($frame === null) {
             return $this->finish()->next($token);
@@ -227,10 +231,10 @@ final class ExpressionOperator implements StateInterface
 
         $this->stack->closeFrame();
 
-        $this->stack->pushOperand(ExpressionFrameBuilder::of(
+        $this->stack->operands[] = ExpressionFrameBuilder::of(
             $frame,
             $token->end,
-        ));
+        );
 
         return new self($this->stack, $token->end);
     }
@@ -255,17 +259,4 @@ final class ExpressionOperator implements StateInterface
         Token::KIND_PERCENT => BinaryOperator::Modulo,
         Token::KIND_CONCAT => BinaryOperator::Concat,
     ];
-
-    private static function pointerOperator(Token $token): ?PendingBinary
-    {
-        if ($token->kind !== Token::KIND_POINTER) {
-            return null;
-        }
-
-        $operator = $token->text === BinaryOperator::ArrowArrow->value
-            ? BinaryOperator::ArrowArrow
-            : BinaryOperator::Arrow;
-
-        return new PendingBinary($operator, $operator->precedence());
-    }
 }

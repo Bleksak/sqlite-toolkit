@@ -47,7 +47,7 @@ final class ExpressionName implements StateInterface
 
     private function settled(): ExpressionOperator
     {
-        $this->stack->pushOperand(ExpressionPath::name($this->name));
+        $this->stack->operands[] = ExpressionPath::name($this->name);
 
         return new ExpressionOperator($this->stack, $this->name->end);
     }

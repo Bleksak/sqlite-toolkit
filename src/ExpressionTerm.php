@@ -24,7 +24,7 @@ final class ExpressionTerm
      *
      * @var array<Token::KIND_*, true>
      */
-    private const array KINDS = [
+    public const array KINDS = [
         Token::KIND_INTEGER => true,
         Token::KIND_REAL => true,
         Token::KIND_STRING_LITERAL => true,

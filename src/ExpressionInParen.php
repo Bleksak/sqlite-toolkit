@@ -21,10 +21,10 @@ final class ExpressionInParen implements StateInterface
         if ($token->kind === Token::KIND_RIGHT_PAREN) {
             $frame = $this->stack->closeFrame(empty: true);
 
-            $this->stack->pushOperand(ExpressionFrameBuilder::of(
+            $this->stack->operands[] = ExpressionFrameBuilder::of(
                 $frame,
                 $token->end,
-            ));
+            );
 
             return new ExpressionOperator($this->stack, $token->end);
         }

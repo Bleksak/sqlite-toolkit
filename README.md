@@ -25,10 +25,7 @@ wherever it is deployed. The tracing JIT and preloading are worth about a
 quarter between them and are not in this row — see
 [Configuration](#configuration).
 
-The parser row was re-measured after the parser became a state machine.
-It is slower than the recursive-descent parser it replaced and uses less
-memory. Of that time, about a quarter is lexing and three quarters the
-state machine. The two SQLite rows are unchanged.
+About a fifth of that time is lexing and the rest the state machine.
 
 ### Environment
 

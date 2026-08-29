@@ -94,7 +94,7 @@ final class ExpressionOperand implements StateInterface
 
     private function operand(Token $token): StateInterface
     {
-        if (ExpressionTerm::isTerm($token->kind)) {
+        if (ExpressionTerm::KINDS[$token->kind] ?? false) {
             return $this->term($token);
         }
 
@@ -105,10 +105,10 @@ final class ExpressionOperand implements StateInterface
 
     private function term(Token $token): ExpressionOperator
     {
-        $this->stack->pushOperand(ExpressionTerm::of(
+        $this->stack->operands[] = ExpressionTerm::of(
             $token,
             $this->stack->numbering,
-        ));
+        );
 
         return new ExpressionOperator($this->stack, $token->end);
     }
