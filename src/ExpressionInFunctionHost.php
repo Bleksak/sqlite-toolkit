@@ -45,7 +45,7 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
             end: $call->end,
         );
 
-        return ExpressionOperator::of($this->stack, $call->end);
+        return ExpressionState::operator($this->stack, $call->end);
     }
 
     public static function begin(

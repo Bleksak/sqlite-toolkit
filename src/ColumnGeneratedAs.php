@@ -27,7 +27,7 @@ final class ColumnGeneratedAs implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(
                 new ColumnGeneratedHost(
                     $this->host,

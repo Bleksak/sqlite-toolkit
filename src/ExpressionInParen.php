@@ -27,7 +27,7 @@ final class ExpressionInParen implements StateInterface
 
             $this->stack->operands[] = ExpressionFrameBuilder::of($frame, $end);
 
-            return ExpressionOperator::of($this->stack, $end);
+            return ExpressionState::operator($this->stack, $end);
         }
 
         if ($kind === Token::KIND_SELECT) {
@@ -41,7 +41,7 @@ final class ExpressionInParen implements StateInterface
             )->next($kind, $text, $start, $end);
         }
 
-        return ExpressionOperand::of($this->stack, $this->end)->next(
+        return ExpressionState::operand($this->stack, $this->end)->next(
             $kind,
             $text,
             $start,

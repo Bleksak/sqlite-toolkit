@@ -23,56 +23,16 @@ final class ExpressionNot implements StateInterface
         int $start,
         int $end,
     ): StateInterface {
-        $operator = ExpressionOperator::of($this->stack, $this->end);
+        $operator = ExpressionState::operator($this->stack, $this->end);
 
         return match ($kind) {
-            Token::KIND_NULL => $operator->postfix(
-                IsMode::NotNull,
-                $kind,
-                $text,
-                $start,
-                $end,
-            ),
-            Token::KIND_BETWEEN => $operator->between(
-                $kind,
-                $text,
-                $start,
-                $end,
-                true,
-            ),
-            Token::KIND_IN => $operator->in($kind, $text, $start, $end, true),
-            Token::KIND_LIKE => $operator->like(
-                LikeOp::Like,
-                $kind,
-                $text,
-                $start,
-                $end,
-                true,
-            ),
-            Token::KIND_GLOB => $operator->like(
-                LikeOp::Glob,
-                $kind,
-                $text,
-                $start,
-                $end,
-                true,
-            ),
-            Token::KIND_REGEXP => $operator->like(
-                LikeOp::Regexp,
-                $kind,
-                $text,
-                $start,
-                $end,
-                true,
-            ),
-            Token::KIND_MATCH => $operator->like(
-                LikeOp::Match,
-                $kind,
-                $text,
-                $start,
-                $end,
-                true,
-            ),
+            Token::KIND_NULL => $operator->postfix(IsMode::NotNull, $end),
+            Token::KIND_BETWEEN => $operator->between($end, true),
+            Token::KIND_IN => $operator->in($end, true),
+            Token::KIND_LIKE => $operator->like(LikeOp::Like, $end, true),
+            Token::KIND_GLOB => $operator->like(LikeOp::Glob, $end, true),
+            Token::KIND_REGEXP => $operator->like(LikeOp::Regexp, $end, true),
+            Token::KIND_MATCH => $operator->like(LikeOp::Match, $end, true),
             default => throw ParseError::unexpected($text, $start),
         };
     }

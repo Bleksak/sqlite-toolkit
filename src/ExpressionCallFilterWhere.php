@@ -26,7 +26,7 @@ final class ExpressionCallFilterWhere implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(
                 new ExpressionCallFilterHost($this->stack, $this->call),
                 $this->stack->numbering,

@@ -56,7 +56,7 @@ final class ExpressionInTable implements StateInterface
         return $this->settled()->build();
     }
 
-    private function settled(): ExpressionOperator
+    private function settled(): ExpressionState
     {
         $this->stack->operands[] = ExpressionInTableBuilder::of(
             $this->left,
@@ -65,6 +65,6 @@ final class ExpressionInTable implements StateInterface
             null,
         );
 
-        return ExpressionOperator::of($this->stack, $this->table->end);
+        return ExpressionState::operator($this->stack, $this->table->end);
     }
 }

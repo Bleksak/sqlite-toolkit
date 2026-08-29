@@ -26,7 +26,7 @@ final class TableCheck implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(
                 new TableCheckHost($this->body, $this->constraintStart),
                 $this->body->create->numbering,

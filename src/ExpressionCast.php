@@ -26,7 +26,7 @@ final class ExpressionCast implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(
                 new ExpressionCastHost($this->stack, $this->start),
                 $this->stack->numbering,

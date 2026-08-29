@@ -18,9 +18,9 @@ final readonly class DetachHost implements ExpressionHostInterface
         return new DetachNamed($this->start, $expr->end, $expr);
     }
 
-    public static function begin(int $start, int $end): ExpressionOperand
+    public static function begin(int $start, int $end): ExpressionState
     {
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(new self($start)),
             $end,
         );

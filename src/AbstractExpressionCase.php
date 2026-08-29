@@ -26,7 +26,7 @@ abstract class AbstractExpressionCase implements StateInterface
         string $text,
         int $start,
         int $end,
-    ): ExpressionOperator {
+    ): ExpressionState {
         $this->stack->operands[] = new CaseExpr(
             operand: $this->case->operand,
             whens: $this->case->whens,
@@ -35,14 +35,14 @@ abstract class AbstractExpressionCase implements StateInterface
             end: $end,
         );
 
-        return ExpressionOperator::of($this->stack, $end);
+        return ExpressionState::operator($this->stack, $end);
     }
 
     final protected function branch(
         ExpressionHostInterface $host,
         int $end,
-    ): ExpressionOperand {
-        return ExpressionOperand::of(
+    ): ExpressionState {
+        return ExpressionState::operand(
             new ExpressionStack($host, $this->stack->numbering),
             $end,
         );

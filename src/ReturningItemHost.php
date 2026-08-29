@@ -75,8 +75,8 @@ final readonly class ReturningItemHost implements StarHostInterface
         array $items,
         ParameterNumbering $numbering,
         int $end,
-    ): ExpressionOperand {
-        return ExpressionOperand::of(
+    ): ExpressionState {
+        return ExpressionState::operand(
             new ExpressionStack(
                 new self($host, $items, $numbering),
                 $numbering,

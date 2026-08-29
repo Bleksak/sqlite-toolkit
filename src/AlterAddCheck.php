@@ -28,7 +28,7 @@ final class AlterAddCheck implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(
                 new AlterCheckHost(
                     $this->context,

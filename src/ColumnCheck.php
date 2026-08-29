@@ -27,7 +27,7 @@ final class ColumnCheck implements StateInterface
             throw ParseError::unexpected($text, $start);
         }
 
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(
                 new ColumnCheckHost(
                     $this->host,

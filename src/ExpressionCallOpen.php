@@ -52,7 +52,7 @@ final class ExpressionCallOpen implements StateInterface
                 $this->frame,
                 $end,
             ),
-            default => ExpressionOperand::of($this->stack, $this->end)->next(
+            default => ExpressionState::operand($this->stack, $this->end)->next(
                 $kind,
                 $text,
                 $start,

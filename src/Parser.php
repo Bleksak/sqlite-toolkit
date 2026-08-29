@@ -65,9 +65,7 @@ final class Parser implements ParserInterface
             $nodes[] = $state->build();
         }
 
-        ExpressionOperator::release();
-        ExpressionOperand::release();
-        ExpressionName::release();
+        ExpressionState::release();
 
         return $nodes;
     }

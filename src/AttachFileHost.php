@@ -18,9 +18,9 @@ final readonly class AttachFileHost implements ExpressionHostInterface
         return new AttachFile($this->start, $expr->end, $expr);
     }
 
-    public static function begin(int $start, int $end): ExpressionOperand
+    public static function begin(int $start, int $end): ExpressionState
     {
-        return ExpressionOperand::of(
+        return ExpressionState::operand(
             new ExpressionStack(new self($start)),
             $end,
         );

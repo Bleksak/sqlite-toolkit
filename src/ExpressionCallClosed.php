@@ -77,10 +77,10 @@ final class ExpressionCallClosed implements StateInterface
         );
     }
 
-    private function settled(): ExpressionOperator
+    private function settled(): ExpressionState
     {
         $this->stack->operands[] = $this->call;
 
-        return ExpressionOperator::of($this->stack, $this->call->end);
+        return ExpressionState::operator($this->stack, $this->call->end);
     }
 }

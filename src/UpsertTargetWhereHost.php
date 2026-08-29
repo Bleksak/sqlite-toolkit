@@ -27,8 +27,8 @@ final readonly class UpsertTargetWhereHost implements ExpressionHostInterface
         InsertContext $context,
         UpsertContext $upsert,
         int $end,
-    ): ExpressionOperand {
-        return ExpressionOperand::of(
+    ): ExpressionState {
+        return ExpressionState::operand(
             new ExpressionStack(
                 new self($context, $upsert),
                 $context->numbering,

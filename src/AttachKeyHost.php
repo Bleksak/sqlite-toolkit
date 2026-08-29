@@ -32,8 +32,8 @@ final readonly class AttachKeyHost implements ExpressionHostInterface
         AbstractExpr $filename,
         Name $alias,
         int $end,
-    ): ExpressionOperand {
-        return ExpressionOperand::of(
+    ): ExpressionState {
+        return ExpressionState::operand(
             new ExpressionStack(new self($start, $filename, $alias)),
             $end,
         );

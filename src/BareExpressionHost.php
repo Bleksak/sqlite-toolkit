@@ -14,8 +14,8 @@ final readonly class BareExpressionHost implements ExpressionHostInterface
         return new BareExpressionComplete($expr);
     }
 
-    public static function begin(): ExpressionOperand
+    public static function begin(): ExpressionState
     {
-        return ExpressionOperand::of(new ExpressionStack(new self()), 0);
+        return ExpressionState::operand(new ExpressionStack(new self()), 0);
     }
 }
