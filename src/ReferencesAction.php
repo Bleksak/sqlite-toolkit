@@ -18,32 +18,30 @@ final class ReferencesAction implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $action = ForeignKeyActionWord::single($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $action = ForeignKeyActionWord::single($kind, $text, $start, $end);
 
         if ($action === null) {
-            if (
-                $token->kind !== Token::KIND_SET
-                && $token->kind !== Token::KIND_NO
-            ) {
-                throw ParseError::unexpected($token);
+            if ($kind !== Token::KIND_SET && $kind !== Token::KIND_NO) {
+                throw ParseError::unexpected($text, $start);
             }
 
             return new ReferencesActionWord(
                 $this->host,
-                $token->end,
+                $end,
                 $this->key,
                 $this->event,
-                $token,
+                $kind,
+                $start,
             );
         }
 
-        return new ReferencesTable(
-            $this->host,
-            $token->end,
-            $this->applied($action),
-        );
+        return new ReferencesTable($this->host, $end, $this->applied($action));
     }
 
     #[\Override]

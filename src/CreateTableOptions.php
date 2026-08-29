@@ -16,21 +16,30 @@ final class CreateTableOptions extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_SEMICOLON) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_SEMICOLON) {
             return $this->semicolon();
         }
 
-        if ($token->kind === Token::KIND_COMMA) {
-            return new CreateTableOption($this->body, $token->end);
+        if ($kind === Token::KIND_COMMA) {
+            return new CreateTableOption($this->body, $end);
         }
 
         if ($this->body->options !== []) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new CreateTableOption($this->body, $this->end)->next($token);
+        return new CreateTableOption($this->body, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

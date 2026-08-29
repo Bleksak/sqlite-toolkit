@@ -23,20 +23,24 @@ final class DropNamed extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_DOT && $this->db === null) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DOT && $this->db === null) {
             return new DropDot(
                 $this->start,
-                $token->end,
+                $end,
                 $this->kind,
                 $this->ifExists,
                 $this->name,
             );
         }
 
-        if ($token->kind !== Token::KIND_SEMICOLON) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_SEMICOLON) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return $this->semicolon();

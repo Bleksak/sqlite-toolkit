@@ -15,16 +15,17 @@ final class DeleteStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_FROM) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_FROM) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new TargetTableStart(
-            new DeleteTargetHost($this->context),
-            $token->end,
-        );
+        return new TargetTableStart(new DeleteTargetHost($this->context), $end);
     }
 
     #[\Override]

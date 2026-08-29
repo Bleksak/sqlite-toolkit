@@ -17,16 +17,20 @@ final class ColumnGenerated implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_ALWAYS) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_ALWAYS) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ColumnGeneratedAlways(
             $this->host,
             $this->column,
-            $token->end,
+            $end,
             $this->constraintStart,
         );
     }

@@ -6,8 +6,19 @@ namespace Bleksak\SqliteParser\Lexer;
 
 use Bleksak\SqliteParser\ParseError;
 
-final readonly class Lexer implements LexerInterface
+final class Lexer implements LexerInterface
 {
+    /**
+     * Where a scanner leaves the token it just read. Scanners return the
+     * offset they stopped at and put the kind and the text here, so a
+     * token crosses from the lexer to the parser without an object.
+     *
+     * @var Token::KIND_*
+     */
+    private int $kind = Token::KIND_IDENTIFIER;
+
+    private string $text = '';
+
     /** @var array<string, Token::KIND_*> */
     private const array WORDS = Token::KEYWORDS
         + [
@@ -131,6 +142,31 @@ final readonly class Lexer implements LexerInterface
     #[\Override]
     public function tokenChunks(): \Generator
     {
+        foreach ($this->scan() as $chunk) {
+            yield $chunk->tokens();
+        }
+    }
+
+    /** @return \Generator<int, Token, mixed, mixed> */
+    #[\Override]
+    public function tokens(): \Generator
+    {
+        foreach ($this->scan() as $chunk) {
+            foreach ($chunk->tokens() as $token) {
+                yield $token;
+            }
+        }
+    }
+
+    /**
+     * The parser's way in: a token is four scalars in four parallel
+     * arrays, so reading one costs nothing to allocate.
+     *
+     * @return \Generator<int, TokenChunk, mixed, mixed>
+     */
+    #[\Override]
+    public function scan(): \Generator
+    {
         /** @var array<string, int>|null $scanners */
         static $scanners = null;
         $scanners ??= self::scanners();
@@ -138,10 +174,15 @@ final readonly class Lexer implements LexerInterface
         $sql = $this->sql;
         $len = \strlen($sql);
         $pos = 0;
-        /** @var Token|null $prev */
-        $prev = null;
-        /** @var list<Token> $tokens */
-        $tokens = [];
+        $prevKind = Token::KIND_IDENTIFIER;
+        /** @var list<Token::KIND_*> $kinds */
+        $kinds = [];
+        /** @var list<string> $texts */
+        $texts = [];
+        /** @var list<int> $starts */
+        $starts = [];
+        /** @var list<int> $ends */
+        $ends = [];
         $count = 0;
 
         if (\strncmp($sql, "\xEF\xBB\xBF", 3) === 0) {
@@ -149,70 +190,63 @@ final readonly class Lexer implements LexerInterface
         }
 
         while ($pos < $len) {
-            $c = $sql[$pos];
-            $scan = $scanners[$c];
+            $pos += \strspn($sql, self::WHITESPACE_BYTES, $pos);
 
-            if ($scan === self::SCAN_SPACE) {
-                $pos++;
-
-                if ($pos >= $len) {
-                    break;
-                }
-
-                $c = $sql[$pos];
-                $scan = $scanners[$c];
-
-                if ($scan === self::SCAN_SPACE) {
-                    $pos += \strspn($sql, self::WHITESPACE_BYTES, $pos);
-
-                    if ($pos >= $len) {
-                        break;
-                    }
-
-                    $c = $sql[$pos];
-                    $scan = $scanners[$c];
-                }
+            if ($pos >= $len) {
+                break;
             }
 
-            switch ($scan) {
+            $c = $sql[$pos];
+            $start = $pos;
+
+            switch ($scanners[$c]) {
                 case self::SCAN_WORD:
-                    $token = $this->scanWord($sql, $len, $pos, $prev);
+                    $pos = $this->scanWord($sql, $len, $pos, $prevKind);
 
                     break;
                 case self::SCAN_SIMPLE:
-                    $token = new Token(self::SIMPLE[$c], $c, $pos, $pos + 1);
+                    $this->kind = self::SIMPLE[$c];
+                    $this->text = $c;
+                    $pos++;
 
                     break;
                 case self::SCAN_BLOB_OR_WORD:
-                    $token =
+                    $pos =
                         ($pos + 1) < $len && $sql[$pos + 1] === "'"
                             ? $this->scanBlob($sql, $len, $pos)
-                            : $this->scanWord($sql, $len, $pos, $prev);
+                            : $this->scanWord($sql, $len, $pos, $prevKind);
 
                     break;
                 case self::SCAN_DIGIT:
-                    $token = $this->scanNumber($sql, $len, $pos);
+                    $pos = $this->scanNumber($sql, $len, $pos);
 
                     break;
                 case self::SCAN_QUOTE:
-                    $token = $this->scanQuoted($sql, $len, $pos);
+                    $pos = $this->scanQuoted($sql, $len, $pos);
 
                     break;
                 case self::SCAN_VARIABLE:
-                    $token = $this->scanVariable($sql, $len, $pos);
+                    $pos = $this->scanVariable($sql, $len, $pos);
 
                     break;
                 case self::SCAN_BRACKET:
-                    $token = $this->scanBracket($sql, $len, $pos);
+                    $pos = $this->scanBracket($sql, $len, $pos);
 
                     break;
                 case self::SCAN_DOT:
-                    $token =
+                    if (
                         ($pos + 1) < $len
                         && $sql[$pos + 1] >= '0'
                         && $sql[$pos + 1] <= '9'
-                            ? $this->scanNumber($sql, $len, $pos)
-                            : new Token(Token::KIND_DOT, '.', $pos, $pos + 1);
+                    ) {
+                        $pos = $this->scanNumber($sql, $len, $pos);
+
+                        break;
+                    }
+
+                    $this->kind = Token::KIND_DOT;
+                    $this->text = '.';
+                    $pos++;
 
                     break;
                 case self::SCAN_MINUS:
@@ -224,7 +258,7 @@ final readonly class Lexer implements LexerInterface
                         continue 2;
                     }
 
-                    $token = $this->scanMinus($sql, $len, $pos, $next);
+                    $pos = $this->scanMinus($sql, $len, $pos, $next);
 
                     break;
                 case self::SCAN_SLASH:
@@ -234,46 +268,46 @@ final readonly class Lexer implements LexerInterface
                         continue 2;
                     }
 
-                    $token = new Token(Token::KIND_SLASH, '/', $pos, $pos + 1);
+                    $this->kind = Token::KIND_SLASH;
+                    $this->text = '/';
+                    $pos++;
 
                     break;
                 default:
-                    $token = $this->scanOperator(
+                    $pos = $this->scanOperator(
                         $sql,
                         $pos,
                         ($pos + 1) < $len ? $sql[$pos + 1] : '',
-                    ) ?? throw new ParseError(
+                    );
+
+                    if ($pos === -1) {
+                        throw new ParseError(
                             \sprintf('unrecognized token: %s', $c),
-                            $pos,
+                            $start,
                             $c,
                         );
+                    }
             }
 
-            $pos = $token->end;
-            $prev = $token;
-            $tokens[] = $token;
+            $prevKind = $this->kind;
+            $kinds[$count] = $prevKind;
+            $texts[$count] = $this->text;
+            $starts[$count] = $start;
+            $ends[$count] = $pos;
 
             if (++$count === self::CHUNK_SIZE) {
-                yield $tokens;
+                yield new TokenChunk($kinds, $texts, $starts, $ends, $count);
 
-                $tokens = [];
+                $kinds = [];
+                $texts = [];
+                $starts = [];
+                $ends = [];
                 $count = 0;
             }
         }
 
-        if ($tokens !== []) {
-            yield $tokens;
-        }
-    }
-
-    /** @return \Generator<int, Token, mixed, mixed> */
-    #[\Override]
-    public function tokens(): \Generator
-    {
-        foreach ($this->tokenChunks() as $chunk) {
-            foreach ($chunk as $token) {
-                yield $token;
-            }
+        if ($count !== 0) {
+            yield new TokenChunk($kinds, $texts, $starts, $ends, $count);
         }
     }
 
@@ -281,8 +315,8 @@ final readonly class Lexer implements LexerInterface
         string $sql,
         int $len,
         int $pos,
-        ?Token $prev,
-    ): Token {
+        int $prevKind,
+    ): int {
         $end = $pos + 1 + \strspn($sql, self::IDENTIFIER_BYTES, $pos + 1);
 
         if ($end < $len && $sql[$end] >= "\x80") {
@@ -293,25 +327,28 @@ final readonly class Lexer implements LexerInterface
         $kind = self::WORDS[\strtolower($text)] ?? Token::KIND_IDENTIFIER;
 
         if (self::CONTEXT_KEYWORDS[$kind] ?? false) {
-            $kind = $this->isContextKeyword($kind, $prev, $sql, $len, $end)
+            $kind = $this->isContextKeyword($kind, $prevKind, $sql, $len, $end)
                 ? $kind
                 : Token::KIND_IDENTIFIER;
         }
 
-        return new Token($kind, $text, $pos, $end);
+        $this->kind = $kind;
+        $this->text = $text;
+
+        return $end;
     }
 
     /** @param Token::KIND_* $kind */
     private function isContextKeyword(
         int $kind,
-        ?Token $prev,
+        int $prevKind,
         string $sql,
         int $len,
         int $pos,
     ): bool {
         if ($kind === Token::KIND_FILTER) {
             return (
-                $prev?->kind === Token::KIND_RIGHT_PAREN
+                $prevKind === Token::KIND_RIGHT_PAREN
                 && $this->peek($sql, $len, $pos)->kind
                 === Token::KIND_LEFT_PAREN
             );
@@ -321,7 +358,7 @@ final readonly class Lexer implements LexerInterface
             $next = $this->peek($sql, $len, $pos)->kind;
 
             return (
-                $prev?->kind === Token::KIND_RIGHT_PAREN
+                $prevKind === Token::KIND_RIGHT_PAREN
                 && (
                     $next === Token::KIND_LEFT_PAREN
                     || $next === Token::KIND_IDENTIFIER
@@ -411,7 +448,7 @@ final readonly class Lexer implements LexerInterface
         return $pos;
     }
 
-    private function scanNumber(string $sql, int $len, int $start): Token
+    private function scanNumber(string $sql, int $len, int $start): int
     {
         $pos = $start;
         $sawDot = false;
@@ -492,22 +529,26 @@ final readonly class Lexer implements LexerInterface
         }
 
         if ($sawHex) {
-            return new Token(
-                Token::KIND_INTEGER,
-                (string) \hexdec($text),
-                $start,
-                $pos,
-            );
+            $this->kind = Token::KIND_INTEGER;
+            $this->text = (string) \hexdec($text);
+
+            return $pos;
         }
 
         if (!$sawDot && !$sawExp) {
-            return new Token(Token::KIND_INTEGER, $text, $start, $pos);
+            $this->kind = Token::KIND_INTEGER;
+            $this->text = $text;
+
+            return $pos;
         }
 
-        return new Token(Token::KIND_REAL, $text, $start, $pos);
+        $this->kind = Token::KIND_REAL;
+        $this->text = $text;
+
+        return $pos;
     }
 
-    private function scanVariable(string $sql, int $len, int $start): Token
+    private function scanVariable(string $sql, int $len, int $start): int
     {
         if ($sql[$start] === '?') {
             $pos = $start + 1;
@@ -517,7 +558,10 @@ final readonly class Lexer implements LexerInterface
 
             $text = \substr($sql, $start, $pos - $start);
 
-            return new Token(Token::KIND_VARIABLE, $text, $start, $pos);
+            $this->kind = Token::KIND_VARIABLE;
+            $this->text = $text;
+
+            return $pos;
         }
 
         $pos = $start + 1;
@@ -563,26 +607,25 @@ final readonly class Lexer implements LexerInterface
 
         $text = \substr($sql, $start, $pos - $start);
 
-        return new Token(Token::KIND_VARIABLE, $text, $start, $pos);
+        $this->kind = Token::KIND_VARIABLE;
+        $this->text = $text;
+
+        return $pos;
     }
 
-    private function scanQuoted(string $sql, int $len, int $start): Token
+    private function scanQuoted(string $sql, int $len, int $start): int
     {
         $q = $sql[$start];
         $end = $this->closingQuote($sql, $len, $start, $q);
 
-        $kind = match ($q) {
+        $this->kind = match ($q) {
             "'" => Token::KIND_STRING_LITERAL,
             '"' => Token::KIND_DOUBLE_QUOTED,
             default => Token::KIND_BACKQUOTED,
         };
+        $this->text = \substr($sql, $start, $end - $start);
 
-        return new Token(
-            $kind,
-            \substr($sql, $start, $end - $start),
-            $start,
-            $end,
-        );
+        return $end;
     }
 
     private function closingQuote(
@@ -610,7 +653,7 @@ final readonly class Lexer implements LexerInterface
         );
     }
 
-    private function scanBracket(string $sql, int $_len, int $start): Token
+    private function scanBracket(string $sql, int $_len, int $start): int
     {
         $close = \strpos($sql, ']', $start + 1);
         if ($close === false) {
@@ -621,15 +664,13 @@ final readonly class Lexer implements LexerInterface
             );
         }
 
-        return new Token(
-            Token::KIND_BRACKET,
-            \substr($sql, $start, $close + 1 - $start),
-            $start,
-            $close + 1,
-        );
+        $this->kind = Token::KIND_BRACKET;
+        $this->text = \substr($sql, $start, $close + 1 - $start);
+
+        return $close + 1;
     }
 
-    private function scanBlob(string $sql, int $len, int $start): Token
+    private function scanBlob(string $sql, int $len, int $start): int
     {
         $bodyStart = $start + 2;
         $pos = $bodyStart + \strspn($sql, self::HEX_DIGITS, $bodyStart);
@@ -654,12 +695,10 @@ final readonly class Lexer implements LexerInterface
             );
         }
 
-        return new Token(
-            Token::KIND_BLOB,
-            \substr($sql, $start, $pos + 1 - $start),
-            $start,
-            $pos + 1,
-        );
+        $this->kind = Token::KIND_BLOB;
+        $this->text = \substr($sql, $start, $pos + 1 - $start);
+
+        return $pos + 1;
     }
 
     /**
@@ -667,66 +706,66 @@ final readonly class Lexer implements LexerInterface
      * alone. Everything shorter than this is a {@see self::SIMPLE} byte
      * or has its own scanner.
      */
-    private function scanOperator(string $sql, int $start, string $next): ?Token
+    /**
+     * The operators the scanner table cannot settle on the leading byte
+     * alone. Returns the offset it stopped at, or -1 for a byte that
+     * starts nothing.
+     */
+    private function scanOperator(string $sql, int $start, string $next): int
     {
-        return match ($sql[$start]) {
-            '|' => $next === '|'
-                ? new Token(Token::KIND_CONCAT, '||', $start, $start + 2)
-                : new Token(Token::KIND_BIT_OR, '|', $start, $start + 1),
-            '=' => $next === '='
-                ? new Token(Token::KIND_EQUAL, '==', $start, $start + 2)
-                : new Token(Token::KIND_EQUAL, '=', $start, $start + 1),
-            '!' => $next === '='
-                ? new Token(Token::KIND_NOT_EQUAL, '!=', $start, $start + 2)
-                : throw new ParseError('unrecognized token: !', $start, '!'),
-            '<' => match ($next) {
-                '<' => new Token(
-                    Token::KIND_LEFT_SHIFT,
-                    '<<',
-                    $start,
-                    $start + 2,
-                ),
-                '=' => new Token(
-                    Token::KIND_LESS_EQUAL,
-                    '<=',
-                    $start,
-                    $start + 2,
-                ),
-                '>' => new Token(
-                    Token::KIND_NOT_EQUAL,
-                    '<>',
-                    $start,
-                    $start + 2,
-                ),
-                default => new Token(
-                    Token::KIND_LESS_THAN,
-                    '<',
-                    $start,
-                    $start + 1,
-                ),
-            },
-            '>' => match ($next) {
-                '>' => new Token(
-                    Token::KIND_RIGHT_SHIFT,
-                    '>>',
-                    $start,
-                    $start + 2,
-                ),
-                '=' => new Token(
-                    Token::KIND_GREATER_EQUAL,
-                    '>=',
-                    $start,
-                    $start + 2,
-                ),
-                default => new Token(
-                    Token::KIND_GREATER_THAN,
-                    '>',
-                    $start,
-                    $start + 1,
-                ),
-            },
-            default => null,
-        };
+        switch ($sql[$start]) {
+            case '|':
+                return $next === '|'
+                    ? $this->took(Token::KIND_CONCAT, '||', $start + 2)
+                    : $this->took(Token::KIND_BIT_OR, '|', $start + 1);
+            case '=':
+                return $next === '='
+                    ? $this->took(Token::KIND_EQUAL, '==', $start + 2)
+                    : $this->took(Token::KIND_EQUAL, '=', $start + 1);
+            case '!':
+                return $next === '='
+                    ? $this->took(Token::KIND_NOT_EQUAL, '!=', $start + 2)
+                    : -1;
+            case '<':
+                return match ($next) {
+                    '<' => $this->took(
+                        Token::KIND_LEFT_SHIFT,
+                        '<<',
+                        $start + 2,
+                    ),
+                    '=' => $this->took(
+                        Token::KIND_LESS_EQUAL,
+                        '<=',
+                        $start + 2,
+                    ),
+                    '>' => $this->took(Token::KIND_NOT_EQUAL, '<>', $start + 2),
+                    default => $this->took(
+                        Token::KIND_LESS_THAN,
+                        '<',
+                        $start + 1,
+                    ),
+                };
+            case '>':
+                return match ($next) {
+                    '>' => $this->took(
+                        Token::KIND_RIGHT_SHIFT,
+                        '>>',
+                        $start + 2,
+                    ),
+                    '=' => $this->took(
+                        Token::KIND_GREATER_EQUAL,
+                        '>=',
+                        $start + 2,
+                    ),
+                    default => $this->took(
+                        Token::KIND_GREATER_THAN,
+                        '>',
+                        $start + 1,
+                    ),
+                };
+            default:
+                return -1;
+        }
     }
 
     private function scanMinus(
@@ -734,14 +773,23 @@ final readonly class Lexer implements LexerInterface
         int $len,
         int $start,
         string $next,
-    ): Token {
+    ): int {
         if ($next !== '>') {
-            return new Token(Token::KIND_MINUS, '-', $start, $start + 1);
+            return $this->took(Token::KIND_MINUS, '-', $start + 1);
         }
 
         return ($start + 2) < $len && $sql[$start + 2] === '>'
-            ? new Token(Token::KIND_POINTER, '->>', $start, $start + 3)
-            : new Token(Token::KIND_POINTER, '->', $start, $start + 2);
+            ? $this->took(Token::KIND_POINTER, '->>', $start + 3)
+            : $this->took(Token::KIND_POINTER, '->', $start + 2);
+    }
+
+    /** @param Token::KIND_* $kind */
+    private function took(int $kind, string $text, int $end): int
+    {
+        $this->kind = $kind;
+        $this->text = $text;
+
+        return $end;
     }
 
     private function skipLineComment(string $sql, int $len, int $pos): int

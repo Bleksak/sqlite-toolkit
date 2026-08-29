@@ -28,14 +28,13 @@ final readonly class VirtualTableArgument extends AbstractAstNode
         $this->end = $end;
     }
 
-    public static function of(Token $token): self
-    {
-        return new self(
-            kind: $token->kind,
-            text: $token->text,
-            start: $token->start,
-            end: $token->end,
-        );
+    public static function of(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): self {
+        return new self(kind: $kind, text: $text, start: $start, end: $end);
     }
 
     #[\Override]

@@ -21,10 +21,14 @@ final class ExpressionInSelect implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $frame = $this->stack->closeFrame(empty: true);
@@ -34,14 +38,14 @@ final class ExpressionInSelect implements StateInterface
             rhs: new InSelect(
                 select: $this->select,
                 start: $frame->start,
-                end: $token->end,
+                end: $end,
             ),
             not: $this->not,
             start: $this->left->start,
-            end: $token->end,
+            end: $end,
         );
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
     #[\Override]

@@ -20,10 +20,14 @@ final class CreateTableAsSelect extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_SEMICOLON) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_SEMICOLON) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return $this->semicolon();

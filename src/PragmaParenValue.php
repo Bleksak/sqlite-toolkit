@@ -21,15 +21,19 @@ final class PragmaParenValue implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new PragmaSet(
             $this->start,
-            $token->end,
+            $end,
             $this->name,
             $this->db,
             $this->value,

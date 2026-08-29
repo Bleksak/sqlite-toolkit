@@ -8,7 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InTable;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteParser\Ast\Name;
 
 final readonly class ExpressionInFunctionHost implements CallHostInterface
 {
@@ -16,8 +16,8 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
         public ExpressionStack $stack,
         public AbstractExpr $left,
         public bool $not,
-        public Token $table,
-        public ?Token $db,
+        public Name $table,
+        public ?Name $db,
     ) {}
 
     #[\Override]
@@ -34,8 +34,8 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
         $this->stack->operands[] = new InExpr(
             expr: $this->left,
             rhs: new InTable(
-                name: ExpressionPath::name($this->table),
-                db: $this->db === null ? null : ExpressionPath::name($this->db),
+                name: $this->table,
+                db: $this->db === null ? null : $this->db,
                 funcArgs: $call->args,
                 start: $this->db->start ?? $this->table->start,
                 end: $call->end,
@@ -52,9 +52,10 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
         ExpressionStack $stack,
         AbstractExpr $left,
         bool $not,
-        Token $table,
-        ?Token $db,
-        Token $paren,
+        Name $table,
+        ?Name $db,
+        int $parenStart,
+        int $parenEnd,
     ): ExpressionCallOpen {
         $inner = new ExpressionStack(
             new self($stack, $left, $not, $table, $db),
@@ -63,8 +64,8 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
 
         return new ExpressionCallOpen(
             $inner,
-            $inner->openCallFrame($paren->start, new CallContext($table)),
-            $paren->end,
+            $inner->openCallFrame($parenStart, new CallContext($table)),
+            $parenEnd,
         );
     }
 }

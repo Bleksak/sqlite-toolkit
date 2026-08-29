@@ -21,10 +21,14 @@ final class ColumnNotNullDone implements
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_ON) {
-            return new ConflictClauseOn($this, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_ON) {
+            return new ConflictClauseOn($this, $end);
         }
 
         $this->column->add($this->constraint(null, $this->end));
@@ -33,7 +37,7 @@ final class ColumnNotNullDone implements
             $this->host,
             $this->column,
             $this->end,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

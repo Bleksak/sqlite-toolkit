@@ -15,17 +15,21 @@ final class InsertColumn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
-            return new InsertColumns($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
+            return new InsertColumns($this->context, $end);
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new InsertColumnsClosed($this->context, $token->end);
+        return new InsertColumnsClosed($this->context, $end);
     }
 
     #[\Override]

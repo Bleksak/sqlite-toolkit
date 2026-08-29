@@ -15,19 +15,26 @@ final class CreateTableEntry implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
-            return new CreateTableColumns($this->body, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
+            return new CreateTableColumns($this->body, $end);
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
             return new CreateTableColumns($this->body, $this->end)->next(
-                $token,
+                $kind,
+                $text,
+                $start,
+                $end,
             );
         }
 
-        return new CreateTableOptions($this->body, $token->end);
+        return new CreateTableOptions($this->body, $end);
     }
 
     #[\Override]

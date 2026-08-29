@@ -18,33 +18,33 @@ final class InsertUpsertDo implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_NOTHING) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_NOTHING) {
             $this->context->upserts[] = new Upsert(
                 target: $this->upsert->target,
                 targetWhere: $this->upsert->targetWhere,
-                action: new DoNothing(start: $this->end, end: $token->end),
+                action: new DoNothing(start: $this->end, end: $end),
                 start: $this->upsert->start,
-                end: $token->end,
+                end: $end,
             );
 
             return new InsertUpsertDone(
                 $this->context,
                 $this->upsert->targeted,
-                $token->end,
+                $end,
             );
         }
 
-        if ($token->kind !== Token::KIND_UPDATE) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_UPDATE) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new InsertUpsertUpdate(
-            $this->context,
-            $this->upsert,
-            $token->end,
-        );
+        return new InsertUpsertUpdate($this->context, $this->upsert, $end);
     }
 
     #[\Override]

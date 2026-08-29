@@ -16,17 +16,21 @@ final class DeleteWhereComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_RETURNING => ReturningItemHost::begin(
                 new DeleteReturningHost($this->context),
                 [],
                 $this->context->numbering,
-                $token->end,
+                $end,
             ),
             Token::KIND_SEMICOLON => $this->semicolon(),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

@@ -17,20 +17,21 @@ final class TriggerTable implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (
-            $token->kind === Token::KIND_DOT
-            && $this->trigger->onTableDb === null
-        ) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DOT && $this->trigger->onTableDb === null) {
             $this->trigger->onTableDb = $this->name;
 
-            return new TriggerTableDot($this->trigger, $token->end);
+            return new TriggerTableDot($this->trigger, $end);
         }
 
         $this->trigger->onTable = $this->name;
 
-        return TriggerTail::next($this->trigger, $token);
+        return TriggerTail::next($this->trigger, $kind, $text, $start, $end);
     }
 
     #[\Override]

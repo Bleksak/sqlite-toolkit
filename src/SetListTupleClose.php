@@ -23,10 +23,14 @@ final class SetListTupleClose implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_EQUAL) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_EQUAL) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return SetListValueHost::begin(
@@ -35,7 +39,7 @@ final class SetListTupleClose implements StateInterface
             $this->sets,
             $this->itemStart,
             $this->columns,
-            $token->end,
+            $end,
         );
     }
 

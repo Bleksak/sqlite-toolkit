@@ -17,24 +17,28 @@ final class RollbackTransaction extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_TO) {
-            return new RollbackToKeyword($this->start, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_TO) {
+            return new RollbackToKeyword($this->start, $end);
         }
 
-        if ($token->kind === Token::KIND_SEMICOLON) {
+        if ($kind === Token::KIND_SEMICOLON) {
             return $this->semicolon();
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new RollbackNamed(
             $this->start,
-            $token->end,
-            ExpressionPath::name($token),
+            $end,
+            ExpressionPath::name($kind, $text, $start, $end),
         );
     }
 

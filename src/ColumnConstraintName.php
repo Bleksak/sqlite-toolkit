@@ -16,15 +16,24 @@ final class ColumnConstraintName implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        $this->column->constraintName = ExpressionPath::name($token);
+        $this->column->constraintName = ExpressionPath::name(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
 
-        return new ColumnConstraints($this->host, $this->column, $token->end);
+        return new ColumnConstraints($this->host, $this->column, $end);
     }
 
     #[\Override]

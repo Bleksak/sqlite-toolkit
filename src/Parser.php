@@ -21,10 +21,22 @@ final class Parser implements ParserInterface
         /** @var StateInterface $state */
         $state = new EmptyQuery();
 
-        foreach (new Lexer($sql)->tokenChunks() as $chunk) {
-            foreach ($chunk as $token) {
-                if ($token->kind !== Token::KIND_SEMICOLON) {
-                    $state = $state->next($token);
+        foreach (new Lexer($sql)->scan() as $chunk) {
+            $kinds = $chunk->kinds;
+            $texts = $chunk->texts;
+            $starts = $chunk->starts;
+            $ends = $chunk->ends;
+
+            for ($i = 0, $n = $chunk->count; $i < $n; $i++) {
+                $kind = $kinds[$i];
+
+                if ($kind !== Token::KIND_SEMICOLON) {
+                    $state = $state->next(
+                        $kind,
+                        $texts[$i],
+                        $starts[$i],
+                        $ends[$i],
+                    );
 
                     continue;
                 }
@@ -33,7 +45,12 @@ final class Parser implements ParserInterface
                     continue;
                 }
 
-                $state = $state->next($token);
+                $state = $state->next(
+                    $kind,
+                    $texts[$i],
+                    $starts[$i],
+                    $ends[$i],
+                );
 
                 if (!$state instanceof StatementEndInterface) {
                     continue;

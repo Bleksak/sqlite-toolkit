@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\DefaultConstraint;
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class ColumnDefaultSign implements StateInterface
 {
@@ -22,24 +21,34 @@ final class ColumnDefaultSign implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!(ExpressionTerm::KINDS[$token->kind] ?? false)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!(ExpressionTerm::KINDS[$kind] ?? false)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->column->add(new DefaultConstraint(
             value: new UnaryExpr(
                 op: $this->sign,
-                operand: ExpressionTerm::of($token, $this->column->numbering),
+                operand: ExpressionTerm::of(
+                    $kind,
+                    $text,
+                    $start,
+                    $end,
+                    $this->column->numbering,
+                ),
                 start: $this->signStart,
-                end: $token->end,
+                end: $end,
             ),
             start: $this->constraintStart,
-            end: $token->end,
+            end: $end,
         ));
 
-        return new ColumnConstraints($this->host, $this->column, $token->end);
+        return new ColumnConstraints($this->host, $this->column, $end);
     }
 
     #[\Override]

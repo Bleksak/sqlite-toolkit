@@ -18,21 +18,30 @@ final class SelectLimitCount extends AbstractCompleteSelect
     }
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_OFFSET,
             Token::KIND_COMMA,
                 => SelectLimitOffsetHost::begin(
                 $this->context,
                 $this->count,
-                $token->end,
+                $end,
             ),
             Token::KIND_SEMICOLON => new SelectSemicolon(
                 $this->context,
                 $this->end,
             ),
-            default => $this->compound($token) ?? $this->endOfSelect($token),
+            default => $this->compound(
+                $kind,
+                $text,
+                $start,
+                $end,
+            ) ?? $this->endOfSelect($kind, $text, $start, $end),
         };
     }
 }

@@ -15,20 +15,29 @@ final class WithStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_RECURSIVE) {
-            return new CteStart($this->context->recursive(), $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_RECURSIVE) {
+            return new CteStart($this->context->recursive(), $end);
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new CteNamed(
             $this->context,
-            $token->end,
-            new CteDefinitionContext(ExpressionPath::name($token)),
+            $end,
+            new CteDefinitionContext(ExpressionPath::name(
+                $kind,
+                $text,
+                $start,
+                $end,
+            )),
         );
     }
 

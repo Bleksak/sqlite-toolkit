@@ -17,37 +17,41 @@ final class TriggerStatementStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $numbering = $this->trigger->create->numbering;
 
-        return match ($token->kind) {
+        return match ($kind) {
             Token::KIND_SELECT => new SelectCoreStart(
-                new SelectContext($token->start, $numbering),
-                $token->end,
+                new SelectContext($start, $numbering),
+                $end,
             ),
             Token::KIND_VALUES => ValuesQueryHost::begin(
                 $numbering,
-                $token->start,
-                $token->end,
+                $start,
+                $end,
             ),
             Token::KIND_INSERT => new InsertStart(
-                new InsertContext($token->start, $numbering, inTrigger: true),
-                $token->end,
+                new InsertContext($start, $numbering, inTrigger: true),
+                $end,
             ),
             Token::KIND_REPLACE => new ReplaceStart(
-                self::replaceContext($token, $numbering),
-                $token->end,
+                self::replaceContext($kind, $text, $start, $end, $numbering),
+                $end,
             ),
             Token::KIND_UPDATE => new UpdateStart(
-                new UpdateContext($token->start, $numbering, inTrigger: true),
-                $token->end,
+                new UpdateContext($start, $numbering, inTrigger: true),
+                $end,
             ),
             Token::KIND_DELETE => new DeleteStart(
-                new DeleteContext($token->start, $numbering, inTrigger: true),
-                $token->end,
+                new DeleteContext($start, $numbering, inTrigger: true),
+                $end,
             ),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 
@@ -58,18 +62,17 @@ final class TriggerStatementStart implements StateInterface
     }
 
     private static function replaceContext(
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
         ParameterNumbering $numbering,
     ): InsertContext {
-        $context = new InsertContext(
-            $token->start,
-            $numbering,
-            inTrigger: true,
-        );
+        $context = new InsertContext($start, $numbering, inTrigger: true);
         $context->policy = new ConflictPolicy(
             kind: ConflictPolicyKind::Replace,
-            start: $token->start,
-            end: $token->end,
+            start: $start,
+            end: $end,
         );
 
         return $context;

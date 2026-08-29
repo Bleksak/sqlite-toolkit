@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class AttachDatabase implements StateInterface
 {
@@ -15,9 +14,18 @@ final class AttachDatabase implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return AttachFileHost::begin($this->start, $this->end)->next($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return AttachFileHost::begin($this->start, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

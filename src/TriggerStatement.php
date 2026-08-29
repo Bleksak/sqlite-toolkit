@@ -17,12 +17,16 @@ final class TriggerStatement implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $inner = $this->inner->next($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $inner = $this->inner->next($kind, $text, $start, $end);
 
-        if ($token->kind !== Token::KIND_SEMICOLON) {
-            return new self($this->trigger, $token->end, $inner);
+        if ($kind !== Token::KIND_SEMICOLON) {
+            return new self($this->trigger, $end, $inner);
         }
 
         $statement = $inner->build();
@@ -35,7 +39,7 @@ final class TriggerStatement implements StateInterface
 
         $this->trigger->body[] = $statement;
 
-        return new TriggerBody($this->trigger, $token->end);
+        return new TriggerBody($this->trigger, $end);
     }
 
     #[\Override]

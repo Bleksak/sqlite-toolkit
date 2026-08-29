@@ -31,32 +31,30 @@ abstract class AbstractFromTerm implements StateInterface
         return [...$this->terms, $this->pending];
     }
 
-    final protected function joinOrEnd(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
-            return $this->join(
-                new JoinContext(JoinType::Comma, $token->start),
-                $token->end,
-            );
+    final protected function joinOrEnd(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
+            return $this->join(new JoinContext(JoinType::Comma, $start), $end);
         }
 
-        if ($token->kind === Token::KIND_JOIN) {
-            return $this->join(
-                new JoinContext(JoinType::Inner, $token->start),
-                $token->end,
-            );
+        if ($kind === Token::KIND_JOIN) {
+            return $this->join(new JoinContext(JoinType::Inner, $start), $end);
         }
 
-        if (Token::isJoinKeyword($token->kind)) {
+        if (Token::isJoinKeyword($kind)) {
             return new FromJoinWords(
                 $this->host,
                 $this->completed(),
                 $this->numbering,
-                [$token],
+                [new Token($kind, $text, $start, $end)],
             );
         }
 
-        return $this->finished()->next($token);
+        return $this->finished()->next($kind, $text, $start, $end);
     }
 
     private function join(JoinContext $join, int $end): FromStart

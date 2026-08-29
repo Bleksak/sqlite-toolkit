@@ -18,19 +18,23 @@ final class ExpressionExistsClose implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->stack->operands[] = new Exists(
             select: $this->select,
             start: $this->start,
-            end: $token->end,
+            end: $end,
         );
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
     #[\Override]

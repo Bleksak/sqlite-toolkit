@@ -19,9 +19,13 @@ final class BeginStart extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $mode = match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $mode = match ($kind) {
             Token::KIND_DEFERRED => BeginMode::Deferred,
             Token::KIND_IMMEDIATE => BeginMode::Immediate,
             Token::KIND_EXCLUSIVE => BeginMode::Exclusive,
@@ -29,17 +33,17 @@ final class BeginStart extends AbstractStatement
         };
 
         if ($mode !== null) {
-            return new BeginWithMode($this->start, $token->end, $mode);
+            return new BeginWithMode($this->start, $end, $mode);
         }
 
-        return match ($token->kind) {
+        return match ($kind) {
             Token::KIND_TRANSACTION => new BeginTransaction(
                 $this->start,
-                $token->end,
+                $end,
                 $this->mode,
             ),
             Token::KIND_SEMICOLON => $this->semicolon(),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

@@ -21,9 +21,13 @@ final class CreateVirtualArgs implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $depth = match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $depth = match ($kind) {
             Token::KIND_LEFT_PAREN => $this->depth + 1,
             Token::KIND_RIGHT_PAREN => $this->depth - 1,
             default => $this->depth,
@@ -32,7 +36,7 @@ final class CreateVirtualArgs implements StateInterface
         if ($depth === 0) {
             return new CreateVirtualComplete(
                 $this->context,
-                $token->end,
+                $end,
                 $this->module,
                 $this->args,
             );
@@ -40,9 +44,12 @@ final class CreateVirtualArgs implements StateInterface
 
         return new self(
             $this->context,
-            $token->end,
+            $end,
             $this->module,
-            [...$this->args, VirtualTableArgument::of($token)],
+            [
+                ...$this->args,
+                VirtualTableArgument::of($kind, $text, $start, $end),
+            ],
             $depth,
         );
     }

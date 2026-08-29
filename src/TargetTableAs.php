@@ -15,15 +15,24 @@ final class TargetTableAs implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TargetTableAliased(
             $this->host,
-            $this->target->withAlias(ExpressionPath::name($token)),
+            $this->target->withAlias(ExpressionPath::name(
+                $kind,
+                $text,
+                $start,
+                $end,
+            )),
         );
     }
 

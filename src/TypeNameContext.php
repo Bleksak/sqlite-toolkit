@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\TypeName;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final readonly class TypeNameContext
 {
-    /** @param list<Token> $words */
+    /** @param list<string> $words */
     public function __construct(
         public int $start,
         public array $words = [],
@@ -18,12 +17,12 @@ final readonly class TypeNameContext
         public ?int $scale = null,
     ) {}
 
-    public function withWord(Token $word): self
+    public function withWord(string $word, int $start, int $end): self
     {
         return new self(
-            $this->words === [] ? $word->start : $this->start,
+            $this->words === [] ? $start : $this->start,
             [...$this->words, $word],
-            $word->end,
+            $end,
             $this->precision,
             $this->scale,
         );
@@ -53,13 +52,7 @@ final readonly class TypeNameContext
 
     public function toTypeName(): TypeName
     {
-        $words = [];
-
-        foreach ($this->words as $word) {
-            $words[] = $word->text;
-        }
-
-        $raw = \implode(' ', $words);
+        $raw = \implode(' ', $this->words);
 
         if ($this->precision !== null) {
             $raw .= '(' . $this->precision;

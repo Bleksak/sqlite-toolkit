@@ -15,13 +15,22 @@ final class DetachStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_DATABASE) {
-            return new DetachDatabase($this->start, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DATABASE) {
+            return new DetachDatabase($this->start, $end);
         }
 
-        return DetachHost::begin($this->start, $this->end)->next($token);
+        return DetachHost::begin($this->start, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

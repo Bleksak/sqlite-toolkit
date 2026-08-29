@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
 final class FromQualified implements StateInterface
@@ -15,14 +16,18 @@ final class FromQualified implements StateInterface
         public array $terms,
         public ParameterNumbering $numbering,
         public ?JoinContext $join,
-        public Token $name,
-        public Token $db,
+        public Name $name,
+        public Name $db,
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return FromFunctionHost::begin(
                 $this->host,
                 $this->terms,
@@ -30,11 +35,12 @@ final class FromQualified implements StateInterface
                 $this->join,
                 $this->name,
                 $this->db,
-                $token,
+                $start,
+                $end,
             );
         }
 
-        return $this->settled()->next($token);
+        return $this->settled()->next($kind, $text, $start, $end);
     }
 
     #[\Override]

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class ConflictClausePolicy implements StateInterface
 {
@@ -15,15 +14,19 @@ final class ConflictClausePolicy implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $policy = ConflictPolicyWord::of($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $policy = ConflictPolicyWord::of($kind, $text, $start, $end);
 
         if ($policy === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return $this->host->completeConflictClause($policy, $token->end);
+        return $this->host->completeConflictClause($policy, $end);
     }
 
     #[\Override]

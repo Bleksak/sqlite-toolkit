@@ -22,13 +22,22 @@ final class TableCheckComplete implements
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_ON) {
-            return new ConflictClauseOn($this, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_ON) {
+            return new ConflictClauseOn($this, $end);
         }
 
-        return $this->settled(null, $this->end)->next($token);
+        return $this->settled(null, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

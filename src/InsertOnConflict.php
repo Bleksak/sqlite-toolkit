@@ -16,22 +16,26 @@ final class InsertOnConflict implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return SortItemHost::begin(
                 new UpsertTargetHost($this->context, $this->upsert),
                 [],
                 $this->context->numbering,
-                $token->end,
+                $end,
             );
         }
 
-        if ($token->kind !== Token::KIND_DO) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_DO) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new InsertUpsertDo($this->context, $this->upsert, $token->end);
+        return new InsertUpsertDo($this->context, $this->upsert, $end);
     }
 
     #[\Override]

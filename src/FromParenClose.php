@@ -23,10 +23,14 @@ final class FromParenClose implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return FromSourceComplete::of(
@@ -34,11 +38,7 @@ final class FromParenClose implements StateInterface
             $this->terms,
             $this->numbering,
             $this->join,
-            FromSourceFactory::parenTerms(
-                $this->inner,
-                $this->start,
-                $token->end,
-            ),
+            FromSourceFactory::parenTerms($this->inner, $this->start, $end),
         );
     }
 

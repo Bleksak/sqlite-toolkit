@@ -22,20 +22,24 @@ final class CreateVirtualComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN && $this->args === []) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN && $this->args === []) {
             return new CreateVirtualArgs(
                 $this->context,
-                $token->end,
+                $end,
                 $this->module,
                 [],
                 1,
             );
         }
 
-        if ($token->kind !== Token::KIND_SEMICOLON) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_SEMICOLON) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return $this->semicolon();

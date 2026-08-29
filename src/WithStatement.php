@@ -12,30 +12,35 @@ final class WithStatement
 {
     private function __construct() {}
 
-    public static function of(CteContext $context, Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public static function of(
+        CteContext $context,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_SELECT => new SelectCoreStart(
                 self::selectContext($context),
-                $token->end,
+                $end,
             ),
             Token::KIND_INSERT => new InsertStart(
                 self::insertContext($context),
-                $token->end,
+                $end,
             ),
             Token::KIND_REPLACE => new ReplaceStart(
-                self::replaceContext($context, $token),
-                $token->end,
+                self::replaceContext($context, $kind, $text, $start, $end),
+                $end,
             ),
             Token::KIND_UPDATE => new UpdateStart(
                 self::updateContext($context),
-                $token->end,
+                $end,
             ),
             Token::KIND_DELETE => new DeleteStart(
                 self::deleteContext($context),
-                $token->end,
+                $end,
             ),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 
@@ -60,13 +65,16 @@ final class WithStatement
 
     private static function replaceContext(
         CteContext $context,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): InsertContext {
         $insert = self::insertContext($context);
         $insert->policy = new ConflictPolicy(
             kind: ConflictPolicyKind::Replace,
-            start: $token->start,
-            end: $token->end,
+            start: $start,
+            end: $end,
         );
 
         return $insert;

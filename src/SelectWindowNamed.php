@@ -17,13 +17,17 @@ final class SelectWindowNamed implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_AS) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_AS) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new SelectWindowAs($this->context, $token->end, $this->name);
+        return new SelectWindowAs($this->context, $end, $this->name);
     }
 
     #[\Override]

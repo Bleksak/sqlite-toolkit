@@ -16,14 +16,18 @@ final class CteMaterializedHint implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_LEFT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_LEFT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return NestedSelect::begin(
-            new CteBodyHost($this->context, $token->start, $this->definition),
+            new CteBodyHost($this->context, $start, $this->definition),
             $this->context->numbering,
         );
     }

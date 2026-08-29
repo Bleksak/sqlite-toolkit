@@ -15,13 +15,24 @@ final class CreateTemp implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_VIRTUAL) {
-            return new CreateVirtual($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_VIRTUAL) {
+            return new CreateVirtual($this->context, $end);
         }
 
-        return CreateObject::of($this->context, $token, temporary: true);
+        return CreateObject::of(
+            $this->context,
+            $kind,
+            $text,
+            $start,
+            $end,
+            temporary: true,
+        );
     }
 
     #[\Override]

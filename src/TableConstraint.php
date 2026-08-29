@@ -12,34 +12,22 @@ final class TableConstraint
 
     public static function next(
         CreateTableContext $body,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): ?StateInterface {
-        return match ($token->kind) {
-            Token::KIND_CONSTRAINT => new TableConstraintName(
-                $body,
-                $token->end,
-            ),
-            Token::KIND_PRIMARY => new TablePrimary(
-                $body,
-                $token->end,
-                $token->start,
-            ),
+        return match ($kind) {
+            Token::KIND_CONSTRAINT => new TableConstraintName($body, $end),
+            Token::KIND_PRIMARY => new TablePrimary($body, $end, $start),
             Token::KIND_UNIQUE => new TableKeyColumns(
                 $body,
-                $token->end,
-                $token->start,
+                $end,
+                $start,
                 false,
             ),
-            Token::KIND_CHECK => new TableCheck(
-                $body,
-                $token->end,
-                $token->start,
-            ),
-            Token::KIND_FOREIGN => new TableForeign(
-                $body,
-                $token->end,
-                $token->start,
-            ),
+            Token::KIND_CHECK => new TableCheck($body, $end, $start),
+            Token::KIND_FOREIGN => new TableForeign($body, $end, $start),
             default => null,
         };
     }

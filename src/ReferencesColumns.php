@@ -19,15 +19,19 @@ final class ReferencesColumns implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new ReferencesColumn($this->host, $token->end, $this->key, [
+        return new ReferencesColumn($this->host, $end, $this->key, [
             ...$this->columns,
-            ExpressionPath::name($token),
+            ExpressionPath::name($kind, $text, $start, $end),
         ]);
     }
 

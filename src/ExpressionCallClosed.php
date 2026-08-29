@@ -18,20 +18,21 @@ final class ExpressionCallClosed implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (
-            $token->kind === Token::KIND_FILTER
-            && $this->call->filter === null
-        ) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_FILTER && $this->call->filter === null) {
             return new ExpressionCallFilter($this->stack, $this->call);
         }
 
-        if ($token->kind === Token::KIND_OVER && $this->call->window === null) {
+        if ($kind === Token::KIND_OVER && $this->call->window === null) {
             return new ExpressionCallOver($this->stack, $this->call);
         }
 
-        return $this->settled()->next($token);
+        return $this->settled()->next($kind, $text, $start, $end);
     }
 
     #[\Override]

@@ -18,19 +18,33 @@ final class SelectItemComplete extends AbstractCompleteSelect
     }
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_AS) {
-            return new SelectItemAs($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_AS) {
+            return new SelectItemAs($this->context, $end);
         }
 
-        if (Token::isName($token->kind)) {
-            $this->context->aliasLastItem(ExpressionPath::name($token));
+        if (Token::isName($kind)) {
+            $this->context->aliasLastItem(ExpressionPath::name(
+                $kind,
+                $text,
+                $start,
+                $end,
+            ));
 
-            return new SelectItemDone($this->context, $token->end);
+            return new SelectItemDone($this->context, $end);
         }
 
-        return new SelectItemDone($this->context, $this->end)->next($token);
+        return new SelectItemDone($this->context, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     public static function item(AbstractExpr $expr): SelectItem

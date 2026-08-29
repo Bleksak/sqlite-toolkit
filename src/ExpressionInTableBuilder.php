@@ -7,7 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InTable;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteParser\Ast\Name;
 
 final class ExpressionInTableBuilder
 {
@@ -16,16 +16,16 @@ final class ExpressionInTableBuilder
     public static function of(
         AbstractExpr $left,
         bool $not,
-        Token $table,
-        ?Token $db,
+        Name $table,
+        ?Name $db,
     ): InExpr {
         $start = $db->start ?? $table->start;
 
         return new InExpr(
             expr: $left,
             rhs: new InTable(
-                name: ExpressionPath::name($table),
-                db: $db === null ? null : ExpressionPath::name($db),
+                name: $table,
+                db: $db,
                 funcArgs: [],
                 start: $start,
                 end: $table->end,

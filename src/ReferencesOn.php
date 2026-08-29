@@ -16,22 +16,21 @@ final class ReferencesOn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         if (
-            $token->kind !== Token::KIND_DELETE
-            && $token->kind !== Token::KIND_UPDATE
-            && $token->kind !== Token::KIND_INSERT
+            $kind !== Token::KIND_DELETE
+            && $kind !== Token::KIND_UPDATE
+            && $kind !== Token::KIND_INSERT
         ) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new ReferencesAction(
-            $this->host,
-            $token->end,
-            $this->key,
-            $token->kind,
-        );
+        return new ReferencesAction($this->host, $end, $this->key, $kind);
     }
 
     #[\Override]

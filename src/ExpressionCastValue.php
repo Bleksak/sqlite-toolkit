@@ -17,15 +17,19 @@ final class ExpressionCastValue implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_AS) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_AS) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TypeNameStart(
             new ExpressionCastTypeHost($this->stack, $this->start, $this->expr),
-            new TypeNameContext($token->end, end: $token->end),
+            new TypeNameContext($end, end: $end),
         );
     }
 

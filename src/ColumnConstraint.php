@@ -68,83 +68,75 @@ final class ColumnConstraint
 
     public static function next(
         ColumnConstraints $state,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): ?StateInterface {
         $host = $state->host;
         $column = $state->column;
-        $start = $token->start;
 
-        return match (self::STARTS[$token->kind] ?? 0) {
+        return match (self::STARTS[$kind] ?? 0) {
             self::STARTS_CONSTRAINT => new ColumnConstraintName(
                 $host,
                 $column,
-                $token->end,
+                $end,
             ),
-            self::STARTS_NULL => self::null($state, $token),
-            self::STARTS_NOT => new ColumnNotNull(
-                $host,
-                $column,
-                $token->end,
-                $start,
-            ),
+            self::STARTS_NULL => self::null($state, $kind, $text, $start, $end),
+            self::STARTS_NOT => new ColumnNotNull($host, $column, $end, $start),
             self::STARTS_PRIMARY => new ColumnPrimary(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 $start,
             ),
             self::STARTS_UNIQUE => new ColumnUnique(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 $start,
             ),
-            self::STARTS_CHECK => new ColumnCheck(
-                $host,
-                $column,
-                $token->end,
-                $start,
-            ),
+            self::STARTS_CHECK => new ColumnCheck($host, $column, $end, $start),
             self::STARTS_COLLATE => new ColumnCollate(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 $start,
             ),
             self::STARTS_DEFAULT => new ColumnDefault(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 $start,
             ),
             self::STARTS_REFERENCES => new ColumnReferences(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 $start,
             ),
             self::STARTS_GENERATED => new ColumnGenerated(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 $start,
             ),
             self::STARTS_AS => new ColumnGeneratedAs(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 $start,
             ),
             self::STARTS_DEFERRABLE => new ColumnDeferrable(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 true,
             ),
             self::STARTS_INITIALLY => new ColumnInitially(
                 $host,
                 $column,
-                $token->end,
+                $end,
                 false,
             ),
             default => null,
@@ -153,13 +145,13 @@ final class ColumnConstraint
 
     private static function null(
         ColumnConstraints $state,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): ColumnConstraints {
-        $state->column->add(new NullConstraint(
-            start: $token->start,
-            end: $token->end,
-        ));
+        $state->column->add(new NullConstraint(start: $start, end: $end));
 
-        return new ColumnConstraints($state->host, $state->column, $token->end);
+        return new ColumnConstraints($state->host, $state->column, $end);
     }
 }

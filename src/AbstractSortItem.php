@@ -27,40 +27,54 @@ abstract class AbstractSortItem implements StateInterface
         return $this->finished()->build();
     }
 
-    final protected function ordered(SortOrder $order, Token $token): SortItem
-    {
+    final protected function ordered(
+        SortOrder $order,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): SortItem {
         return new SortItem(
             expr: $this->item->expr,
             order: $order,
             nulls: $this->item->nulls,
             start: $this->item->start,
-            end: $token->end,
+            end: $end,
         );
     }
 
-    final protected function withNulls(SortNulls $nulls, Token $token): SortItem
-    {
+    final protected function withNulls(
+        SortNulls $nulls,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): SortItem {
         return new SortItem(
             expr: $this->item->expr,
             order: $this->item->order,
             nulls: $nulls,
             start: $this->item->start,
-            end: $token->end,
+            end: $end,
         );
     }
 
-    final protected function endOfList(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    final protected function endOfList(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return SortItemHost::begin(
                 $this->host,
                 [...$this->items, $this->item],
                 $this->numbering,
-                $token->end,
+                $end,
             );
         }
 
-        return $this->finished()->next($token);
+        return $this->finished()->next($kind, $text, $start, $end);
     }
 
     private function finished(): StateInterface

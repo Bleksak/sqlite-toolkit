@@ -39,7 +39,7 @@ final class ExpressionFrameBuilder
     public static function call(CallFrame $frame, int $end): Call
     {
         return new Call(
-            name: ExpressionPath::name($frame->call->name),
+            name: $frame->call->name,
             args: $frame->items,
             star: $frame->call->star,
             distinct: $frame->call->distinct,

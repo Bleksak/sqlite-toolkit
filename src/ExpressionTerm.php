@@ -45,49 +45,54 @@ final class ExpressionTerm
     }
 
     public static function of(
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
         ParameterNumbering $numbering,
     ): AbstractExpr {
-        return match ($token->kind) {
+        return match ($kind) {
             Token::KIND_INTEGER => new IntegerLiteral(
-                value: $token->text,
-                start: $token->start,
-                end: $token->end,
+                value: $text,
+                start: $start,
+                end: $end,
             ),
             Token::KIND_REAL => new FloatLiteral(
-                value: $token->text,
-                start: $token->start,
-                end: $token->end,
+                value: $text,
+                start: $start,
+                end: $end,
             ),
             Token::KIND_STRING_LITERAL => new StringLiteral(
-                value: $token->unquoted(),
-                start: $token->start,
-                end: $token->end,
+                value: Token::unquotedText($kind, $text),
+                start: $start,
+                end: $end,
             ),
             Token::KIND_BLOB => new BlobLiteral(
-                hex: $token->blobHex(),
-                start: $token->start,
-                end: $token->end,
+                hex: \substr($text, 2, -1),
+                start: $start,
+                end: $end,
             ),
-            Token::KIND_NULL => new NullLiteral(
-                start: $token->start,
-                end: $token->end,
-            ),
+            Token::KIND_NULL => new NullLiteral(start: $start, end: $end),
             Token::KIND_TRUE => new IntegerLiteral(
                 value: '1',
-                start: $token->start,
-                end: $token->end,
+                start: $start,
+                end: $end,
             ),
             Token::KIND_FALSE => new IntegerLiteral(
                 value: '0',
-                start: $token->start,
-                end: $token->end,
+                start: $start,
+                end: $end,
             ),
-            Token::KIND_VARIABLE => $numbering->parameter($token),
+            Token::KIND_VARIABLE => $numbering->parameter(
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
             default => new CurrentTime(
-                kind: self::currentTimeKind($token->kind),
-                start: $token->start,
-                end: $token->end,
+                kind: self::currentTimeKind($kind),
+                start: $start,
+                end: $end,
             ),
         };
     }

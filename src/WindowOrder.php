@@ -15,17 +15,21 @@ final class WindowOrder implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_BY) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_BY) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return SortItemHost::begin(
             new WindowOrderHost($this->host, $this->spec),
             [],
             $this->spec->numbering,
-            $token->end,
+            $end,
         );
     }
 

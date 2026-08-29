@@ -16,28 +16,29 @@ final class UpdateSetComplete extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_FROM => new FromStart(
                 new UpdateFromHost($this->context),
                 [],
                 $this->context->numbering,
                 null,
-                $token->end,
+                $end,
             ),
-            Token::KIND_WHERE => UpdateWhereHost::begin(
-                $this->context,
-                $token->end,
-            ),
+            Token::KIND_WHERE => UpdateWhereHost::begin($this->context, $end),
             Token::KIND_RETURNING => ReturningItemHost::begin(
                 new UpdateReturningHost($this->context),
                 [],
                 $this->context->numbering,
-                $token->end,
+                $end,
             ),
             Token::KIND_SEMICOLON => $this->semicolon(),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

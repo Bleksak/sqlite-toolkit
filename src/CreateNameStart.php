@@ -15,20 +15,24 @@ final class CreateNameStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_IF) {
-            return new CreateIf($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_IF) {
+            return new CreateIf($this->context, $end);
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new CreateNamed(
             $this->context,
-            $token->end,
-            ExpressionPath::name($token),
+            $end,
+            ExpressionPath::name($kind, $text, $start, $end),
         );
     }
 

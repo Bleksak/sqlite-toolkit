@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
-
 final class TypeNameClosed extends AbstractTypeName
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return $this->endOfType($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return $this->endOfType($kind, $text, $start, $end);
     }
 }

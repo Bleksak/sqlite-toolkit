@@ -17,21 +17,25 @@ final class InsertUpsertDone extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_ON && $this->targeted) {
-            return new InsertOn($this->context, $token->start, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_ON && $this->targeted) {
+            return new InsertOn($this->context, $start, $end);
         }
 
-        return match ($token->kind) {
+        return match ($kind) {
             Token::KIND_RETURNING => ReturningItemHost::begin(
                 new InsertReturningHost($this->context),
                 [],
                 $this->context->numbering,
-                $token->end,
+                $end,
             ),
             Token::KIND_SEMICOLON => $this->semicolon(),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

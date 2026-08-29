@@ -25,14 +25,18 @@ final class AlterCheckComplete extends AbstractStatement implements
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_ON) {
-            return new ConflictClauseOn($this, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_ON) {
+            return new ConflictClauseOn($this, $end);
         }
 
-        if ($token->kind !== Token::KIND_SEMICOLON) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_SEMICOLON) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return $this->semicolon();

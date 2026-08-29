@@ -15,27 +15,37 @@ final class CreateTableColumns implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $constraint = TableConstraint::next($this->body, $token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $constraint = TableConstraint::next(
+            $this->body,
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
 
         if ($constraint !== null) {
             return $constraint;
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TypeNameStart(
             new CreateTableColumnHost(
                 $this->body,
                 new ColumnDefContext(
-                    ExpressionPath::name($token),
+                    ExpressionPath::name($kind, $text, $start, $end),
                     $this->body->create->numbering,
                 ),
             ),
-            new TypeNameContext($token->end, end: $token->end),
+            new TypeNameContext($end, end: $end),
         );
     }
 

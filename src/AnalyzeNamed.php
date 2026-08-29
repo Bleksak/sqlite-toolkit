@@ -20,14 +20,18 @@ final class AnalyzeNamed extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_DOT && $this->db === null) {
-            return new AnalyzeDot($this->start, $token->end, $this->name);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DOT && $this->db === null) {
+            return new AnalyzeDot($this->start, $end, $this->name);
         }
 
-        if ($token->kind !== Token::KIND_SEMICOLON) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_SEMICOLON) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return $this->semicolon();

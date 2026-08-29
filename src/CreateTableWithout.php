@@ -15,19 +15,23 @@ final class CreateTableWithout implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind) || $token->word() !== 'rowid') {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind) || \strtolower($text) !== 'rowid') {
             throw new ParseError(
-                \sprintf('unknown table option: %s', $token->text),
-                $token->start,
-                $token->text,
+                \sprintf('unknown table option: %s', $text),
+                $start,
+                $text,
             );
         }
 
         $this->body->options[] = 'without rowid';
 
-        return new CreateTableOptions($this->body, $token->end);
+        return new CreateTableOptions($this->body, $end);
     }
 
     #[\Override]

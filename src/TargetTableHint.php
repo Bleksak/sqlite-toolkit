@@ -13,12 +13,12 @@ final class TargetTableHint
     public static function next(
         TargetTableHostInterface $host,
         TargetTableContext $target,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): ?StateInterface {
-        if (
-            $token->kind !== Token::KIND_INDEXED
-            && $token->kind !== Token::KIND_NOT
-        ) {
+        if ($kind !== Token::KIND_INDEXED && $kind !== Token::KIND_NOT) {
             return null;
         }
 
@@ -26,12 +26,12 @@ final class TargetTableHint
             throw new ParseError(
                 'the INDEXED BY clause is not allowed on UPDATE or DELETE'
                 . ' statements in triggers',
-                $token->start,
-                $token->text,
+                $start,
+                $text,
             );
         }
 
-        return $token->kind === Token::KIND_INDEXED
+        return $kind === Token::KIND_INDEXED
             ? new TargetTableIndexed($host, $target)
             : new TargetTableNotIndexed($host, $target);
     }

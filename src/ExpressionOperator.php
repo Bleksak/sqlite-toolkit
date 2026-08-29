@@ -65,42 +65,92 @@ final class ExpressionOperator implements StateInterface
     ];
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match (self::CONTINUES[$token->kind] ?? 0) {
-            self::CONTINUES_CLOSE => $this->close($token),
-            self::CONTINUES_COMMA => $this->comma($token),
-            self::CONTINUES_AND => $this->and($token),
-            self::CONTINUES_IN => $this->in($token, false),
-            self::CONTINUES_ORDER => $this->order($token),
-            self::CONTINUES_IS => new ExpressionIs($this->stack, $token->end),
-            self::CONTINUES_NOT => new ExpressionNot($this->stack, $token->end),
-            self::CONTINUES_BETWEEN => $this->between($token, false),
-            self::CONTINUES_LIKE => $this->like(LikeOp::Like, $token, false),
-            self::CONTINUES_GLOB => $this->like(LikeOp::Glob, $token, false),
-            self::CONTINUES_REGEXP => $this->like(
-                LikeOp::Regexp,
-                $token,
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match (self::CONTINUES[$kind] ?? 0) {
+            self::CONTINUES_CLOSE => $this->close($kind, $text, $start, $end),
+            self::CONTINUES_COMMA => $this->comma($kind, $text, $start, $end),
+            self::CONTINUES_AND => $this->and($kind, $text, $start, $end),
+            self::CONTINUES_IN => $this->in($kind, $text, $start, $end, false),
+            self::CONTINUES_ORDER => $this->order($kind, $text, $start, $end),
+            self::CONTINUES_IS => new ExpressionIs($this->stack, $end),
+            self::CONTINUES_NOT => new ExpressionNot($this->stack, $end),
+            self::CONTINUES_BETWEEN => $this->between(
+                $kind,
+                $text,
+                $start,
+                $end,
                 false,
             ),
-            self::CONTINUES_MATCH => $this->like(LikeOp::Match, $token, false),
-            self::CONTINUES_ESCAPE => $this->escape($token),
-            self::CONTINUES_ISNULL => $this->postfix(IsMode::IsNull, $token),
-            self::CONTINUES_NOTNULL => $this->postfix(IsMode::NotNull, $token),
+            self::CONTINUES_LIKE => $this->like(
+                LikeOp::Like,
+                $kind,
+                $text,
+                $start,
+                $end,
+                false,
+            ),
+            self::CONTINUES_GLOB => $this->like(
+                LikeOp::Glob,
+                $kind,
+                $text,
+                $start,
+                $end,
+                false,
+            ),
+            self::CONTINUES_REGEXP => $this->like(
+                LikeOp::Regexp,
+                $kind,
+                $text,
+                $start,
+                $end,
+                false,
+            ),
+            self::CONTINUES_MATCH => $this->like(
+                LikeOp::Match,
+                $kind,
+                $text,
+                $start,
+                $end,
+                false,
+            ),
+            self::CONTINUES_ESCAPE => $this->escape($kind, $text, $start, $end),
+            self::CONTINUES_ISNULL => $this->postfix(
+                IsMode::IsNull,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
+            self::CONTINUES_NOTNULL => $this->postfix(
+                IsMode::NotNull,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
             self::CONTINUES_COLLATE => new ExpressionCollate(
                 $this->stack,
-                $token->end,
+                $end,
             ),
-            default => $this->binaryOrEnd($token),
+            default => $this->binaryOrEnd($kind, $text, $start, $end),
         };
     }
 
-    private function binaryOrEnd(Token $token): StateInterface
-    {
-        $operator = self::BINARY_OPERATORS[$token->kind] ?? null;
+    private function binaryOrEnd(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $operator = self::BINARY_OPERATORS[$kind] ?? null;
 
-        if ($operator === null && $token->kind === Token::KIND_POINTER) {
-            $operator = $token->text === BinaryOperator::ArrowArrow->value
+        if ($operator === null && $kind === Token::KIND_POINTER) {
+            $operator = $text === BinaryOperator::ArrowArrow->value
                 ? BinaryOperator::ArrowArrow
                 : BinaryOperator::Arrow;
         }
@@ -110,14 +160,14 @@ final class ExpressionOperator implements StateInterface
                 new PendingBinary($operator, $operator->precedence()),
             );
 
-            return new ExpressionOperand($this->stack, $token->end);
+            return new ExpressionOperand($this->stack, $end);
         }
 
         if ($this->stack->frames !== []) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return $this->finish()->next($token);
+        return $this->finish()->next($kind, $text, $start, $end);
     }
 
     #[\Override]
@@ -130,35 +180,56 @@ final class ExpressionOperator implements StateInterface
         return $this->finish()->build();
     }
 
-    public function between(Token $token, bool $not): ExpressionOperand
-    {
+    public function between(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+        bool $not,
+    ): ExpressionOperand {
         $this->stack->pushOperator(new PendingBetween($not));
 
-        return new ExpressionOperand($this->stack, $token->end);
+        return new ExpressionOperand($this->stack, $end);
     }
 
-    public function like(LikeOp $op, Token $token, bool $not): ExpressionOperand
-    {
+    public function like(
+        LikeOp $op,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+        bool $not,
+    ): ExpressionOperand {
         $this->stack->pushOperator(new PendingLike($op, $not));
 
-        return new ExpressionOperand($this->stack, $token->end);
+        return new ExpressionOperand($this->stack, $end);
     }
 
-    public function in(Token $token, bool $not): ExpressionIn
-    {
+    public function in(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+        bool $not,
+    ): ExpressionIn {
         return new ExpressionIn(
             $this->stack,
-            $token->end,
+            $end,
             $this->stack->takeLeftOperand(),
             $not,
         );
     }
 
-    public function postfix(IsMode $mode, Token $token): self
-    {
-        $this->stack->pushPostfixIs($mode, $token->end);
+    public function postfix(
+        IsMode $mode,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): self {
+        $this->stack->pushPostfixIs($mode, $end);
 
-        return new self($this->stack, $token->end);
+        return new self($this->stack, $end);
     }
 
     private function finish(): StateInterface
@@ -166,77 +237,101 @@ final class ExpressionOperator implements StateInterface
         return $this->stack->host->complete($this->stack->finish());
     }
 
-    private function and(Token $token): StateInterface
-    {
+    private function and(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $this->stack->pushAnd();
 
-        return new ExpressionOperand($this->stack, $token->end);
+        return new ExpressionOperand($this->stack, $end);
     }
 
-    private function escape(Token $token): ExpressionOperand
-    {
+    private function escape(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ExpressionOperand {
         if (!$this->stack->pushEscape()) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new ExpressionOperand($this->stack, $token->end);
+        return new ExpressionOperand($this->stack, $end);
     }
 
-    private function order(Token $token): StateInterface
-    {
+    private function order(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $frame = $this->stack->frames[\count($this->stack->frames) - 1] ?? null;
 
         if (!$frame instanceof CallFrame) {
-            return $this->finish()->next($token);
+            return $this->finish()->next($kind, $text, $start, $end);
         }
 
         $this->stack->separateItem();
 
-        return new ExpressionCallOrder($this->stack, $frame, $token->end);
+        return new ExpressionCallOrder($this->stack, $frame, $end);
     }
 
-    private function comma(Token $token): StateInterface
-    {
+    private function comma(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $frame = $this->stack->frames[\count($this->stack->frames) - 1] ?? null;
 
         if ($frame === null) {
-            return $this->finish()->next($token);
+            return $this->finish()->next($kind, $text, $start, $end);
         }
 
         if (
             $frame instanceof CallFrame
             && $frame->call->distinct === Distinct::Distinct
         ) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->stack->separateItem();
 
-        return new ExpressionOperand($this->stack, $token->end);
+        return new ExpressionOperand($this->stack, $end);
     }
 
-    private function close(Token $token): StateInterface
-    {
+    private function close(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $frame = $this->stack->frames[\count($this->stack->frames) - 1] ?? null;
 
         if ($frame === null) {
-            return $this->finish()->next($token);
+            return $this->finish()->next($kind, $text, $start, $end);
         }
 
         if ($frame instanceof CallFrame) {
             $this->stack->closeFrame();
 
-            return ExpressionCall::closed($this->stack, $frame, $token);
+            return ExpressionCall::closed(
+                $this->stack,
+                $frame,
+                $kind,
+                $text,
+                $start,
+                $end,
+            );
         }
 
         $this->stack->closeFrame();
 
-        $this->stack->operands[] = ExpressionFrameBuilder::of(
-            $frame,
-            $token->end,
-        );
+        $this->stack->operands[] = ExpressionFrameBuilder::of($frame, $end);
 
-        return new self($this->stack, $token->end);
+        return new self($this->stack, $end);
     }
 
     /** @var array<Token::KIND_*, BinaryOperator> */

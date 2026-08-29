@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class ExplainPlan implements StateInterface
 {
@@ -15,12 +14,16 @@ final class ExplainPlan implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $statement = StatementStart::of($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $statement = StatementStart::of($kind, $text, $start, $end);
 
         if ($statement === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ExplainStatement($this->start, true, $statement);

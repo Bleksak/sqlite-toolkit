@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\Star;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final readonly class SelectItemHost implements StarHostInterface
 {
@@ -24,31 +24,31 @@ final readonly class SelectItemHost implements StarHostInterface
     }
 
     #[\Override]
-    public function star(Token $star): StateInterface
+    public function star(int $start, int $end): StateInterface
     {
         $this->context->items[] = new SelectItem(
-            expr: new Star(start: $star->start, end: $star->end),
+            expr: new Star(start: $start, end: $end),
             starTable: null,
             alias: null,
-            start: $star->start,
-            end: $star->end,
+            start: $start,
+            end: $end,
         );
 
-        return new SelectItemDone($this->context, $star->end);
+        return new SelectItemDone($this->context, $end);
     }
 
     #[\Override]
-    public function qualifiedStar(Token $table, Token $star): StateInterface
+    public function qualifiedStar(Name $table, int $end): StateInterface
     {
         $this->context->items[] = new SelectItem(
             expr: null,
-            starTable: ExpressionPath::name($table),
+            starTable: $table,
             alias: null,
             start: $table->start,
-            end: $star->end,
+            end: $end,
         );
 
-        return new SelectItemDone($this->context, $star->end);
+        return new SelectItemDone($this->context, $end);
     }
 
     public static function begin(

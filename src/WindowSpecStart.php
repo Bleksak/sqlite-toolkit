@@ -15,16 +15,25 @@ final class WindowSpecStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         if (
             $this->spec->base === null
             && $this->spec->partitionBy === []
             && $this->spec->orderBy === []
-            && Token::isName($token->kind)
-            && !WindowSpecPart::starts($token)
+            && Token::isName($kind)
+            && !WindowSpecPart::starts($kind, $text, $start, $end)
         ) {
-            $this->spec->base = ExpressionPath::name($token);
+            $this->spec->base = ExpressionPath::name(
+                $kind,
+                $text,
+                $start,
+                $end,
+            );
 
             return new self($this->host, $this->spec);
         }
@@ -33,8 +42,11 @@ final class WindowSpecStart implements StateInterface
             WindowSpecPart::next(
                 $this->host,
                 $this->spec,
-                $token,
-            ) ?? throw ParseError::unexpected($token)
+                $kind,
+                $text,
+                $start,
+                $end,
+            ) ?? throw ParseError::unexpected($text, $start)
         );
     }
 

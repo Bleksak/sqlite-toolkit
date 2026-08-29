@@ -6,6 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
 final class ExpressionInTable implements StateInterface
@@ -14,34 +15,39 @@ final class ExpressionInTable implements StateInterface
         public ExpressionStack $stack,
         public AbstractExpr $left,
         public bool $not,
-        public Token $table,
+        public Name $table,
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return ExpressionInFunctionHost::begin(
                 $this->stack,
                 $this->left,
                 $this->not,
                 $this->table,
                 null,
-                $token,
+                $start,
+                $end,
             );
         }
 
-        if ($token->kind === Token::KIND_DOT) {
+        if ($kind === Token::KIND_DOT) {
             return new ExpressionInTableDot(
                 $this->stack,
                 $this->left,
                 $this->not,
                 $this->table,
-                $token->end,
+                $end,
             );
         }
 
-        return $this->settled()->next($token);
+        return $this->settled()->next($kind, $text, $start, $end);
     }
 
     #[\Override]

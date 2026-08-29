@@ -15,13 +15,17 @@ final class ConflictClauseOn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_CONFLICT) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_CONFLICT) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new ConflictClausePolicy($this->host, $token->end);
+        return new ConflictClausePolicy($this->host, $end);
     }
 
     #[\Override]

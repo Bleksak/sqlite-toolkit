@@ -15,16 +15,20 @@ final class UpdateStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_OR) {
-            return new UpdateOr($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_OR) {
+            return new UpdateOr($this->context, $end);
         }
 
         return new TargetTableStart(
             new UpdateTargetHost($this->context),
             $this->end,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

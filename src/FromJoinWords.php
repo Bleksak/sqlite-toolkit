@@ -21,29 +21,33 @@ final class FromJoinWords implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_JOIN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_JOIN) {
             return new FromStart(
                 $this->host,
                 $this->terms,
                 $this->numbering,
                 new JoinContext(
-                    JoinOperator::of($this->words, $token),
+                    JoinOperator::of($this->words, $text, $start),
                     $this->words[0]->start,
                     JoinOperator::isNatural($this->words),
                 ),
-                $token->end,
+                $end,
             );
         }
 
-        if (!Token::isJoinKeyword($token->kind) || \count($this->words) >= 3) {
-            throw ParseError::unexpected($token);
+        if (!Token::isJoinKeyword($kind) || \count($this->words) >= 3) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new self($this->host, $this->terms, $this->numbering, [
             ...$this->words,
-            $token,
+            new Token($kind, $text, $start, $end),
         ]);
     }
 

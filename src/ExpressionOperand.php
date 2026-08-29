@@ -51,66 +51,98 @@ final class ExpressionOperand implements StateInterface
     ];
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match (self::OPENS[$token->kind] ?? 0) {
-            self::OPENS_NAME => new ExpressionName($this->stack, $token),
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match (self::OPENS[$kind] ?? 0) {
+            self::OPENS_NAME => new ExpressionName(
+                $this->stack,
+                ExpressionPath::name($kind, $text, $start, $end),
+            ),
             self::OPENS_PREFIX_MINUS => $this->prefix(
                 UnaryOperator::Minus,
-                $token,
+                $kind,
+                $text,
+                $start,
+                $end,
             ),
             self::OPENS_PREFIX_PLUS => $this->prefix(
                 UnaryOperator::Plus,
-                $token,
+                $kind,
+                $text,
+                $start,
+                $end,
             ),
             self::OPENS_PREFIX_BIT_NOT => $this->prefix(
                 UnaryOperator::BitNot,
-                $token,
+                $kind,
+                $text,
+                $start,
+                $end,
             ),
-            self::OPENS_PREFIX_NOT => $this->prefix(UnaryOperator::Not, $token),
-            self::OPENS_GROUP => $this->open($token),
-            self::OPENS_STAR => $this->star($token),
+            self::OPENS_PREFIX_NOT => $this->prefix(
+                UnaryOperator::Not,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
+            self::OPENS_GROUP => $this->open($kind, $text, $start, $end),
+            self::OPENS_STAR => $this->star($kind, $text, $start, $end),
             self::OPENS_EXISTS => new ExpressionExists(
                 $this->stack,
-                $token->start,
-                $token->end,
+                $start,
+                $end,
             ),
             self::OPENS_SUBQUERY => NestedSelect::begin(
                 new ExpressionSubqueryHost($this->stack),
                 $this->stack->numbering,
-            )->next($token),
-            self::OPENS_CAST => new ExpressionCast(
-                $this->stack,
-                $token->start,
-                $token->end,
-            ),
+            )->next($kind, $text, $start, $end),
+            self::OPENS_CAST => new ExpressionCast($this->stack, $start, $end),
             self::OPENS_CASE => new ExpressionCase(
                 $this->stack,
-                new CaseContext($token->start),
+                new CaseContext($start),
             ),
-            default => $this->operand($token),
+            default => $this->operand($kind, $text, $start, $end),
         };
     }
 
-    private function operand(Token $token): StateInterface
-    {
-        if (ExpressionTerm::KINDS[$token->kind] ?? false) {
-            return $this->term($token);
+    private function operand(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (ExpressionTerm::KINDS[$kind] ?? false) {
+            return $this->term($kind, $text, $start, $end);
         }
 
-        return Token::isExpressionName($token->kind)
-            ? new ExpressionName($this->stack, $token)
-            : throw ParseError::unexpected($token);
+        return Token::isExpressionName($kind)
+            ? new ExpressionName(
+                $this->stack,
+                ExpressionPath::name($kind, $text, $start, $end),
+            )
+            : throw ParseError::unexpected($text, $start);
     }
 
-    private function term(Token $token): ExpressionOperator
-    {
+    private function term(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ExpressionOperator {
         $this->stack->operands[] = ExpressionTerm::of(
-            $token,
+            $kind,
+            $text,
+            $start,
+            $end,
             $this->stack->numbering,
         );
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
     #[\Override]
@@ -119,29 +151,38 @@ final class ExpressionOperand implements StateInterface
         throw ParseError::incomplete($this->end);
     }
 
-    private function prefix(UnaryOperator $op, Token $token): self
-    {
-        $this->stack->pushPrefix(new PendingUnary($op, $token->start));
+    private function prefix(
+        UnaryOperator $op,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): self {
+        $this->stack->pushPrefix(new PendingUnary($op, $start));
 
-        return new self($this->stack, $token->end);
+        return new self($this->stack, $end);
     }
 
-    private function star(Token $token): StateInterface
-    {
+    private function star(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         if (
             !$this->stack->host instanceof StarHostInterface
             || !$this->stack->atStart()
         ) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return $this->stack->host->star($token);
+        return $this->stack->host->star($start, $end);
     }
 
-    private function open(Token $token): self
+    private function open(int $kind, string $text, int $start, int $end): self
     {
-        $this->stack->openFrame($token->start);
+        $this->stack->openFrame($start);
 
-        return new self($this->stack, $token->end);
+        return new self($this->stack, $end);
     }
 }

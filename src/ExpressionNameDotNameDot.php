@@ -5,31 +5,36 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
 final class ExpressionNameDotNameDot implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public Token $first,
-        public Token $second,
+        public Name $first,
+        public Name $second,
         public int $end,
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->stack->operands[] = ExpressionPath::path(
             $this->first,
             $this->second,
-            $token,
+            ExpressionPath::name($kind, $text, $start, $end),
         );
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
     #[\Override]

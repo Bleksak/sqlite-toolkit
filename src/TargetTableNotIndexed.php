@@ -10,10 +10,14 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TargetTableNotIndexed extends AbstractTargetTable
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_INDEXED) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_INDEXED) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TargetTableHinted(
@@ -22,7 +26,7 @@ final class TargetTableNotIndexed extends AbstractTargetTable
                 notIndexed: true,
                 name: null,
                 start: $this->target->end,
-                end: $token->end,
+                end: $end,
             )),
         );
     }

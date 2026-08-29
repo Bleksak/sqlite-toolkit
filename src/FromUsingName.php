@@ -26,9 +26,13 @@ final class FromUsingName extends AbstractFromTerm
     }
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return new FromUsingOpen(
                 $this->host,
                 $this->terms,
@@ -39,8 +43,8 @@ final class FromUsingName extends AbstractFromTerm
             );
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new FromJoined(
@@ -48,7 +52,7 @@ final class FromUsingName extends AbstractFromTerm
             $this->terms,
             $this->pending->withJoin(
                 $this->join->withUsing($this->columns),
-                $token->end,
+                $end,
             ),
             $this->numbering,
         );

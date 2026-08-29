@@ -17,24 +17,46 @@ final class ExpressionCallOpen implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_RIGHT_PAREN => ExpressionCall::close(
                 $this->stack,
                 $this->frame,
-                $token,
+                $kind,
+                $text,
+                $start,
+                $end,
             ),
-            Token::KIND_STAR => $this->star($token),
-            Token::KIND_DISTINCT => $this->modifier(Distinct::Distinct, $token),
-            Token::KIND_ALL => $this->modifier(Distinct::All, $token),
+            Token::KIND_STAR => $this->star($kind, $text, $start, $end),
+            Token::KIND_DISTINCT => $this->modifier(
+                Distinct::Distinct,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
+            Token::KIND_ALL => $this->modifier(
+                Distinct::All,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
             Token::KIND_ORDER => new ExpressionCallOrder(
                 $this->stack,
                 $this->frame,
-                $token->end,
+                $end,
             ),
             default => new ExpressionOperand($this->stack, $this->end)->next(
-                $token,
+                $kind,
+                $text,
+                $start,
+                $end,
             ),
         };
     }
@@ -45,17 +67,26 @@ final class ExpressionCallOpen implements StateInterface
         throw ParseError::incomplete($this->end);
     }
 
-    private function star(Token $token): ExpressionCallStar
-    {
+    private function star(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ExpressionCallStar {
         $this->frame->call->star = true;
 
-        return new ExpressionCallStar($this->stack, $this->frame, $token->end);
+        return new ExpressionCallStar($this->stack, $this->frame, $end);
     }
 
-    private function modifier(Distinct $distinct, Token $token): self
-    {
+    private function modifier(
+        Distinct $distinct,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): self {
         $this->frame->call->distinct = $distinct;
 
-        return new self($this->stack, $this->frame, $token->end);
+        return new self($this->stack, $this->frame, $end);
     }
 }

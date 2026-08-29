@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Parameter;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class ParameterNumbering
 {
@@ -14,32 +13,33 @@ final class ParameterNumbering
     /** @var array<string, int> */
     private array $named = [];
 
-    public function parameter(Token $token): Parameter
-    {
+    public function parameter(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): Parameter {
         return new Parameter(
-            prefix: $token->text[0],
-            name: $token->varName(),
-            index: $this->index($token),
-            start: $token->start,
-            end: $token->end,
+            prefix: $text[0],
+            name: \substr($text, 1),
+            index: $this->index($kind, $text, $start, $end),
+            start: $start,
+            end: $end,
         );
     }
 
-    private function index(Token $token): int
+    private function index(int $kind, string $text, int $start, int $end): int
     {
-        $name = $token->varName();
+        $name = \substr($text, 1);
 
-        if ($token->text[0] === '?' && $name !== '') {
+        if ($text[0] === '?' && $name !== '') {
             $index = (int) $name;
 
             if ($index < 1) {
                 throw new ParseError(
-                    \sprintf(
-                        'variable number must be ?1 or above: %s',
-                        $token->text,
-                    ),
-                    $token->start,
-                    $token->text,
+                    \sprintf('variable number must be ?1 or above: %s', $text),
+                    $start,
+                    $text,
                 );
             }
 
@@ -48,7 +48,7 @@ final class ParameterNumbering
             return $index;
         }
 
-        $seen = $this->named[$token->text] ?? null;
+        $seen = $this->named[$text] ?? null;
 
         if ($seen !== null) {
             return $seen;
@@ -57,7 +57,7 @@ final class ParameterNumbering
         $index = ++$this->largest;
 
         if ($name !== '') {
-            $this->named[$token->text] = $index;
+            $this->named[$text] = $index;
         }
 
         return $index;

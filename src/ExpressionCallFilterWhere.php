@@ -16,10 +16,14 @@ final class ExpressionCallFilterWhere implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_WHERE) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_WHERE) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ExpressionOperand(
@@ -27,7 +31,7 @@ final class ExpressionCallFilterWhere implements StateInterface
                 new ExpressionCallFilterHost($this->stack, $this->call),
                 $this->stack->numbering,
             ),
-            $token->end,
+            $end,
         );
     }
 

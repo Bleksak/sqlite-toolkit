@@ -21,12 +21,16 @@ final class TableKeyColumnsClose implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_AUTOINCREMENT && $this->primary) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_AUTOINCREMENT && $this->primary) {
             return new self(
                 $this->body,
-                $token->end,
+                $end,
                 $this->constraintStart,
                 true,
                 $this->columns,
@@ -34,13 +38,13 @@ final class TableKeyColumnsClose implements StateInterface
             );
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TableKeyComplete(
             $this->body,
-            $token->end,
+            $end,
             $this->constraintStart,
             $this->primary,
             $this->columns,

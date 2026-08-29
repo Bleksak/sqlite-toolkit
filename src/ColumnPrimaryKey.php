@@ -24,17 +24,18 @@ final class ColumnPrimaryKey implements
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
-            Token::KIND_ASC => $this->with($token->end, desc: false),
-            Token::KIND_DESC => $this->with($token->end, desc: true),
-            Token::KIND_ON => new ConflictClauseOn($this, $token->end),
-            Token::KIND_AUTOINCREMENT => $this->with(
-                $token->end,
-                autoincrement: true,
-            ),
-            default => $this->settled()->next($token),
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
+            Token::KIND_ASC => $this->with($end, desc: false),
+            Token::KIND_DESC => $this->with($end, desc: true),
+            Token::KIND_ON => new ConflictClauseOn($this, $end),
+            Token::KIND_AUTOINCREMENT => $this->with($end, autoincrement: true),
+            default => $this->settled()->next($kind, $text, $start, $end),
         };
     }
 

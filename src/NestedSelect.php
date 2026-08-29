@@ -15,19 +15,23 @@ final class NestedSelect implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_SELECT) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_SELECT) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new SelectCoreStart(
             new SelectContext(
-                start: $token->start,
+                start: $start,
                 numbering: $this->numbering,
                 host: $this->host,
             ),
-            $token->end,
+            $end,
         );
     }
 

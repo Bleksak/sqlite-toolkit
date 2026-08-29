@@ -15,13 +15,17 @@ final class ExplainQuery implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_PLAN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_PLAN) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new ExplainPlan($this->start, $token->end);
+        return new ExplainPlan($this->start, $end);
     }
 
     #[\Override]

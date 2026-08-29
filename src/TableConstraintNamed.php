@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class TableConstraintNamed implements StateInterface
 {
@@ -15,13 +14,25 @@ final class TableConstraintNamed implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         return (
-            TableConstraint::next($this->body, $token) ?? new CreateTableEntry(
+            TableConstraint::next(
                 $this->body,
-                $this->end,
-            )->next($token)
+                $kind,
+                $text,
+                $start,
+                $end,
+            ) ?? new CreateTableEntry($this->body, $this->end)->next(
+                $kind,
+                $text,
+                $start,
+                $end,
+            )
         );
     }
 

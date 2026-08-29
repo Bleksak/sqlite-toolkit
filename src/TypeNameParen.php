@@ -10,9 +10,13 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TypeNameParen extends AbstractTypeName
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_PLUS => new TypeNameSign(
                 $this->host,
                 $this->type,
@@ -25,9 +29,9 @@ final class TypeNameParen extends AbstractTypeName
             ),
             Token::KIND_INTEGER, Token::KIND_REAL => new TypeNameValue(
                 $this->host,
-                $this->type->withNumber((int) $token->text, $token->end),
+                $this->type->withNumber((int) $text, $end),
             ),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

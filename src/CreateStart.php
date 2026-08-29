@@ -15,25 +15,29 @@ final class CreateStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_TEMP) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_TEMP) {
             $this->context->temp = true;
 
-            return new CreateTemp($this->context, $token->end);
+            return new CreateTemp($this->context, $end);
         }
 
-        if ($token->kind === Token::KIND_UNIQUE) {
+        if ($kind === Token::KIND_UNIQUE) {
             $this->context->unique = true;
 
-            return new CreateUnique($this->context, $token->end);
+            return new CreateUnique($this->context, $end);
         }
 
-        if ($token->kind === Token::KIND_VIRTUAL) {
-            return new CreateVirtual($this->context, $token->end);
+        if ($kind === Token::KIND_VIRTUAL) {
+            return new CreateVirtual($this->context, $end);
         }
 
-        return CreateObject::of($this->context, $token);
+        return CreateObject::of($this->context, $kind, $text, $start, $end);
     }
 
     #[\Override]

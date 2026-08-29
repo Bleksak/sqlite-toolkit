@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteParser\Ast\Name;
 
 /** @internal */
 interface StarHostInterface extends ExpressionHostInterface
 {
-    public function star(Token $star): StateInterface;
+    public function star(int $start, int $end): StateInterface;
 
-    public function qualifiedStar(Token $table, Token $star): StateInterface;
+    public function qualifiedStar(Name $table, int $end): StateInterface;
 }

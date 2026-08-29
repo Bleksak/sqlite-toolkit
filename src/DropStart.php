@@ -16,17 +16,21 @@ final class DropStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $kind = match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $kind = match ($kind) {
             Token::KIND_TABLE => DropKind::Table,
             Token::KIND_INDEX => DropKind::Index,
             Token::KIND_VIEW => DropKind::View,
             Token::KIND_TRIGGER => DropKind::Trigger,
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
 
-        return new DropObject($this->start, $token->end, $kind);
+        return new DropObject($this->start, $end, $kind);
     }
 
     #[\Override]

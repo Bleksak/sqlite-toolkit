@@ -10,17 +10,21 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class ReturningItemAs extends AbstractReturningItem
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ReturningItemDone(
             $this->host,
             $this->items,
             $this->numbering,
-            $this->aliased(ExpressionPath::name($token)),
+            $this->aliased(ExpressionPath::name($kind, $text, $start, $end)),
         );
     }
 

@@ -16,18 +16,22 @@ final class InsertDefault implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_VALUES) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_VALUES) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->context->source = new DefaultValues(
             start: $this->end,
-            end: $token->end,
+            end: $end,
         );
 
-        return new InsertDefaultValues($this->context, $token->end);
+        return new InsertDefaultValues($this->context, $end);
     }
 
     #[\Override]

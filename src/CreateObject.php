@@ -12,10 +12,13 @@ final class CreateObject
 
     public static function of(
         CreateContext $context,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
         bool $temporary = false,
     ): StateInterface {
-        $kind = match ($token->kind) {
+        $kind = match ($kind) {
             Token::KIND_TABLE => CreateKind::Table,
             Token::KIND_VIEW => CreateKind::View,
             Token::KIND_TRIGGER => CreateKind::Trigger,
@@ -24,11 +27,11 @@ final class CreateObject
         };
 
         if ($kind === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
         $context->kind = $kind;
 
-        return new CreateNameStart($context, $token->end);
+        return new CreateNameStart($context, $end);
     }
 }

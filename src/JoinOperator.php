@@ -15,13 +15,13 @@ final class JoinOperator
      * @param list<Token> $words
      * @throws ParseError
      */
-    public static function of(array $words, Token $join): JoinType
+    public static function of(array $words, string $join, int $start): JoinType
     {
         $seen = [];
 
         foreach ($words as $word) {
             if (!Token::isJoinKeyword($word->kind)) {
-                throw self::unknown($words, $join);
+                throw self::unknown($words, $join, $start);
             }
 
             $seen[] = $word->kind;
@@ -35,7 +35,7 @@ final class JoinOperator
         $full = \in_array(Token::KIND_FULL, $seen, true);
 
         if ($outer && !$left && !$right && !$full) {
-            throw self::unknown($words, $join);
+            throw self::unknown($words, $join, $start);
         }
 
         if ($full || $left && $right) {
@@ -70,8 +70,11 @@ final class JoinOperator
     }
 
     /** @param list<Token> $words */
-    private static function unknown(array $words, Token $join): ParseError
-    {
+    private static function unknown(
+        array $words,
+        string $join,
+        int $start,
+    ): ParseError {
         $spelling = [];
 
         foreach ($words as $word) {
@@ -80,8 +83,8 @@ final class JoinOperator
 
         return new ParseError(
             \sprintf('unknown join type: %s', \implode(' ', $spelling)),
-            $words === [] ? $join->start : $words[0]->start,
-            $join->text,
+            $words === [] ? $start : $words[0]->start,
+            $join,
         );
     }
 }

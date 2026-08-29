@@ -19,9 +19,13 @@ final class SelectCompound implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($this->allowsAll && $token->kind === Token::KIND_ALL) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($this->allowsAll && $kind === Token::KIND_ALL) {
             return new self(
                 $this->compound->withOperator(
                     CompoundOp::UnionAll,
@@ -29,32 +33,28 @@ final class SelectCompound implements StateInterface
                 ),
                 $this->numbering,
                 $this->host,
-                $token->end,
+                $end,
             );
         }
 
-        if ($token->kind === Token::KIND_VALUES) {
+        if ($kind === Token::KIND_VALUES) {
             return ValuesQueryHost::begin(
                 $this->numbering,
-                $token->start,
-                $token->end,
+                $start,
+                $end,
                 $this->compound,
                 $this->host,
             );
         }
 
-        if ($token->kind !== Token::KIND_SELECT) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_SELECT) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        $context = new SelectContext(
-            $token->start,
-            $this->numbering,
-            $this->host,
-        );
+        $context = new SelectContext($start, $this->numbering, $this->host);
         $context->compound = $this->compound;
 
-        return new SelectCoreStart($context, $token->end);
+        return new SelectCoreStart($context, $end);
     }
 
     #[\Override]

@@ -10,19 +10,23 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TargetTableIndexedBy extends AbstractTargetTable
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TargetTableHinted(
             $this->host,
             $this->target->withIndexHint(new IndexHint(
                 notIndexed: false,
-                name: ExpressionPath::name($token),
+                name: ExpressionPath::name($kind, $text, $start, $end),
                 start: $this->target->end,
-                end: $token->end,
+                end: $end,
             )),
         );
     }

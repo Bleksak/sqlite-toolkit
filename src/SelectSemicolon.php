@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
-
 final class SelectSemicolon extends AbstractCompleteSelect implements
     StatementEndInterface
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        throw ParseError::unexpected($text, $start);
     }
 }

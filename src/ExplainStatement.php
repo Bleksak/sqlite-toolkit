@@ -7,7 +7,6 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class ExplainStatement implements StateInterface
 {
@@ -18,12 +17,16 @@ final class ExplainStatement implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         return new self(
             $this->start,
             $this->queryPlan,
-            $this->inner->next($token),
+            $this->inner->next($kind, $text, $start, $end),
         );
     }
 

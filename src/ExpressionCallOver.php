@@ -17,27 +17,31 @@ final class ExpressionCallOver implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return new WindowSpecStart(
                 new ExpressionCallOverHost($this->stack, $this->call),
-                new WindowSpecContext($token->start, $this->stack->numbering),
+                new WindowSpecContext($start, $this->stack->numbering),
             );
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ExpressionCallClosed($this->stack, $this->call)->withWindow(
             new WindowRef(
                 spec: null,
-                name: ExpressionPath::name($token),
-                start: $token->start,
-                end: $token->end,
+                name: ExpressionPath::name($kind, $text, $start, $end),
+                start: $start,
+                end: $end,
             ),
-            $token->end,
+            $end,
         );
     }
 

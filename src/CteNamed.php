@@ -16,21 +16,21 @@ final class CteNamed implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
-            return new CteColumns(
-                $this->context,
-                $token->end,
-                $this->definition,
-            );
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
+            return new CteColumns($this->context, $end, $this->definition);
         }
 
-        if ($token->kind !== Token::KIND_AS) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_AS) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new CteAs($this->context, $token->end, $this->definition);
+        return new CteAs($this->context, $end, $this->definition);
     }
 
     #[\Override]

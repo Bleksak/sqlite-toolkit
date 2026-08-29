@@ -20,19 +20,23 @@ final class ColumnCheckClose implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->column->add(new CheckConstraint(
             expr: $this->expr,
             start: $this->constraintStart,
-            end: $token->end,
+            end: $end,
         ));
 
-        return new ColumnConstraints($this->host, $this->column, $token->end);
+        return new ColumnConstraints($this->host, $this->column, $end);
     }
 
     #[\Override]

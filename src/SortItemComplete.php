@@ -10,20 +10,24 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SortItemComplete extends AbstractSortItem
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_ASC => new SortItemOrdered(
                 $this->host,
                 $this->items,
                 $this->numbering,
-                $this->ordered(SortOrder::Asc, $token),
+                $this->ordered(SortOrder::Asc, $kind, $text, $start, $end),
             ),
             Token::KIND_DESC => new SortItemOrdered(
                 $this->host,
                 $this->items,
                 $this->numbering,
-                $this->ordered(SortOrder::Desc, $token),
+                $this->ordered(SortOrder::Desc, $kind, $text, $start, $end),
             ),
             Token::KIND_NULLS => new SortItemNulls(
                 $this->host,
@@ -31,7 +35,7 @@ final class SortItemComplete extends AbstractSortItem
                 $this->numbering,
                 $this->item,
             ),
-            default => $this->endOfList($token),
+            default => $this->endOfList($kind, $text, $start, $end),
         };
     }
 }

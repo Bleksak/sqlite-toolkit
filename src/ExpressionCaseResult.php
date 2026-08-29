@@ -9,19 +9,23 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class ExpressionCaseResult extends AbstractExpressionCase
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_WHEN => $this->branch(
                 new ExpressionCaseWhenHost($this->stack, $this->case),
-                $token->end,
+                $end,
             ),
             Token::KIND_ELSE => $this->branch(
                 new ExpressionCaseElseHost($this->stack, $this->case),
-                $token->end,
+                $end,
             ),
-            Token::KIND_END => $this->end($token),
-            default => throw ParseError::unexpected($token),
+            Token::KIND_END => $this->end($kind, $text, $start, $end),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 }

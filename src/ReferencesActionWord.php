@@ -15,23 +15,29 @@ final class ReferencesActionWord implements StateInterface
         public int $end,
         public ForeignKeyContext $key,
         public int $event,
-        public Token $first,
+        public int $firstKind,
+        public int $firstStart,
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $action = ForeignKeyActionWord::paired($this->first, $token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $action = ForeignKeyActionWord::paired(
+            $this->firstKind,
+            $this->firstStart,
+            $kind,
+            $end,
+        );
 
         if ($action === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new ReferencesTable(
-            $this->host,
-            $token->end,
-            $this->applied($action),
-        );
+        return new ReferencesTable($this->host, $end, $this->applied($action));
     }
 
     #[\Override]

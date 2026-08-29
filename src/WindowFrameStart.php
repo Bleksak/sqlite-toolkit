@@ -15,9 +15,13 @@ final class WindowFrameStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_BETWEEN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_BETWEEN) {
             return new WindowFrameBound($this->host, $this->spec, true, false);
         }
 
@@ -26,7 +30,7 @@ final class WindowFrameStart implements StateInterface
             $this->spec,
             false,
             false,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

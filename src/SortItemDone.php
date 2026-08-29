@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
-
 final class SortItemDone extends AbstractSortItem
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return $this->endOfList($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return $this->endOfList($kind, $text, $start, $end);
     }
 }

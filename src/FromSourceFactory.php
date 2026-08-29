@@ -6,18 +6,18 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\FromSource;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class FromSourceFactory
 {
     private function __construct() {}
 
-    public static function table(Token $name, ?Token $db): FromSource
+    public static function table(Name $name, ?Name $db): FromSource
     {
         return new FromSource(
-            name: ExpressionPath::name($name),
-            db: $db === null ? null : ExpressionPath::name($db),
+            name: $name,
+            db: $db,
             funcArgs: [],
             select: null,
             parenTerms: [],
@@ -28,14 +28,14 @@ final class FromSourceFactory
 
     /** @param list<AbstractExpr> $args */
     public static function function(
-        Token $name,
-        ?Token $db,
+        Name $name,
+        ?Name $db,
         array $args,
         int $end,
     ): FromSource {
         return new FromSource(
-            name: ExpressionPath::name($name),
-            db: $db === null ? null : ExpressionPath::name($db),
+            name: $name,
+            db: $db,
             funcArgs: $args,
             select: null,
             parenTerms: [],

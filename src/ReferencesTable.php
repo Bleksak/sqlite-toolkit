@@ -16,28 +16,29 @@ final class ReferencesTable implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_LEFT_PAREN => new ReferencesColumns(
                 $this->host,
-                $token->end,
+                $end,
                 $this->key,
                 [],
             ),
             Token::KIND_MATCH => new ReferencesMatch(
                 $this->host,
-                $token->end,
+                $end,
                 $this->key,
             ),
-            Token::KIND_ON => new ReferencesOn(
-                $this->host,
-                $token->end,
+            Token::KIND_ON => new ReferencesOn($this->host, $end, $this->key),
+            default => $this->host->completeReferences(
                 $this->key,
-            ),
-            default => $this->host
-                ->completeReferences($this->key, $this->end)
-                ->next($token),
+                $this->end,
+            )->next($kind, $text, $start, $end),
         };
     }
 

@@ -15,17 +15,21 @@ final class TriggerBody implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_END) {
-            return new CreateTriggerComplete($this->trigger, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_END) {
+            return new CreateTriggerComplete($this->trigger, $end);
         }
 
         return new TriggerStatement(
             $this->trigger,
             $this->end,
             new TriggerStatementStart($this->trigger, $this->end),
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

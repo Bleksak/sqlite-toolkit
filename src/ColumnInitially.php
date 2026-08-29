@@ -17,22 +17,23 @@ final class ColumnInitially implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (
-            $token->kind !== Token::KIND_DEFERRED
-            && $token->kind !== Token::KIND_IMMEDIATE
-        ) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_DEFERRED && $kind !== Token::KIND_IMMEDIATE) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->column->defer(
             $this->deferrable,
-            $token->kind === Token::KIND_DEFERRED,
-            $token->end,
+            $kind === Token::KIND_DEFERRED,
+            $end,
         );
 
-        return new ColumnConstraints($this->host, $this->column, $token->end);
+        return new ColumnConstraints($this->host, $this->column, $end);
     }
 
     #[\Override]

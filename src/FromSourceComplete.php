@@ -10,9 +10,13 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class FromSourceComplete extends AbstractFromTerm
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_AS) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_AS) {
             return new FromAs(
                 $this->host,
                 $this->terms,
@@ -21,24 +25,27 @@ final class FromSourceComplete extends AbstractFromTerm
             );
         }
 
-        $tail = FromTermTail::next($this, $token);
+        $tail = FromTermTail::next($this, $kind, $text, $start, $end);
 
         if ($tail !== null) {
             return $tail;
         }
 
-        if (
-            Token::isName($token->kind) && !Token::isJoinKeyword($token->kind)
-        ) {
+        if (Token::isName($kind) && !Token::isJoinKeyword($kind)) {
             return new FromAliased(
                 $this->host,
                 $this->terms,
-                $this->pending->withAlias(ExpressionPath::name($token)),
+                $this->pending->withAlias(ExpressionPath::name(
+                    $kind,
+                    $text,
+                    $start,
+                    $end,
+                )),
                 $this->numbering,
             );
         }
 
-        return $this->joinOrEnd($token);
+        return $this->joinOrEnd($kind, $text, $start, $end);
     }
 
     /** @param list<FromTermContext> $terms */

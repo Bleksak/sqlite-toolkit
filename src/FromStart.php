@@ -19,21 +19,25 @@ final class FromStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return new FromParen(
                 $this->host,
                 $this->terms,
                 $this->numbering,
                 $this->join,
-                $token->start,
-                $token->end,
+                $start,
+                $end,
             );
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new FromName(
@@ -41,7 +45,7 @@ final class FromStart implements StateInterface
             $this->terms,
             $this->numbering,
             $this->join,
-            $token,
+            ExpressionPath::name($kind, $text, $start, $end),
         );
     }
 

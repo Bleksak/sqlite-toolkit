@@ -15,26 +15,30 @@ final class AlterAdd implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_CONSTRAINT) {
-            return new AlterAddConstraint($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_CONSTRAINT) {
+            return new AlterAddConstraint($this->context, $end);
         }
 
-        if ($token->kind === Token::KIND_CHECK) {
-            return new AlterAddCheck(
-                $this->context,
-                $token->end,
-                $token->start,
-                null,
-            );
+        if ($kind === Token::KIND_CHECK) {
+            return new AlterAddCheck($this->context, $end, $start, null);
         }
 
-        if ($token->kind === Token::KIND_COLUMN) {
-            return new AlterAddColumn($this->context, $token->end);
+        if ($kind === Token::KIND_COLUMN) {
+            return new AlterAddColumn($this->context, $end);
         }
 
-        return new AlterAddColumn($this->context, $this->end)->next($token);
+        return new AlterAddColumn($this->context, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

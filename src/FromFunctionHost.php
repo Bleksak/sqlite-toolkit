@@ -6,7 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Call;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteParser\Ast\Name;
 
 final readonly class FromFunctionHost implements CallHostInterface
 {
@@ -16,8 +16,8 @@ final readonly class FromFunctionHost implements CallHostInterface
         public array $terms,
         public ParameterNumbering $numbering,
         public ?JoinContext $join,
-        public Token $name,
-        public ?Token $db,
+        public Name $name,
+        public ?Name $db,
     ) {}
 
     #[\Override]
@@ -51,9 +51,10 @@ final readonly class FromFunctionHost implements CallHostInterface
         array $terms,
         ParameterNumbering $numbering,
         ?JoinContext $join,
-        Token $name,
-        ?Token $db,
-        Token $paren,
+        Name $name,
+        ?Name $db,
+        int $parenStart,
+        int $parenEnd,
     ): ExpressionCallOpen {
         $stack = new ExpressionStack(
             new self($host, $terms, $numbering, $join, $name, $db),
@@ -62,8 +63,8 @@ final readonly class FromFunctionHost implements CallHostInterface
 
         return new ExpressionCallOpen(
             $stack,
-            $stack->openCallFrame($paren->start, new CallContext($name)),
-            $paren->end,
+            $stack->openCallFrame($parenStart, new CallContext($name)),
+            $parenEnd,
         );
     }
 }

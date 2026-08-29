@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class BareExpressionComplete implements StateInterface
 {
@@ -15,9 +14,13 @@ final class BareExpressionComplete implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        throw ParseError::unexpected($text, $start);
     }
 
     #[\Override]

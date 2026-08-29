@@ -16,13 +16,32 @@ final class SelectCoreStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
-            Token::KIND_ALL => $this->modifier(Distinct::All, $token),
-            Token::KIND_DISTINCT => $this->modifier(Distinct::Distinct, $token),
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
+            Token::KIND_ALL => $this->modifier(
+                Distinct::All,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
+            Token::KIND_DISTINCT => $this->modifier(
+                Distinct::Distinct,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
             default => SelectItemHost::begin($this->context, $this->end)->next(
-                $token,
+                $kind,
+                $text,
+                $start,
+                $end,
             ),
         };
     }
@@ -33,12 +52,17 @@ final class SelectCoreStart implements StateInterface
         throw ParseError::incomplete($this->end);
     }
 
-    private function modifier(Distinct $distinct, Token $token): StateInterface
-    {
+    private function modifier(
+        Distinct $distinct,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $this->context->distinct = $distinct;
 
         return $distinct === Distinct::All
-            ? new SelectAllStart($this->context, $token->end)
-            : new SelectDistinctStart($this->context, $token->end);
+            ? new SelectAllStart($this->context, $end)
+            : new SelectDistinctStart($this->context, $end);
     }
 }

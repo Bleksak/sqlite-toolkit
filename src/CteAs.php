@@ -17,30 +17,34 @@ final class CteAs implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_MATERIALIZED) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_MATERIALIZED) {
             return new CteMaterializedHint(
                 $this->context,
-                $token->end,
+                $end,
                 $this->definition->withMaterialized(CteMaterialized::Yes),
             );
         }
 
-        if ($token->kind === Token::KIND_NOT) {
+        if ($kind === Token::KIND_NOT) {
             return new CteNotMaterialized(
                 $this->context,
-                $token->end,
+                $end,
                 $this->definition,
             );
         }
 
-        if ($token->kind !== Token::KIND_LEFT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_LEFT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return NestedSelect::begin(
-            new CteBodyHost($this->context, $token->start, $this->definition),
+            new CteBodyHost($this->context, $start, $this->definition),
             $this->context->numbering,
         );
     }

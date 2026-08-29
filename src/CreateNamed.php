@@ -17,17 +17,21 @@ final class CreateNamed implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_DOT && $this->context->db === null) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DOT && $this->context->db === null) {
             $this->context->db = $this->name;
 
-            return new CreateNameDot($this->context, $token->end);
+            return new CreateNameDot($this->context, $end);
         }
 
         $this->context->name = $this->name;
 
-        return CreateBody::of($this->context, $token);
+        return CreateBody::of($this->context, $kind, $text, $start, $end);
     }
 
     #[\Override]

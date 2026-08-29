@@ -16,21 +16,25 @@ final class InsertUpsertTargeted implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_WHERE) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_WHERE) {
             return UpsertTargetWhereHost::begin(
                 $this->context,
                 $this->upsert,
-                $token->end,
+                $end,
             );
         }
 
-        if ($token->kind !== Token::KIND_DO) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_DO) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new InsertUpsertDo($this->context, $this->upsert, $token->end);
+        return new InsertUpsertDo($this->context, $this->upsert, $end);
     }
 
     #[\Override]

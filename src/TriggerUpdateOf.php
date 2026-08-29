@@ -19,17 +19,24 @@ final class TriggerUpdateOf implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TriggerUpdateColumn(
             $this->trigger,
-            $token->end,
+            $end,
             $this->eventStart,
-            [...$this->columns, ExpressionPath::name($token)],
+            [
+                ...$this->columns,
+                ExpressionPath::name($kind, $text, $start, $end),
+            ],
         );
     }
 

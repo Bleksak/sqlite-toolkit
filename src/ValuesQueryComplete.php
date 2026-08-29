@@ -21,9 +21,13 @@ final class ValuesQueryComplete implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $op = match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $op = match ($kind) {
             Token::KIND_UNION => CompoundOp::Union,
             Token::KIND_EXCEPT => CompoundOp::Except,
             Token::KIND_INTERSECT => CompoundOp::Intersect,
@@ -32,23 +36,28 @@ final class ValuesQueryComplete implements StateInterface
 
         if ($op !== null) {
             return new SelectCompound(
-                $this->chain($op, $token),
+                $this->chain($op, $kind, $text, $start, $end),
                 $this->numbering,
                 $this->host,
-                $token->end,
+                $end,
                 $op === CompoundOp::Union,
             );
         }
 
-        if ($token->kind === Token::KIND_SEMICOLON && $this->host === null) {
+        if ($kind === Token::KIND_SEMICOLON && $this->host === null) {
             return new StatementSemicolon($this->select());
         }
 
         if ($this->host === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return $this->host->completeSelect($this->select())->next($token);
+        return $this->host->completeSelect($this->select())->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]
@@ -61,22 +70,27 @@ final class ValuesQueryComplete implements StateInterface
         return $this->host->completeSelect($this->select())->build();
     }
 
-    private function chain(CompoundOp $op, Token $token): CompoundContext
-    {
+    private function chain(
+        CompoundOp $op,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): CompoundContext {
         if ($this->compound === null) {
             return new CompoundContext(
                 $this->values,
                 [],
                 $op,
                 $this->values->start,
-                $token->start,
+                $start,
             );
         }
 
         return $this->compound->withTerm(
             $this->values,
             $this->end,
-        )->withOperator($op, $token->start);
+        )->withOperator($op, $start);
     }
 
     private function select(): Select

@@ -37,18 +37,22 @@ abstract class AbstractReturningItem implements StateInterface
         );
     }
 
-    final protected function endOfList(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    final protected function endOfList(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return ReturningItemHost::begin(
                 $this->host,
                 [...$this->items, $this->item],
                 $this->numbering,
-                $token->end,
+                $end,
             );
         }
 
-        return $this->finished()->next($token);
+        return $this->finished()->next($kind, $text, $start, $end);
     }
 
     private function finished(): StateInterface

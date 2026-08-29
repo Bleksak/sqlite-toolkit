@@ -15,22 +15,26 @@ final class AlterAddColumn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new TypeNameStart(
             new AlterAddColumnHost(
                 $this->context,
                 new ColumnDefContext(
-                    ExpressionPath::name($token),
+                    ExpressionPath::name($kind, $text, $start, $end),
                     $this->context->numbering,
                 ),
                 $this->end,
             ),
-            new TypeNameContext($token->end, end: $token->end),
+            new TypeNameContext($end, end: $end),
         );
     }
 

@@ -5,38 +5,39 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
+use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
 final class ExpressionName implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public Token $name,
+        public Name $name,
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return new ExpressionCallOpen(
                 $this->stack,
                 $this->stack->openCallFrame(
-                    $token->start,
+                    $start,
                     new CallContext($this->name),
                 ),
-                $token->end,
+                $end,
             );
         }
 
-        if ($token->kind === Token::KIND_DOT) {
-            return new ExpressionNameDot(
-                $this->stack,
-                $this->name,
-                $token->end,
-            );
+        if ($kind === Token::KIND_DOT) {
+            return new ExpressionNameDot($this->stack, $this->name, $end);
         }
 
-        return $this->settled()->next($token);
+        return $this->settled()->next($kind, $text, $start, $end);
     }
 
     #[\Override]
@@ -47,7 +48,7 @@ final class ExpressionName implements StateInterface
 
     private function settled(): ExpressionOperator
     {
-        $this->stack->operands[] = ExpressionPath::name($this->name);
+        $this->stack->operands[] = $this->name;
 
         return new ExpressionOperator($this->stack, $this->name->end);
     }

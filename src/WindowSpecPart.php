@@ -12,9 +12,13 @@ final class WindowSpecPart
 {
     private function __construct() {}
 
-    public static function starts(Token $token): bool
-    {
-        return match ($token->kind) {
+    public static function starts(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): bool {
+        return match ($kind) {
             Token::KIND_PARTITION,
             Token::KIND_ORDER,
             Token::KIND_RANGE,
@@ -28,26 +32,29 @@ final class WindowSpecPart
     public static function next(
         WindowSpecHostInterface $host,
         WindowSpecContext $spec,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): ?StateInterface {
-        $kind = match ($token->kind) {
+        $frameKind = match ($kind) {
             Token::KIND_RANGE => FrameKind::Range,
             Token::KIND_ROWS => FrameKind::Rows,
             Token::KIND_GROUPS => FrameKind::Groups,
             default => null,
         };
 
-        if ($kind !== null) {
-            $spec->frameKind = $kind;
+        if ($frameKind !== null) {
+            $spec->frameKind = $frameKind;
 
             return new WindowFrameStart($host, $spec);
         }
 
-        return match ($token->kind) {
+        return match ($kind) {
             Token::KIND_PARTITION => new WindowPartition($host, $spec),
             Token::KIND_ORDER => new WindowOrder($host, $spec),
             Token::KIND_RIGHT_PAREN
-                => $host->completeWindowSpec($spec->toWindowSpec($token->end)),
+                => $host->completeWindowSpec($spec->toWindowSpec($end)),
             default => null,
         };
     }

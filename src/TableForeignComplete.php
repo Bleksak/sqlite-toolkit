@@ -23,12 +23,16 @@ final class TableForeignComplete implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_DEFERRABLE) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DEFERRABLE) {
             return new self(
                 $this->body,
-                $token->end,
+                $end,
                 $this->constraintStart,
                 $this->columns,
                 $this->key,
@@ -37,10 +41,10 @@ final class TableForeignComplete implements StateInterface
             );
         }
 
-        if ($token->kind === Token::KIND_INITIALLY) {
+        if ($kind === Token::KIND_INITIALLY) {
             return new TableForeignInitially(
                 $this->body,
-                $token->end,
+                $end,
                 $this->constraintStart,
                 $this->columns,
                 $this->key,
@@ -48,7 +52,7 @@ final class TableForeignComplete implements StateInterface
             );
         }
 
-        return $this->settled()->next($token);
+        return $this->settled()->next($kind, $text, $start, $end);
     }
 
     #[\Override]

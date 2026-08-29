@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
-
 final class TargetTableAliased extends AbstractTargetTable
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         return (
             TargetTableHint::next(
                 $this->host,
                 $this->target,
-                $token,
-            ) ?? $this->endOfTarget($token)
+                $kind,
+                $text,
+                $start,
+                $end,
+            ) ?? $this->endOfTarget($kind, $text, $start, $end)
         );
     }
 }

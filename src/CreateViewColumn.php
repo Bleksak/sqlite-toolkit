@@ -18,21 +18,21 @@ final class CreateViewColumn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
-            return new CreateViewColumns(
-                $this->context,
-                $token->end,
-                $this->columns,
-            );
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
+            return new CreateViewColumns($this->context, $end, $this->columns);
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new CreateViewStart($this->context, $token->end, $this->columns);
+        return new CreateViewStart($this->context, $end, $this->columns);
     }
 
     #[\Override]

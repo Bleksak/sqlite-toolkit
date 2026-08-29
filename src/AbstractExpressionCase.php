@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\CaseExpr;
-use Bleksak\SqliteParser\Lexer\Token;
 
 /** @internal */
 abstract class AbstractExpressionCase implements StateInterface
@@ -22,17 +21,21 @@ abstract class AbstractExpressionCase implements StateInterface
         throw ParseError::incomplete($this->case->start);
     }
 
-    final protected function end(Token $token): ExpressionOperator
-    {
+    final protected function end(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ExpressionOperator {
         $this->stack->operands[] = new CaseExpr(
             operand: $this->case->operand,
             whens: $this->case->whens,
             elseExpr: $this->case->else,
             start: $this->case->start,
-            end: $token->end,
+            end: $end,
         );
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
     final protected function branch(

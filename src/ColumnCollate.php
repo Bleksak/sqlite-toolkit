@@ -18,19 +18,23 @@ final class ColumnCollate implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->column->add(new CollateConstraint(
-            collation: ExpressionPath::name($token),
+            collation: ExpressionPath::name($kind, $text, $start, $end),
             start: $this->constraintStart,
-            end: $token->end,
+            end: $end,
         ));
 
-        return new ColumnConstraints($this->host, $this->column, $token->end);
+        return new ColumnConstraints($this->host, $this->column, $end);
     }
 
     #[\Override]

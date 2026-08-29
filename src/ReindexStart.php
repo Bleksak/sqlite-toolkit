@@ -17,20 +17,24 @@ final class ReindexStart extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_SEMICOLON) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_SEMICOLON) {
             return $this->semicolon();
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ReindexNamed(
             $this->start,
-            $token->end,
-            ExpressionPath::name($token),
+            $end,
+            ExpressionPath::name($kind, $text, $start, $end),
         );
     }
 

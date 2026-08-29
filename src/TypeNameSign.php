@@ -18,23 +18,21 @@ final class TypeNameSign extends AbstractTypeName
     }
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (
-            $token->kind !== Token::KIND_INTEGER
-            && $token->kind !== Token::KIND_REAL
-        ) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_INTEGER && $kind !== Token::KIND_REAL) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        $value = (int) $token->text;
+        $value = (int) $text;
 
         return new TypeNameValue(
             $this->host,
-            $this->type->withNumber(
-                $this->negative ? -$value : $value,
-                $token->end,
-            ),
+            $this->type->withNumber($this->negative ? -$value : $value, $end),
         );
     }
 

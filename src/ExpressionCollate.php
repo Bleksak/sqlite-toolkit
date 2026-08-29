@@ -15,15 +15,24 @@ final class ExpressionCollate implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        $this->stack->pushCollate(ExpressionPath::name($token));
+        $this->stack->pushCollate(ExpressionPath::name(
+            $kind,
+            $text,
+            $start,
+            $end,
+        ));
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
     #[\Override]

@@ -16,20 +16,24 @@ final class WindowFrameExclude implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_NO) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_NO) {
             return new WindowFrameExcludeNo($this->host, $this->spec);
         }
 
-        if ($token->kind === Token::KIND_CURRENT) {
+        if ($kind === Token::KIND_CURRENT) {
             return new WindowFrameExcludeCurrent($this->host, $this->spec);
         }
 
-        $this->spec->exclude = match ($token->kind) {
+        $this->spec->exclude = match ($kind) {
             Token::KIND_GROUP => FrameExclude::Group,
             Token::KIND_TIES => FrameExclude::Ties,
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
 
         return new WindowFrameComplete($this->host, $this->spec);

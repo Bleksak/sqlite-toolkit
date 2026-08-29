@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class SelectLimit implements StateInterface
 {
@@ -15,15 +14,19 @@ final class SelectLimit implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         return new ExpressionOperand(
             new ExpressionStack(
                 new SelectLimitHost($this->context),
                 $this->context->numbering,
             ),
             $this->end,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

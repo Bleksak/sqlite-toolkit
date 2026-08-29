@@ -17,19 +17,63 @@ final class ExpressionNot implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $operator = new ExpressionOperator($this->stack, $this->end);
 
-        return match ($token->kind) {
-            Token::KIND_NULL => $operator->postfix(IsMode::NotNull, $token),
-            Token::KIND_BETWEEN => $operator->between($token, true),
-            Token::KIND_IN => $operator->in($token, true),
-            Token::KIND_LIKE => $operator->like(LikeOp::Like, $token, true),
-            Token::KIND_GLOB => $operator->like(LikeOp::Glob, $token, true),
-            Token::KIND_REGEXP => $operator->like(LikeOp::Regexp, $token, true),
-            Token::KIND_MATCH => $operator->like(LikeOp::Match, $token, true),
-            default => throw ParseError::unexpected($token),
+        return match ($kind) {
+            Token::KIND_NULL => $operator->postfix(
+                IsMode::NotNull,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
+            Token::KIND_BETWEEN => $operator->between(
+                $kind,
+                $text,
+                $start,
+                $end,
+                true,
+            ),
+            Token::KIND_IN => $operator->in($kind, $text, $start, $end, true),
+            Token::KIND_LIKE => $operator->like(
+                LikeOp::Like,
+                $kind,
+                $text,
+                $start,
+                $end,
+                true,
+            ),
+            Token::KIND_GLOB => $operator->like(
+                LikeOp::Glob,
+                $kind,
+                $text,
+                $start,
+                $end,
+                true,
+            ),
+            Token::KIND_REGEXP => $operator->like(
+                LikeOp::Regexp,
+                $kind,
+                $text,
+                $start,
+                $end,
+                true,
+            ),
+            Token::KIND_MATCH => $operator->like(
+                LikeOp::Match,
+                $kind,
+                $text,
+                $start,
+                $end,
+                true,
+            ),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

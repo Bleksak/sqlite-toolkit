@@ -8,7 +8,6 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class PragmaSign implements StateInterface
 {
@@ -22,22 +21,32 @@ final class PragmaSign implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (!(ExpressionTerm::KINDS[$token->kind] ?? false)) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!(ExpressionTerm::KINDS[$kind] ?? false)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new PragmaSet(
             $this->start,
-            $token->end,
+            $end,
             $this->name,
             $this->db,
             new UnaryExpr(
                 op: $this->sign,
-                operand: ExpressionTerm::of($token, new ParameterNumbering()),
+                operand: ExpressionTerm::of(
+                    $kind,
+                    $text,
+                    $start,
+                    $end,
+                    new ParameterNumbering(),
+                ),
                 start: $this->signStart,
-                end: $token->end,
+                end: $end,
             ),
         );
     }

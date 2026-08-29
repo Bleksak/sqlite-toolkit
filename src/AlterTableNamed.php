@@ -17,22 +17,26 @@ final class AlterTableNamed implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_DOT && $this->context->db === null) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DOT && $this->context->db === null) {
             $this->context->db = $this->name;
 
-            return new AlterTableDot($this->context, $token->end);
+            return new AlterTableDot($this->context, $end);
         }
 
         $this->context->table = $this->name;
 
-        return match ($token->kind) {
-            Token::KIND_RENAME => new AlterRename($this->context, $token->end),
-            Token::KIND_ADD => new AlterAdd($this->context, $token->end),
-            Token::KIND_DROP => new AlterDrop($this->context, $token->end),
-            Token::KIND_ALTER => new AlterColumn($this->context, $token->end),
-            default => throw ParseError::unexpected($token),
+        return match ($kind) {
+            Token::KIND_RENAME => new AlterRename($this->context, $end),
+            Token::KIND_ADD => new AlterAdd($this->context, $end),
+            Token::KIND_DROP => new AlterDrop($this->context, $end),
+            Token::KIND_ALTER => new AlterColumn($this->context, $end),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

@@ -15,17 +15,26 @@ final class AlterRename implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_TO) {
-            return new AlterRenameTo($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_TO) {
+            return new AlterRenameTo($this->context, $end);
         }
 
-        if ($token->kind === Token::KIND_COLUMN) {
-            return new AlterRenameColumn($this->context, $token->end);
+        if ($kind === Token::KIND_COLUMN) {
+            return new AlterRenameColumn($this->context, $end);
         }
 
-        return new AlterRenameColumn($this->context, $this->end)->next($token);
+        return new AlterRenameColumn($this->context, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

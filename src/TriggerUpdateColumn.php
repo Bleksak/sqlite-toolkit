@@ -21,12 +21,16 @@ final class TriggerUpdateColumn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return new TriggerUpdateOf(
                 $this->trigger,
-                $token->end,
+                $end,
                 $this->eventStart,
                 $this->columns,
             );
@@ -39,7 +43,12 @@ final class TriggerUpdateColumn implements StateInterface
             end: $this->end,
         );
 
-        return new TriggerOn($this->trigger, $this->end)->next($token);
+        return new TriggerOn($this->trigger, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

@@ -20,26 +20,26 @@ final class ColumnGeneratedStorage implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (Token::isName($token->kind)) {
-            $word = $token->word();
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (Token::isName($kind)) {
+            $word = \strtolower($text);
 
             if ($word !== 'stored' && $word !== 'virtual') {
                 throw new ParseError(
                     'error in generated column',
-                    $token->start,
-                    $token->text,
+                    $start,
+                    $text,
                 );
             }
 
-            $this->add($word === 'stored', $token->end);
+            $this->add($word === 'stored', $end);
 
-            return new ColumnConstraints(
-                $this->host,
-                $this->column,
-                $token->end,
-            );
+            return new ColumnConstraints($this->host, $this->column, $end);
         }
 
         $this->add(false, $this->end);
@@ -48,7 +48,7 @@ final class ColumnGeneratedStorage implements StateInterface
             $this->host,
             $this->column,
             $this->end,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

@@ -17,17 +17,17 @@ final class AlterRenameColumnTo implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_TO) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_TO) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new AlterRenameColumnName(
-            $this->context,
-            $token->end,
-            $this->column,
-        );
+        return new AlterRenameColumnName($this->context, $end, $this->column);
     }
 
     #[\Override]

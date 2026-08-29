@@ -4,30 +4,28 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
-
 final class CreateBody
 {
     private function __construct() {}
 
     public static function of(
         CreateContext $context,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): StateInterface {
         $state = match ($context->kind) {
-            CreateKind::Table => new CreateTableStart($context, $token->start),
-            CreateKind::View => new CreateViewStart($context, $token->start),
-            CreateKind::Index => new CreateIndexOn($context, $token->start),
+            CreateKind::Table => new CreateTableStart($context, $start),
+            CreateKind::View => new CreateViewStart($context, $start),
+            CreateKind::Index => new CreateIndexOn($context, $start),
             CreateKind::VirtualTable => new CreateVirtualUsing(
                 $context,
-                $token->start,
+                $start,
             ),
-            CreateKind::Trigger => new CreateTriggerStart(
-                $context,
-                $token->start,
-            ),
+            CreateKind::Trigger => new CreateTriggerStart($context, $start),
         };
 
-        return $state->next($token);
+        return $state->next($kind, $text, $start, $end);
     }
 }

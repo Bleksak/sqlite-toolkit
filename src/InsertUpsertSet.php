@@ -25,9 +25,13 @@ final class InsertUpsertSet extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_WHERE && $this->where === null) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_WHERE && $this->where === null) {
             return new ExpressionOperand(
                 new ExpressionStack(
                     new UpsertUpdateWhereHost(
@@ -38,11 +42,11 @@ final class InsertUpsertSet extends AbstractStatement
                     ),
                     $this->context->numbering,
                 ),
-                $token->end,
+                $end,
             );
         }
 
-        return $this->done()->next($token);
+        return $this->done()->next($kind, $text, $start, $end);
     }
 
     #[\Override]

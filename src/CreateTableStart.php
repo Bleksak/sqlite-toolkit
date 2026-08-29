@@ -15,17 +15,21 @@ final class CreateTableStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return new CreateTableColumns(
-                new CreateTableContext($this->context, $token->start),
-                $token->end,
+                new CreateTableContext($this->context, $start),
+                $end,
             );
         }
 
-        if ($token->kind !== Token::KIND_AS) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_AS) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return NestedSelect::begin(

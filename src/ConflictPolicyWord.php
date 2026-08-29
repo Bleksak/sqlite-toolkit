@@ -12,9 +12,13 @@ final class ConflictPolicyWord
 {
     private function __construct() {}
 
-    public static function of(Token $token): ?ConflictPolicy
-    {
-        $kind = match ($token->kind) {
+    public static function of(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ?ConflictPolicy {
+        $kind = match ($kind) {
             Token::KIND_ROLLBACK => ConflictPolicyKind::Rollback,
             Token::KIND_ABORT => ConflictPolicyKind::Abort,
             Token::KIND_FAIL => ConflictPolicyKind::Fail,
@@ -27,10 +31,6 @@ final class ConflictPolicyWord
             return null;
         }
 
-        return new ConflictPolicy(
-            kind: $kind,
-            start: $token->start,
-            end: $token->end,
-        );
+        return new ConflictPolicy(kind: $kind, start: $start, end: $end);
     }
 }

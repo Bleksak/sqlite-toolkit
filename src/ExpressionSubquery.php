@@ -17,10 +17,14 @@ final class ExpressionSubquery implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $frame = $this->stack->closeFrame(empty: true);
@@ -28,10 +32,10 @@ final class ExpressionSubquery implements StateInterface
         $this->stack->operands[] = new Subquery(
             select: $this->select,
             start: $frame->start,
-            end: $token->end,
+            end: $end,
         );
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
     #[\Override]

@@ -21,12 +21,16 @@ final class WindowFrameExpressionBound implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $kind = match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $kind = match ($kind) {
             Token::KIND_PRECEDING => FrameBoundKind::ExprPreceding,
             Token::KIND_FOLLOWING => FrameBoundKind::ExprFollowing,
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
 
         return WindowSpecPart::bound(
@@ -36,7 +40,7 @@ final class WindowFrameExpressionBound implements StateInterface
                 kind: $kind,
                 expr: $this->expr,
                 start: $this->expr->start,
-                end: $token->end,
+                end: $end,
             ),
             $this->between,
             $this->second,

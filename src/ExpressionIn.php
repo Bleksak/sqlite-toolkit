@@ -18,29 +18,29 @@ final class ExpressionIn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return new ExpressionInParen(
                 $this->stack,
-                $this->stack->openInListFrame(
-                    $token->start,
-                    $this->left,
-                    $this->not,
-                ),
-                $token->end,
+                $this->stack->openInListFrame($start, $this->left, $this->not),
+                $end,
             );
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ExpressionInTable(
             $this->stack,
             $this->left,
             $this->not,
-            $token,
+            ExpressionPath::name($kind, $text, $start, $end),
         );
     }
 

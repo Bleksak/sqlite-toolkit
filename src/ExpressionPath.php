@@ -20,34 +20,29 @@ final class ExpressionPath
         Token::KIND_BRACKET => true,
     ];
 
-    public static function name(Token $token): Name
-    {
-        $text = self::QUOTED[$token->kind] ?? false
-            ? $token->unquoted()
-            : $token->text;
+    public static function name(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): Name {
+        $quoted = self::QUOTED[$kind] ?? false;
 
         return new Name(
-            text: $text,
-            quoted: $text !== $token->text,
-            start: $token->start,
-            end: $token->end,
+            text: $quoted ? Token::unquotedText($kind, $text) : $text,
+            quoted: $quoted,
+            start: $start,
+            end: $end,
         );
     }
 
-    public static function path(Token ...$parts): DotPath
+    public static function path(Name ...$names): DotPath
     {
-        $names = [];
-
-        foreach ($parts as $part) {
-            $names[] = self::name($part);
-        }
-
-        $first = $parts[0];
-        $last = $parts[\count($parts) - 1];
+        $last = $names[\count($names) - 1];
 
         return new DotPath(
-            parts: $names,
-            start: $first->start,
+            parts: \array_values($names),
+            start: $names[0]->start,
             end: $last->end,
         );
     }

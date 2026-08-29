@@ -23,27 +23,31 @@ final class SetListTupleColumn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return new SetListTuple(
                 $this->host,
                 $this->numbering,
-                $token->end,
+                $end,
                 $this->sets,
                 $this->itemStart,
                 $this->columns,
             );
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new SetListTupleClose(
             $this->host,
             $this->numbering,
-            $token->end,
+            $end,
             $this->sets,
             $this->itemStart,
             $this->columns,

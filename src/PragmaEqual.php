@@ -19,54 +19,61 @@ final class PragmaEqual implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_PLUS) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_PLUS) {
             return new PragmaSign(
                 $this->start,
-                $token->end,
+                $end,
                 $this->name,
                 $this->db,
                 UnaryOperator::Plus,
-                $token->start,
+                $start,
             );
         }
 
-        if ($token->kind === Token::KIND_MINUS) {
+        if ($kind === Token::KIND_MINUS) {
             return new PragmaSign(
                 $this->start,
-                $token->end,
+                $end,
                 $this->name,
                 $this->db,
                 UnaryOperator::Minus,
-                $token->start,
+                $start,
             );
         }
 
-        if (ExpressionTerm::KINDS[$token->kind] ?? false) {
+        if (ExpressionTerm::KINDS[$kind] ?? false) {
             return new PragmaSet(
                 $this->start,
-                $token->end,
+                $end,
                 $this->name,
                 $this->db,
-                ExpressionTerm::of($token, new ParameterNumbering()),
+                ExpressionTerm::of(
+                    $kind,
+                    $text,
+                    $start,
+                    $end,
+                    new ParameterNumbering(),
+                ),
             );
         }
 
-        if (
-            !Token::isKeyword($token->kind)
-            && $token->kind !== Token::KIND_IDENTIFIER
-        ) {
-            throw ParseError::unexpected($token);
+        if (!Token::isKeyword($kind) && $kind !== Token::KIND_IDENTIFIER) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new PragmaSet(
             $this->start,
-            $token->end,
+            $end,
             $this->name,
             $this->db,
             null,
-            $token->text,
+            $text,
         );
     }
 

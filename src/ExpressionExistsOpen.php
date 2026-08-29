@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class ExpressionExistsOpen implements StateInterface
 {
@@ -16,12 +15,16 @@ final class ExpressionExistsOpen implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         return NestedSelect::begin(
             new ExpressionExistsHost($this->stack, $this->start),
             $this->stack->numbering,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

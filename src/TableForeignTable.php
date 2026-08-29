@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class TableForeignTable implements StateInterface
 {
@@ -19,8 +18,12 @@ final class TableForeignTable implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         return new ReferencesStart(
             new TableReferencesHost(
                 $this->body,
@@ -29,7 +32,7 @@ final class TableForeignTable implements StateInterface
             ),
             $this->end,
             $this->constraintStart,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

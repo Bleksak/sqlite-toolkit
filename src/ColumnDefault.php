@@ -20,9 +20,13 @@ final class ColumnDefault implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return new ExpressionOperand(
                 new ExpressionStack(
                     new ColumnDefaultHost(
@@ -32,55 +36,50 @@ final class ColumnDefault implements StateInterface
                     ),
                     $this->column->numbering,
                 ),
-                $token->end,
+                $end,
             );
         }
 
-        if (
-            $token->kind === Token::KIND_PLUS
-            || $token->kind === Token::KIND_MINUS
-        ) {
+        if ($kind === Token::KIND_PLUS || $kind === Token::KIND_MINUS) {
             return new ColumnDefaultSign(
                 $this->host,
                 $this->column,
-                $token->end,
+                $end,
                 $this->constraintStart,
-                $token->kind === Token::KIND_MINUS
+                $kind === Token::KIND_MINUS
                     ? UnaryOperator::Minus
                     : UnaryOperator::Plus,
-                $token->start,
+                $start,
             );
         }
 
-        if (ExpressionTerm::KINDS[$token->kind] ?? false) {
+        if (ExpressionTerm::KINDS[$kind] ?? false) {
             $this->column->add(new DefaultConstraint(
-                value: ExpressionTerm::of($token, $this->column->numbering),
+                value: ExpressionTerm::of(
+                    $kind,
+                    $text,
+                    $start,
+                    $end,
+                    $this->column->numbering,
+                ),
                 start: $this->constraintStart,
-                end: $token->end,
+                end: $end,
             ));
 
-            return new ColumnConstraints(
-                $this->host,
-                $this->column,
-                $token->end,
-            );
+            return new ColumnConstraints($this->host, $this->column, $end);
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->column->add(new DefaultConstraint(
-            value: new StringLiteral(
-                value: $token->text,
-                start: $token->start,
-                end: $token->end,
-            ),
+            value: new StringLiteral(value: $text, start: $start, end: $end),
             start: $this->constraintStart,
-            end: $token->end,
+            end: $end,
         ));
 
-        return new ColumnConstraints($this->host, $this->column, $token->end);
+        return new ColumnConstraints($this->host, $this->column, $end);
     }
 
     #[\Override]

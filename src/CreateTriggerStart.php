@@ -16,27 +16,36 @@ final class CreateTriggerStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $trigger = new TriggerContext($this->context);
 
-        if ($token->kind === Token::KIND_BEFORE) {
+        if ($kind === Token::KIND_BEFORE) {
             $trigger->timing = TriggerTiming::Before;
 
-            return new TriggerEventStart($trigger, $token->end);
+            return new TriggerEventStart($trigger, $end);
         }
 
-        if ($token->kind === Token::KIND_AFTER) {
+        if ($kind === Token::KIND_AFTER) {
             $trigger->timing = TriggerTiming::After;
 
-            return new TriggerEventStart($trigger, $token->end);
+            return new TriggerEventStart($trigger, $end);
         }
 
-        if ($token->kind === Token::KIND_INSTEAD) {
-            return new TriggerInstead($trigger, $token->end);
+        if ($kind === Token::KIND_INSTEAD) {
+            return new TriggerInstead($trigger, $end);
         }
 
-        return new TriggerEventStart($trigger, $this->end)->next($token);
+        return new TriggerEventStart($trigger, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

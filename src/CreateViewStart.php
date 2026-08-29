@@ -18,18 +18,18 @@ final class CreateViewStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
-            return new CreateViewColumns(
-                $this->context,
-                $token->end,
-                $this->columns,
-            );
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
+            return new CreateViewColumns($this->context, $end, $this->columns);
         }
 
-        if ($token->kind !== Token::KIND_AS) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_AS) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return NestedSelect::begin(

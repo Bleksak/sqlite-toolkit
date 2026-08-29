@@ -20,9 +20,13 @@ final class FromParen implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_SELECT) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_SELECT) {
             return NestedSelect::begin(
                 new FromSubqueryHost(
                     $this->host,
@@ -32,7 +36,7 @@ final class FromParen implements StateInterface
                     $this->start,
                 ),
                 $this->numbering,
-            )->next($token);
+            )->next($kind, $text, $start, $end);
         }
 
         return new FromStart(
@@ -47,7 +51,7 @@ final class FromParen implements StateInterface
             $this->numbering,
             null,
             $this->end,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

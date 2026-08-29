@@ -15,15 +15,19 @@ final class CreateIfNot implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_EXISTS) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_EXISTS) {
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->context->ifNotExists = true;
 
-        return new CreateNameStart($this->context, $token->end);
+        return new CreateNameStart($this->context, $end);
     }
 
     #[\Override]

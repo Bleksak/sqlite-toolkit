@@ -16,15 +16,19 @@ final class ExpressionIsNot implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
-            Token::KIND_NULL => $this->notNull($token),
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
+            Token::KIND_NULL => $this->notNull($kind, $text, $start, $end),
             Token::KIND_DISTINCT => new ExpressionIsNotDistinct(
                 $this->stack,
-                $token->end,
+                $end,
             ),
-            default => $this->operand($token),
+            default => $this->operand($kind, $text, $start, $end),
         };
     }
 
@@ -34,17 +38,30 @@ final class ExpressionIsNot implements StateInterface
         throw ParseError::incomplete($this->end);
     }
 
-    private function notNull(Token $token): ExpressionOperator
-    {
-        $this->stack->pushPostfixIs(IsMode::NotNull, $token->end);
+    private function notNull(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ExpressionOperator {
+        $this->stack->pushPostfixIs(IsMode::NotNull, $end);
 
-        return new ExpressionOperator($this->stack, $token->end);
+        return new ExpressionOperator($this->stack, $end);
     }
 
-    private function operand(Token $token): StateInterface
-    {
+    private function operand(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $this->stack->pushOperator(new PendingIs(IsMode::IsNot));
 
-        return new ExpressionOperand($this->stack, $this->end)->next($token);
+        return new ExpressionOperand($this->stack, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 }

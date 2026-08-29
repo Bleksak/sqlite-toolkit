@@ -19,30 +19,34 @@ final class SetListStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_LEFT_PAREN) {
             return new SetListTuple(
                 $this->host,
                 $this->numbering,
-                $token->end,
+                $end,
                 $this->sets,
-                $token->start,
+                $start,
                 [],
             );
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new SetListColumn(
             $this->host,
             $this->numbering,
-            $token->end,
+            $end,
             $this->sets,
-            $token->start,
-            [ExpressionPath::name($token)],
+            $start,
+            [ExpressionPath::name($kind, $text, $start, $end)],
         );
     }
 

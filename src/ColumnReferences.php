@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class ColumnReferences implements StateInterface
 {
@@ -17,13 +16,17 @@ final class ColumnReferences implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         return new ReferencesStart(
             new ColumnReferencesHost($this->host, $this->column),
             $this->end,
             $this->constraintStart,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

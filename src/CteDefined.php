@@ -15,13 +15,17 @@ final class CteDefined implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
-            return new CteStart($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
+            return new CteStart($this->context, $end);
         }
 
-        return WithStatement::of($this->context, $token);
+        return WithStatement::of($this->context, $kind, $text, $start, $end);
     }
 
     #[\Override]

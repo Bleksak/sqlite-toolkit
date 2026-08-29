@@ -67,9 +67,13 @@ abstract class AbstractCompleteSelect implements StateInterface
         );
     }
 
-    final protected function compound(Token $token): ?StateInterface
-    {
-        $op = match ($token->kind) {
+    final protected function compound(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ?StateInterface {
+        $op = match ($kind) {
             Token::KIND_UNION => CompoundOp::Union,
             Token::KIND_EXCEPT => CompoundOp::Except,
             Token::KIND_INTERSECT => CompoundOp::Intersect,
@@ -88,31 +92,40 @@ abstract class AbstractCompleteSelect implements StateInterface
                 [],
                 $op,
                 $this->context->start,
-                $token->start,
+                $start,
             )
             : $chain->withTerm($this->buildBody(), $this->end)->withOperator(
                 $op,
-                $token->start,
+                $start,
             );
 
         return new SelectCompound(
             $chain,
             $this->context->numbering,
             $this->context->host,
-            $token->end,
+            $end,
             $op === CompoundOp::Union,
         );
     }
 
-    final protected function endOfSelect(Token $token): StateInterface
-    {
+    final protected function endOfSelect(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
         $host = $this->context->host;
 
         if ($host === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
-        return $host->completeSelect($this->buildSelect())->next($token);
+        return $host->completeSelect($this->buildSelect())->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     private static function limitNode(?LimitContext $limit): ?Limit

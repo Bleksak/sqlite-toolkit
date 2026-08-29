@@ -12,9 +12,12 @@ final class FromTermTail
 
     public static function next(
         AbstractFromTerm $state,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): ?StateInterface {
-        return match ($token->kind) {
+        return match ($kind) {
             Token::KIND_INDEXED => new FromIndexed(
                 $state->host,
                 $state->terms,
@@ -27,17 +30,26 @@ final class FromTermTail
                 $state->pending,
                 $state->numbering,
             ),
-            Token::KIND_ON => self::on($state, $token),
-            Token::KIND_USING => self::using($state, $token),
+            Token::KIND_ON => self::on($state, $kind, $text, $start, $end),
+            Token::KIND_USING => self::using(
+                $state,
+                $kind,
+                $text,
+                $start,
+                $end,
+            ),
             default => null,
         };
     }
 
     private static function on(
         AbstractFromTerm $state,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): StateInterface {
-        $join = self::joined($state, $token);
+        $join = self::joined($state, $kind, $text, $start, $end);
 
         return new ExpressionOperand(
             new ExpressionStack(
@@ -50,34 +62,40 @@ final class FromTermTail
                 ),
                 $state->numbering,
             ),
-            $token->end,
+            $end,
         );
     }
 
     private static function using(
         AbstractFromTerm $state,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): StateInterface {
         return new FromUsing(
             $state->host,
             $state->terms,
             $state->pending,
-            self::joined($state, $token),
+            self::joined($state, $kind, $text, $start, $end),
             $state->numbering,
         );
     }
 
     private static function joined(
         AbstractFromTerm $state,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): JoinContext {
         $join = $state->pending->join;
 
         if ($join === null) {
             throw new ParseError(
-                \sprintf('a JOIN clause is required before %s', $token->text),
-                $token->start,
-                $token->text,
+                \sprintf('a JOIN clause is required before %s', $text),
+                $start,
+                $text,
             );
         }
 
@@ -87,8 +105,8 @@ final class FromTermTail
 
         throw new ParseError(
             'a NATURAL join may not have an ON or USING clause',
-            $token->start,
-            $token->text,
+            $start,
+            $text,
         );
     }
 }

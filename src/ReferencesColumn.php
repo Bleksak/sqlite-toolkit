@@ -19,24 +19,28 @@ final class ReferencesColumn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return new ReferencesColumns(
                 $this->host,
-                $token->end,
+                $end,
                 $this->key,
                 $this->columns,
             );
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ReferencesTable(
             $this->host,
-            $token->end,
+            $end,
             $this->key->withColumns($this->columns),
         );
     }

@@ -11,22 +11,26 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class SortItemNulls extends AbstractSortItem
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return match ($token->kind) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return match ($kind) {
             Token::KIND_FIRST => new SortItemDone(
                 $this->host,
                 $this->items,
                 $this->numbering,
-                $this->withNulls(SortNulls::First, $token),
+                $this->withNulls(SortNulls::First, $kind, $text, $start, $end),
             ),
             Token::KIND_LAST => new SortItemDone(
                 $this->host,
                 $this->items,
                 $this->numbering,
-                $this->withNulls(SortNulls::Last, $token),
+                $this->withNulls(SortNulls::Last, $kind, $text, $start, $end),
             ),
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 

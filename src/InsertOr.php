@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Lexer\Token;
 
 final class InsertOr implements StateInterface
 {
@@ -15,17 +14,21 @@ final class InsertOr implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        $policy = ConflictPolicyWord::of($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        $policy = ConflictPolicyWord::of($kind, $text, $start, $end);
 
         if ($policy === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
         $this->context->policy = $policy;
 
-        return new InsertPolicy($this->context, $token->end);
+        return new InsertPolicy($this->context, $end);
     }
 
     #[\Override]

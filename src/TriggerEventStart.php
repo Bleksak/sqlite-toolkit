@@ -17,30 +17,30 @@ final class TriggerEventStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_UPDATE) {
-            return new TriggerUpdateEvent(
-                $this->trigger,
-                $token->end,
-                $token->start,
-            );
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_UPDATE) {
+            return new TriggerUpdateEvent($this->trigger, $end, $start);
         }
 
-        $kind = match ($token->kind) {
+        $kind = match ($kind) {
             Token::KIND_INSERT => TriggerEventKind::Insert,
             Token::KIND_DELETE => TriggerEventKind::Delete,
-            default => throw ParseError::unexpected($token),
+            default => throw ParseError::unexpected($text, $start),
         };
 
         $this->trigger->event = new TriggerEvent(
             kind: $kind,
             columns: [],
-            start: $token->start,
-            end: $token->end,
+            start: $start,
+            end: $end,
         );
 
-        return new TriggerOn($this->trigger, $token->end);
+        return new TriggerOn($this->trigger, $end);
     }
 
     #[\Override]

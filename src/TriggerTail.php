@@ -12,19 +12,22 @@ final class TriggerTail
 
     public static function next(
         TriggerContext $trigger,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
     ): StateInterface {
-        return match ($token->kind) {
-            Token::KIND_FOR => new TriggerFor($trigger, $token->end),
+        return match ($kind) {
+            Token::KIND_FOR => new TriggerFor($trigger, $end),
             Token::KIND_WHEN => new ExpressionOperand(
                 new ExpressionStack(
                     new TriggerWhenHost($trigger),
                     $trigger->create->numbering,
                 ),
-                $token->end,
+                $end,
             ),
-            Token::KIND_BEGIN => new TriggerBody($trigger, $token->end),
-            default => throw ParseError::unexpected($token),
+            Token::KIND_BEGIN => new TriggerBody($trigger, $end),
+            default => throw ParseError::unexpected($text, $start),
         };
     }
 }

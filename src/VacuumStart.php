@@ -17,24 +17,28 @@ final class VacuumStart extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_SEMICOLON) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_SEMICOLON) {
             return $this->semicolon();
         }
 
-        if ($token->kind === Token::KIND_INTO) {
-            return VacuumIntoHost::begin($this->start, null, $token->end);
+        if ($kind === Token::KIND_INTO) {
+            return VacuumIntoHost::begin($this->start, null, $end);
         }
 
-        if (!Token::isName($token->kind)) {
-            throw ParseError::unexpected($token);
+        if (!Token::isName($kind)) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new VacuumDatabase(
             $this->start,
-            $token->end,
-            ExpressionPath::name($token),
+            $end,
+            ExpressionPath::name($kind, $text, $start, $end),
         );
     }
 

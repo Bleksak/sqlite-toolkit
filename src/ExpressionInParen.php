@@ -16,20 +16,21 @@ final class ExpressionInParen implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_RIGHT_PAREN) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_RIGHT_PAREN) {
             $frame = $this->stack->closeFrame(empty: true);
 
-            $this->stack->operands[] = ExpressionFrameBuilder::of(
-                $frame,
-                $token->end,
-            );
+            $this->stack->operands[] = ExpressionFrameBuilder::of($frame, $end);
 
-            return new ExpressionOperator($this->stack, $token->end);
+            return new ExpressionOperator($this->stack, $end);
         }
 
-        if ($token->kind === Token::KIND_SELECT) {
+        if ($kind === Token::KIND_SELECT) {
             return NestedSelect::begin(
                 new ExpressionInSelectHost(
                     $this->stack,
@@ -37,10 +38,15 @@ final class ExpressionInParen implements StateInterface
                     $this->frame->not,
                 ),
                 $this->stack->numbering,
-            )->next($token);
+            )->next($kind, $text, $start, $end);
         }
 
-        return new ExpressionOperand($this->stack, $this->end)->next($token);
+        return new ExpressionOperand($this->stack, $this->end)->next(
+            $kind,
+            $text,
+            $start,
+            $end,
+        );
     }
 
     #[\Override]

@@ -9,15 +9,19 @@ use Bleksak\SqliteParser\Lexer\Token;
 final class TypeNameStart extends AbstractTypeName
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if (
-            !Token::isName($token->kind)
-            || ColumnConstraint::startsWithName($token->kind)
-        ) {
-            return $this->endOfType($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if (!Token::isName($kind) || ColumnConstraint::startsWithName($kind)) {
+            return $this->endOfType($kind, $text, $start, $end);
         }
 
-        return new TypeNameWords($this->host, $this->type->withWord($token));
+        return new TypeNameWords(
+            $this->host,
+            $this->type->withWord($text, $start, $end),
+        );
     }
 }

@@ -20,32 +20,26 @@ final class PragmaNamed extends AbstractStatement
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_DOT && $this->db === null) {
-            return new PragmaDot($this->start, $token->end, $this->name);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_DOT && $this->db === null) {
+            return new PragmaDot($this->start, $end, $this->name);
         }
 
-        if ($token->kind === Token::KIND_EQUAL) {
-            return new PragmaEqual(
-                $this->start,
-                $token->end,
-                $this->name,
-                $this->db,
-            );
+        if ($kind === Token::KIND_EQUAL) {
+            return new PragmaEqual($this->start, $end, $this->name, $this->db);
         }
 
-        if ($token->kind === Token::KIND_LEFT_PAREN) {
-            return new PragmaParen(
-                $this->start,
-                $token->end,
-                $this->name,
-                $this->db,
-            );
+        if ($kind === Token::KIND_LEFT_PAREN) {
+            return new PragmaParen($this->start, $end, $this->name, $this->db);
         }
 
-        if ($token->kind !== Token::KIND_SEMICOLON) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_SEMICOLON) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return $this->semicolon();

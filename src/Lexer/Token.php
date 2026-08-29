@@ -450,17 +450,23 @@ final class Token
         public int $end,
     ) {}
 
-    public function unquoted(): string
+    /** @param Token::KIND_* $kind */
+    public static function unquotedText(int $kind, string $text): string
     {
-        $inner = \substr($this->text, 1, -1);
+        $inner = \substr($text, 1, -1);
 
-        return match ($this->kind) {
+        return match ($kind) {
             self::KIND_STRING_LITERAL => \str_replace("''", "'", $inner),
             self::KIND_DOUBLE_QUOTED => \str_replace('""', '"', $inner),
             self::KIND_BACKQUOTED => \str_replace('``', '`', $inner),
             self::KIND_BRACKET => \str_replace(']]', ']', $inner),
             default => $inner,
         };
+    }
+
+    public function unquoted(): string
+    {
+        return self::unquotedText($this->kind, $this->text);
     }
 
     public function blobHex(): string

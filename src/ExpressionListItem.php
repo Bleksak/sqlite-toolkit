@@ -18,18 +18,22 @@ final class ExpressionListItem implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return ExpressionListItemHost::begin(
                 $this->host,
                 $this->items,
                 $this->numbering,
-                $token->end,
+                $end,
             );
         }
 
-        return $this->finished()->next($token);
+        return $this->finished()->next($kind, $text, $start, $end);
     }
 
     #[\Override]

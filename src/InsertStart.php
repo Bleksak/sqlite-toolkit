@@ -15,20 +15,21 @@ final class InsertStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_OR) {
-            return new InsertOr($this->context, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_OR) {
+            return new InsertOr($this->context, $end);
         }
 
-        if ($token->kind !== Token::KIND_INTO) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_INTO) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new TargetTableStart(
-            new InsertTargetHost($this->context),
-            $token->end,
-        );
+        return new TargetTableStart(new InsertTargetHost($this->context), $end);
     }
 
     #[\Override]

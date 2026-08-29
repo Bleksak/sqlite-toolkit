@@ -15,16 +15,20 @@ final class ExplainStart implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_QUERY) {
-            return new ExplainQuery($this->start, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_QUERY) {
+            return new ExplainQuery($this->start, $end);
         }
 
-        $statement = StatementStart::of($token);
+        $statement = StatementStart::of($kind, $text, $start, $end);
 
         if ($statement === null) {
-            throw ParseError::unexpected($token);
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ExplainStatement($this->start, false, $statement);

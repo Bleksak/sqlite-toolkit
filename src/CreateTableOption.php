@@ -15,22 +15,26 @@ final class CreateTableOption implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_WITHOUT) {
-            return new CreateTableWithout($this->body, $token->end);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_WITHOUT) {
+            return new CreateTableWithout($this->body, $end);
         }
 
-        if (Token::isName($token->kind) && $token->word() === 'strict') {
-            $this->body->options[] = $token->word();
+        if (Token::isName($kind) && \strtolower($text) === 'strict') {
+            $this->body->options[] = \strtolower($text);
 
-            return new CreateTableOptions($this->body, $token->end);
+            return new CreateTableOptions($this->body, $end);
         }
 
         throw new ParseError(
-            \sprintf('unknown table option: %s', $token->text),
-            $token->start,
-            $token->text,
+            \sprintf('unknown table option: %s', $text),
+            $start,
+            $text,
         );
     }
 

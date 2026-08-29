@@ -16,10 +16,14 @@ final class ExpressionCast implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_LEFT_PAREN) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_LEFT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
         return new ExpressionOperand(
@@ -27,7 +31,7 @@ final class ExpressionCast implements StateInterface
                 new ExpressionCastHost($this->stack, $this->start),
                 $this->stack->numbering,
             ),
-            $token->end,
+            $end,
         );
     }
 

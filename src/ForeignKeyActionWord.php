@@ -12,9 +12,13 @@ final class ForeignKeyActionWord
 {
     private function __construct() {}
 
-    public static function single(Token $token): ?ForeignKeyAction
-    {
-        $kind = match ($token->kind) {
+    public static function single(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): ?ForeignKeyAction {
+        $kind = match ($kind) {
             Token::KIND_CASCADE => ForeignKeyActionKind::Cascade,
             Token::KIND_RESTRICT => ForeignKeyActionKind::Restrict,
             default => null,
@@ -24,26 +28,26 @@ final class ForeignKeyActionWord
             return null;
         }
 
-        return new ForeignKeyAction(
-            kind: $kind,
-            start: $token->start,
-            end: $token->end,
-        );
+        return new ForeignKeyAction(kind: $kind, start: $start, end: $end);
     }
 
+    /**
+     * @param Token::KIND_* $firstKind
+     * @param Token::KIND_* $secondKind
+     */
     public static function paired(
-        Token $first,
-        Token $second,
+        int $firstKind,
+        int $firstStart,
+        int $secondKind,
+        int $secondEnd,
     ): ?ForeignKeyAction {
         $kind = match (true) {
-            $first->kind === Token::KIND_SET
-                && $second->kind === Token::KIND_NULL
+            $firstKind === Token::KIND_SET && $secondKind === Token::KIND_NULL
                 => ForeignKeyActionKind::SetNull,
-            $first->kind === Token::KIND_SET
-                && $second->kind === Token::KIND_DEFAULT
+            $firstKind === Token::KIND_SET
+                && $secondKind === Token::KIND_DEFAULT
                 => ForeignKeyActionKind::SetDefault,
-            $first->kind === Token::KIND_NO
-                && $second->kind === Token::KIND_ACTION
+            $firstKind === Token::KIND_NO && $secondKind === Token::KIND_ACTION
                 => ForeignKeyActionKind::NoAction,
             default => null,
         };
@@ -54,8 +58,8 @@ final class ForeignKeyActionWord
 
         return new ForeignKeyAction(
             kind: $kind,
-            start: $first->start,
-            end: $second->end,
+            start: $firstStart,
+            end: $secondEnd,
         );
     }
 }

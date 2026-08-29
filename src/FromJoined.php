@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
-
 final class FromJoined extends AbstractFromTerm
 {
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        return $this->joinOrEnd($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        return $this->joinOrEnd($kind, $text, $start, $end);
     }
 }

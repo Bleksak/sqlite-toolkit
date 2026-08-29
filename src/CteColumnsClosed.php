@@ -16,13 +16,17 @@ final class CteColumnsClosed implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind !== Token::KIND_AS) {
-            throw ParseError::unexpected($token);
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind !== Token::KIND_AS) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new CteAs($this->context, $token->end, $this->definition);
+        return new CteAs($this->context, $end, $this->definition);
     }
 
     #[\Override]

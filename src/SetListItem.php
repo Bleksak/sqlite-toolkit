@@ -19,18 +19,22 @@ final class SetListItem implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
             return new SetListStart(
                 $this->host,
                 $this->numbering,
-                $token->end,
+                $end,
                 $this->sets,
             );
         }
 
-        return $this->finished()->next($token);
+        return $this->finished()->next($kind, $text, $start, $end);
     }
 
     #[\Override]

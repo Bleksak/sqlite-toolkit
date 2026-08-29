@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-use Bleksak\SqliteParser\Lexer\Token;
 use RuntimeException;
 
 final class ParseError extends RuntimeException
@@ -17,12 +16,12 @@ final class ParseError extends RuntimeException
         parent::__construct($message);
     }
 
-    public static function unexpected(Token $token): self
+    public static function unexpected(string $text, int $start): self
     {
         return new self(
-            \sprintf('near "%s": syntax error', $token->text),
-            $token->start,
-            $token->text,
+            \sprintf('near "%s": syntax error', $text),
+            $start,
+            $text,
         );
     }
 

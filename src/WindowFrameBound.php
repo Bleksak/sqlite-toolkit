@@ -17,9 +17,13 @@ final class WindowFrameBound implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_UNBOUNDED) {
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_UNBOUNDED) {
             return new WindowFrameUnbounded(
                 $this->host,
                 $this->spec,
@@ -28,13 +32,13 @@ final class WindowFrameBound implements StateInterface
             );
         }
 
-        if ($token->kind === Token::KIND_CURRENT) {
+        if ($kind === Token::KIND_CURRENT) {
             return new WindowFrameCurrent(
                 $this->host,
                 $this->spec,
                 $this->between,
                 $this->second,
-                $token->start,
+                $start,
             );
         }
 
@@ -49,7 +53,7 @@ final class WindowFrameBound implements StateInterface
                 $this->spec->numbering,
             ),
             $this->spec->start,
-        )->next($token);
+        )->next($kind, $text, $start, $end);
     }
 
     #[\Override]

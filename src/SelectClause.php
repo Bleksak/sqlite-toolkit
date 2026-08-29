@@ -13,23 +13,23 @@ final class SelectClause
     /** @param list<Token::KIND_*> $allowed */
     public static function next(
         SelectContext $context,
-        Token $token,
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
         array $allowed,
     ): ?StateInterface {
-        if (!\in_array($token->kind, $allowed, true)) {
+        if (!\in_array($kind, $allowed, true)) {
             return null;
         }
 
-        return match ($token->kind) {
-            Token::KIND_WHERE => SelectWhereHost::begin($context, $token->end),
-            Token::KIND_GROUP => new SelectGroup($context, $token->end),
-            Token::KIND_HAVING => SelectHavingHost::begin(
-                $context,
-                $token->end,
-            ),
-            Token::KIND_WINDOW => new SelectWindow($context, $token->end),
-            Token::KIND_ORDER => new SelectOrder($context, $token->end),
-            Token::KIND_LIMIT => new SelectLimit($context, $token->end),
+        return match ($kind) {
+            Token::KIND_WHERE => SelectWhereHost::begin($context, $end),
+            Token::KIND_GROUP => new SelectGroup($context, $end),
+            Token::KIND_HAVING => SelectHavingHost::begin($context, $end),
+            Token::KIND_WINDOW => new SelectWindow($context, $end),
+            Token::KIND_ORDER => new SelectOrder($context, $end),
+            Token::KIND_LIMIT => new SelectLimit($context, $end),
             default => null,
         };
     }

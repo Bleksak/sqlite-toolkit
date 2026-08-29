@@ -16,25 +16,21 @@ final class CteColumn implements StateInterface
     ) {}
 
     #[\Override]
-    public function next(Token $token): StateInterface
-    {
-        if ($token->kind === Token::KIND_COMMA) {
-            return new CteColumns(
-                $this->context,
-                $token->end,
-                $this->definition,
-            );
+    public function next(
+        int $kind,
+        string $text,
+        int $start,
+        int $end,
+    ): StateInterface {
+        if ($kind === Token::KIND_COMMA) {
+            return new CteColumns($this->context, $end, $this->definition);
         }
 
-        if ($token->kind !== Token::KIND_RIGHT_PAREN) {
-            throw ParseError::unexpected($token);
+        if ($kind !== Token::KIND_RIGHT_PAREN) {
+            throw ParseError::unexpected($text, $start);
         }
 
-        return new CteColumnsClosed(
-            $this->context,
-            $token->end,
-            $this->definition,
-        );
+        return new CteColumnsClosed($this->context, $end, $this->definition);
     }
 
     #[\Override]
