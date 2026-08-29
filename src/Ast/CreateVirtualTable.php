@@ -9,7 +9,7 @@ use Bleksak\SqliteParser\Lexer\Token;
 final readonly class CreateVirtualTable extends AbstractAstNode implements
     StatementInterface
 {
-    /** @param list<Token> $args opaque argument tokens, as written */
+    /** @param list<VirtualTableArgument> $args as written */
     public function __construct(
         public ?Name $db,
         public Name $name,
@@ -23,7 +23,7 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /** @param list<Token> $args */
+    /** @param list<VirtualTableArgument> $args */
     public static function create(
         string|Name $name,
         string|Name $module,
@@ -48,10 +48,10 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
     public function toQuery(string $indent = '    '): string
     {
         $args = '';
-        foreach ($this->args as $token) {
-            $args .= $token->kind === Token::KIND_COMMA
+        foreach ($this->args as $argument) {
+            $args .= $argument->kind === Token::KIND_COMMA
                 ? ','
-                : ($args === '' ? '' : ' ') . $token->text;
+                : ($args === '' ? '' : ' ') . $argument->text;
         }
         $module =
             $this->module->toQuery($indent)

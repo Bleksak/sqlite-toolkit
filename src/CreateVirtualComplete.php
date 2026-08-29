@@ -8,12 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\CreateVirtualTable;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
+use Bleksak\SqliteParser\Ast\VirtualTableArgument;
 use Bleksak\SqliteParser\Lexer\Token;
 
 /** @api */
 final class CreateVirtualComplete extends AbstractStatement
 {
-    /** @param list<Token> $args */
+    /** @param list<VirtualTableArgument> $args */
     public function __construct(
         public CreateContext $context,
         public int $end,
