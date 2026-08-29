@@ -28,6 +28,24 @@ final class Lexer implements LexerInterface
 
     private const int CHUNK_SIZE = 1024;
 
+    /**
+     * The keywords under both spellings people write them in, so the
+     * usual word is recognised without lowercasing it first. Anything
+     * mixed falls through to the lowercased lookup.
+     *
+     * @return array<string, Token::KIND_*>
+     */
+    private static function spellings(): array
+    {
+        $spellings = self::WORDS;
+
+        foreach (self::WORDS as $word => $kind) {
+            $spellings[\strtoupper((string) $word)] = $kind;
+        }
+
+        return $spellings;
+    }
+
     private const string IDENTIFIER_BYTES =
         '_'
             . 'abcdefghijklmnopqrstuvwxyz'
@@ -170,6 +188,9 @@ final class Lexer implements LexerInterface
         /** @var array<string, int>|null $scanners */
         static $scanners = null;
         $scanners ??= self::scanners();
+        /** @var array<string, Token::KIND_*>|null $spellings */
+        static $spellings = null;
+        $spellings ??= self::spellings();
 
         $sql = $this->sql;
         $len = \strlen($sql);
@@ -221,7 +242,30 @@ final class Lexer implements LexerInterface
 
             switch ($scan) {
                 case self::SCAN_WORD:
-                    $pos = $this->scanWord($sql, $len, $pos, $prevKind);
+                    // Inline, because it is most of the input: find the
+                    // end of the word, cut it out, and look it up.
+                    $pos += 1 + \strspn($sql, self::IDENTIFIER_BYTES, $pos + 1);
+
+                    if ($pos < $len && $sql[$pos] >= "\x80") {
+                        $pos = Token::scanEnd($sql, $pos);
+                    }
+
+                    $text = \substr($sql, $start, $pos - $start);
+                    $kind =
+                        $spellings[$text] ?? $spellings[\strtolower($text)]
+                                ?? Token::KIND_IDENTIFIER;
+
+                    $this->kind = (self::CONTEXT_KEYWORDS[$kind] ?? false)
+                    && !$this->isContextKeyword(
+                        $kind,
+                        $prevKind,
+                        $sql,
+                        $len,
+                        $pos,
+                    )
+                        ? Token::KIND_IDENTIFIER
+                        : $kind;
+                    $this->text = $text;
 
                     break;
                 case self::SCAN_SIMPLE:
@@ -343,8 +387,14 @@ final class Lexer implements LexerInterface
             $end = Token::scanEnd($sql, $end);
         }
 
+        /** @var array<string, Token::KIND_*>|null $spellings */
+        static $spellings = null;
+        $spellings ??= self::spellings();
+
         $text = \substr($sql, $pos, $end - $pos);
-        $kind = self::WORDS[\strtolower($text)] ?? Token::KIND_IDENTIFIER;
+        $kind =
+            $spellings[$text] ?? $spellings[\strtolower($text)]
+                    ?? Token::KIND_IDENTIFIER;
 
         if (self::CONTEXT_KEYWORDS[$kind] ?? false) {
             $kind = $this->isContextKeyword($kind, $prevKind, $sql, $len, $end)
