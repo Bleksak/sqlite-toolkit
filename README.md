@@ -20,11 +20,10 @@ Setup time (≈1.7 s) is excluded; all times are best-of-rounds.
 
 Peak memory: 184 MB; retained ASTs per 10,000-statement run: 61 MB.
 
-Measured with opcache on, as PHP runs wherever it is deployed; without it
-the parser row is 502 ms. The JIT makes no difference either way — tracing
-and function mode both measure the same as opcache alone, this being
-object allocation and hash lookups rather than the arithmetic a JIT has
-anything to say about.
+Measured with opcache on and nothing else, which is the floor PHP runs at
+wherever it is deployed. The tracing JIT and preloading are worth about a
+quarter between them and are not in this row — see
+[Configuration](#configuration).
 
 The parser row was re-measured after the parser became a state machine.
 It is slower than the recursive-descent parser it replaced and uses less
@@ -42,3 +41,46 @@ state machine. The two SQLite rows are unchanged.
 | Kernel | 7.2.0-1-cachyos (#1 SMP PREEMPT_DYNAMIC, built 2026-08-20) |
 | PHP | 8.5.6 (ZTS) |
 | SQLite | 3.53.4 (PHP-bundled, used by both SQLite rows) |
+
+## Configuration
+
+Enable opcache, the tracing JIT and preloading. The parser is a hot loop
+of small calls and table lookups, which is the shape the JIT and
+preloading are both good at.
+
+```ini
+opcache.enable = 1
+
+; tracing only — function mode measures worse than no JIT at all
+opcache.jit = tracing
+opcache.jit_buffer_size = 256M
+
+opcache.preload = /path/to/vendor/bleksak/sqlite-parser/tools/preload.php
+; only when php starts as root
+opcache.preload_user = www-data
+```
+
+| On top of opcache | Script row |
+|---|---|
+| tracing JIT | about 12% faster |
+| preloading | about 8% faster |
+| both | about 26% faster |
+
+Preloading is the less obvious of the two and worth as much. Compiling
+one file at a time, the optimiser cannot see another class's constants: a
+`match` over token kinds comes out as one comparison per arm rather than
+a jump table, and the class types on parameters and properties bind at
+first use instead of up front. Preloaded, everything is linked before
+anything is optimised.
+
+opcache itself no longer measures differently here with the flag on or
+off; it is on the list because the other two are opcache features and
+need it. It used to be worth 7%, and the parser has since moved to a
+shape its optimiser has little left to say about.
+
+Both settings want a process that serves more than one thing. Under
+php-fpm or a worker the preload is paid when the server starts; for a
+one-shot CLI script it is about 17 ms of startup that nothing amortises,
+and the JIT never gets warm enough to pay for itself either.
+
+`just bench-tuned` runs the benchmark under all three.
