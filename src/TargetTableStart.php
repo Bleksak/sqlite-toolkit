@@ -7,15 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The target table of a data statement is expected.
- */
+/** @api */
 final class TargetTableStart implements StateInterface
 {
     public function __construct(
-        /** Where the finished target goes. */
         public TargetTableHostInterface $host,
-        /** Offset just after the keyword before the table. */
         public int $end,
     ) {}
 

@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The column of an ALTER COLUMN has been consumed; SET or DROP is
- * expected.
- */
+/** @api */
 final class AlterColumnAction implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The column name. */
         public Name $column,
     ) {}
 

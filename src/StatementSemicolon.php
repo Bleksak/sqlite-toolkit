@@ -8,14 +8,10 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The trailing semicolon of a statement has been consumed; only
- * the end of input is expected. One parse reads one statement.
- */
+/** @api */
 final class StatementSemicolon implements StatementEndInterface
 {
     public function __construct(
-        /** The finished statement. */
         public AbstractAstNode&StatementInterface $statement,
     ) {}
 

@@ -10,9 +10,6 @@ use Bleksak\SqliteParser\Ast\Delete;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Parser;
 
-/**
- * Fluent builder for DELETE statements.
- */
 final class DeleteBuilder
 {
     private ?AbstractExpr $where = null;
@@ -41,9 +38,7 @@ final class DeleteBuilder
         return $this;
     }
 
-    /**
-     * @param mixed ...$items
-     */
+    /** @param mixed ...$items */
     public function returning(mixed ...$items): self
     {
         $this->returning = [...$this->returning, ...self::items($items)];
@@ -67,9 +62,6 @@ final class DeleteBuilder
         return $this->toDelete()->toQuery($indent);
     }
 
-    /**
-     * Build, re-parse, and return a spanned AST.
-     */
     public function build(): Delete
     {
         $ast = new Parser()->parse($this->toQuery())[0] ?? null;

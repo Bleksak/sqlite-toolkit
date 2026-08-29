@@ -16,9 +16,6 @@ use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Ast\Update;
 use Bleksak\SqliteParser\Parser;
 
-/**
- * Fluent builder for UPDATE statements (including UPDATE ... FROM).
- */
 final class UpdateBuilder
 {
     /** @var list<SetItem> */
@@ -53,12 +50,7 @@ final class UpdateBuilder
         );
     }
 
-    /**
-     * Set column values. Values may be literals, Expressions, nodes, or
-     * expression fragments.
-     *
-     * @param array<string, mixed> $sets column => value
-     */
+    /** @param array<string, mixed> $sets column => value */
     public function set(array $sets): self
     {
         $this->sets = [
@@ -85,9 +77,7 @@ final class UpdateBuilder
         return $this;
     }
 
-    /**
-     * @param mixed ...$items
-     */
+    /** @param mixed ...$items */
     public function returning(mixed ...$items): self
     {
         $this->returning = [...$this->returning, ...self::items($items)];
@@ -118,9 +108,6 @@ final class UpdateBuilder
         return $this->toUpdate()->toQuery($indent);
     }
 
-    /**
-     * Build, re-parse, and return a spanned AST.
-     */
     public function build(): Update
     {
         $ast = new Parser()->parse($this->toQuery())[0] ?? null;

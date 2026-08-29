@@ -3,16 +3,6 @@
 
 declare(strict_types=1);
 
-/**
- * Caching benchmark. Not a test — run it through `just bench-apcu`.
- *
- * tools/bench.php measures the parser: ten thousand statements, each
- * seen once, which is a migration file and which no cache can help.
- * This measures the other shape, and the commoner one: an application
- * issuing a small set of statements over and over.
- *
- * Usage: php tools/bench_cache.php [shapes] [repeats]
- */
 
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/workload.php';
@@ -42,7 +32,6 @@ printf("apc.serializer: %s\n", ini_get('apc.serializer') ?: '(default)');
 printf("Workload: %d distinct statements x %d repeats = %s parses\n\n",
     count($shapes), $repeats, number_format($parses));
 
-/** Best of several passes, so a cold cache is paid once and not measured. */
 $measure = static function (callable $make) use ($shapes, $repeats): float {
     $best = INF;
 
@@ -71,8 +60,6 @@ $rows = [
 ];
 
 if (ApcuAstCache::isAvailable()) {
-    // A fresh prefix per run, so one run does not read another's entries
-    // and report a speed nobody would see on a cold cache.
     $rows['ApcuAstCache'] = static function (): ParserInterface {
         $cache = new ApcuAstCache(prefix: 'bench:' . getmypid());
         $cache->clear();
@@ -101,10 +88,6 @@ foreach ($rows as $label => $make) {
         $label, $ms, $ms * 1000 / $parses, $baseline / $ms);
 }
 
-// The other benchmark's workload, run through the same caches, so the
-// two numbers can be put side by side. Its statements are all
-// distinct — it is a migration file — so this is what a cache costs
-// when it never hits, which is worth knowing before adding one.
 $statements = explode(";\n", rtrim(build_big_script(10_000), ';'));
 
 $overStatements = static function (callable $make, array $statements): float {

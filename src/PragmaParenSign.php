@@ -10,24 +10,15 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The sign of a parenthesized PRAGMA value has been consumed; the
- * number is expected.
- */
+/** @api */
 final class PragmaParenSign implements StateInterface
 {
     public function __construct(
-        /** Offset of the PRAGMA keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The pragma name. */
         public Name $name,
-        /** The database name, if the pragma is qualified. */
         public ?Name $db,
-        /** The sign before the number. */
         public UnaryOperator $sign,
-        /** Offset of the sign. */
         public int $signStart,
     ) {}
 

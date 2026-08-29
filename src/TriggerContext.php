@@ -12,32 +12,17 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Ast\TriggerEvent;
 
-/**
- * A CREATE TRIGGER as it is being assembled.
- *
- * @internal
- */
+/** @internal */
 final class TriggerContext
 {
     public ?TriggerTiming $timing = null;
 
-    /**
-     * The event the trigger fires on. Not nullable and not defaulted: it is
-     * read only from states reached after it is set, and PHP will not
-     * let it be read before then.
-     */
     public TriggerEvent $event;
 
-    /**
-     * The table the trigger watches. Not nullable and not defaulted: it is
-     * read only from states reached after it is set, and PHP will not
-     * let it be read before then.
-     */
     public Name $onTable;
 
     public ?Name $onTableDb = null;
 
-    /** FOR EACH ROW is the default and the only form. */
     public bool $forEachRow = true;
 
     public ?AbstractExpr $when = null;
@@ -46,7 +31,6 @@ final class TriggerContext
     public array $body = [];
 
     public function __construct(
-        /** The head of the CREATE. */
         public CreateContext $create,
     ) {}
 

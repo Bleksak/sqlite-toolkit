@@ -8,15 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A table option is expected: STRICT, or WITHOUT ROWID.
- */
+/** @api */
 final class CreateTableOption implements StateInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

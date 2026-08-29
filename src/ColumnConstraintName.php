@@ -7,18 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The CONSTRAINT of a named column constraint has been consumed;
- * its name is expected.
- */
+/** @api */
 final class ColumnConstraintName implements StateInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

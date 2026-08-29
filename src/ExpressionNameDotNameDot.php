@@ -7,22 +7,14 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api Two parts of a qualified column reference and the second dot
- * have been consumed; the column name is expected.
- */
+/** @api */
 final class ExpressionNameDotNameDot implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The database-name token. */
         public Token $first,
-        /** The table-name token. */
         public Token $second,
-        /** Offset just after the second dot. */
         public int $end,
     ) {}
 

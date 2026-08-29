@@ -6,20 +6,13 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the operand of a "CASE operand WHEN …".
- *
- * @internal
- */
+/** @internal */
 final readonly class ExpressionCaseOperandHost implements
     ExpressionHostInterface
 {
     public function __construct(
-        /** The stacks of the expression the CASE is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The CASE read so far. */
         public CaseContext $case,
     ) {}
 

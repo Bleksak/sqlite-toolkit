@@ -6,15 +6,10 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the WHEN condition of a trigger.
- *
- * @internal
- */
+/** @internal */
 final readonly class TriggerWhenHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
     ) {}
 

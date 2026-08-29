@@ -9,20 +9,13 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The expression of a table CHECK has been consumed; its closing
- * parenthesis is expected.
- */
+/** @api */
 final class TableCheckClose implements StateInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** The check expression. */
         public AbstractExpr $expr,
     ) {}
 

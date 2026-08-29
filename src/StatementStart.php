@@ -9,18 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The statement a first keyword starts.
- *
- * @internal
- */
+/** @internal */
 final class StatementStart
 {
     private function __construct() {}
 
-    /**
-     * The state $token starts, or null when it starts no statement.
-     */
     public static function of(Token $token): ?StateInterface
     {
         return match ($token->kind) {
@@ -87,7 +80,6 @@ final class StatementStart
         };
     }
 
-    /** REPLACE is INSERT with the replace conflict policy. */
     private static function replaceContext(Token $token): InsertContext
     {
         $context = new InsertContext($token->start);

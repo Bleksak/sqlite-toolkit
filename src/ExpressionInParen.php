@@ -8,22 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis of an IN right-hand side has been
- * consumed. An immediate closing parenthesis is the empty list —
- * "x IN ()" is false, "x NOT IN ()" true — and the list is kept as
- * written; anything else starts the first list item.
- */
+/** @api */
 final class ExpressionInParen implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The right-hand side being read. */
         public InListFrame $frame,
-        /** Offset just after the opening parenthesis. */
         public int $end,
     ) {}
 

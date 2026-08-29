@@ -9,11 +9,7 @@ use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InTable;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The InExpr an "IN table" right-hand side builds.
- *
- * @internal
- */
+/** @internal */
 final class ExpressionInTableBuilder
 {
     private function __construct() {}

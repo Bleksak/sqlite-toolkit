@@ -8,15 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The VIRTUAL of a CREATE has been consumed; TABLE is expected.
- */
+/** @api */
 final class CreateVirtual implements StateInterface
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

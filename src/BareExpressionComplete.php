@@ -8,14 +8,10 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api An expression parsed on its own is complete; only the end of
- * input is expected.
- */
+/** @api */
 final class BareExpressionComplete implements StateInterface
 {
     public function __construct(
-        /** The expression. */
         public AbstractExpr $expr,
     ) {}
 

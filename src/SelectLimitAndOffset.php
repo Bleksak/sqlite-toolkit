@@ -7,10 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A complete LIMIT clause with an offset has been consumed; the
- * trailing semicolon or the end of input is expected.
- */
+/** @api */
 final class SelectLimitAndOffset extends AbstractCompleteSelect
 {
     #[\Override]

@@ -7,15 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api ON CONFLICT has been consumed; the policy is expected.
- */
+/** @api */
 final class ConflictClausePolicy implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ConflictClauseHostInterface $host,
-        /** Offset just after CONFLICT. */
         public int $end,
     ) {}
 

@@ -13,12 +13,7 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 
-/**
- * A window specification as it is being assembled: an optional base
- * window it inherits from, PARTITION BY, ORDER BY, and a frame.
- *
- * @internal
- */
+/** @internal */
 final class WindowSpecContext
 {
     public ?Name $base = null;
@@ -38,9 +33,7 @@ final class WindowSpecContext
     public ?FrameExclude $exclude = null;
 
     public function __construct(
-        /** Offset of the opening parenthesis. */
         public int $start,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
     ) {}
 

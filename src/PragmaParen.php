@@ -10,20 +10,13 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis of a PRAGMA has been consumed; its
- * value is expected.
- */
+/** @api */
 final class PragmaParen implements StateInterface
 {
     public function __construct(
-        /** Offset of the PRAGMA keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The pragma name. */
         public Name $name,
-        /** The database name, if the pragma is qualified. */
         public ?Name $db = null,
     ) {}
 

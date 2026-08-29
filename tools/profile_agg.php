@@ -3,33 +3,6 @@
 
 declare(strict_types=1);
 
-/**
- * Report on the newest xdebug cachegrind profile.
- * Usage: php tools/profile_agg.php [dir] [rows]
- *
- * Reads xdebug 3.x numeric-ID cachegrind, gzipped or plain.
- *
- * xdebug charges a fixed price per function call, so its times
- * over-report whatever makes many small calls. The report does not try
- * to subtract that per method — the state machine's work IS its many
- * small calls, so a flat subtraction deletes the work along with the
- * overhead, and once claimed the lexer was 86% of a parse the clean
- * timings put at 25%. What it does instead:
- *
- * * The phase split at the top is measured with the profiler off, by
- *   timing lexing alone against the whole parse. It is the trustworthy
- *   number and it is the one to reason about.
- * * Each row carries how much of its measured time is call price at the
- *   run's average — the "profiler" column. Near 100% means the row is
- *   mostly an artefact of being called a lot; near 0% means the time is
- *   work. Compare rows with similar profiler shares, not across them.
- * * Call counts are exact. They are the most useful thing here: a
- *   method called twice per token is worth looking at whatever the
- *   times say.
- *
- * Compare commits with `just bench`, never with this. It is for finding
- * what to look at, not for telling whether a change worked.
- */
 
 $dir = rtrim($argv[1] ?? __DIR__ . '/../.profile', '/');
 $maxRows = (int) ($argv[2] ?? 30);
@@ -58,12 +31,11 @@ if ($handle === false) {
     exit(1);
 }
 
-// ------------------------------------------------------------ parse
 
 $fileNames = [];
 $funcNames = [];
-$selfUnits = [];   // "fl|fn" => line-time units charged to the method itself
-$calls = [];       // "fl|fn" => times the method was entered
+$selfUnits = [];
+$calls = [];
 $currentFile = null;
 $currentFunc = null;
 $calleeFile = null;
@@ -133,7 +105,6 @@ if ($grandUnits === 0) {
     exit(1);
 }
 
-// ------------------------------------------------------------- meta
 
 $meta = is_file($dir . '/meta.json')
     ? (array) json_decode((string) file_get_contents($dir . '/meta.json'), true)
@@ -146,11 +117,9 @@ $tokens = (int) ($meta['tokens'] ?? 0);
 $statements = (int) ($meta['statements'] ?? 0) * (int) ($meta['rounds'] ?? 0);
 $totalCalls = array_sum($calls);
 
-// --------------------------------------------------------- the rows
 
 $root = dirname(__DIR__) . '/';
 
-/** Which part of the parser a method belongs to. */
 function layerOf(string $path): string
 {
     return match (true) {
@@ -177,8 +146,6 @@ foreach ($selfUnits as $key => $units) {
     ];
 }
 
-// What one call costs the profiler on average over this run. Used only
-// to say how much of a row is likely to be that, never to rewrite it.
 $callPriceMs = $profiledMs > 0 && $cleanMs > 0 && $totalCalls > 0
     ? ($profiledMs - $cleanMs) / $totalCalls
     : 0.0;
@@ -187,7 +154,6 @@ usort($rows, static fn(array $a, array $b): int => $b['rawMs'] <=> $a['rawMs']);
 
 $rawTotal = array_sum(array_column($rows, 'rawMs'));
 
-// ----------------------------------------------------------- report
 
 printf("Profile   %s\n", str_replace($root, '', $file));
 printf(
@@ -214,8 +180,6 @@ if ($callPriceMs > 0.0) {
         . "          Run `just profile`, not this script alone.\n";
 }
 
-// The one measurement here that needs no qualifying: both halves timed
-// with the profiler off.
 if ($lexMs > 0.0 && $cleanMs > 0.0) {
     $parseMs = $cleanMs - $lexMs;
 

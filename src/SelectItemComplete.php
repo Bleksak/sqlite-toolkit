@@ -9,17 +9,11 @@ use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A select-list item's expression is complete. An alias may
- * still follow, with or without AS; anything else settles the item
- * as it stands.
- */
+/** @api */
 final class SelectItemComplete extends AbstractCompleteSelect
 {
     public function __construct(
-        /** The clauses of the select, with this item already added. */
         SelectContext $context,
-        /** The item's expression. */
         public AbstractExpr $expr,
     ) {
         parent::__construct($context, $expr->end);
@@ -41,7 +35,6 @@ final class SelectItemComplete extends AbstractCompleteSelect
         return new SelectItemDone($this->context, $this->end)->next($token);
     }
 
-    /** The unaliased SelectItem an expression builds. */
     public static function item(AbstractExpr $expr): SelectItem
     {
         return new SelectItem(

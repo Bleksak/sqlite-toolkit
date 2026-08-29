@@ -29,15 +29,6 @@ enum BinaryOperator: string
     case Arrow = '->';
     case ArrowArrow = '->>';
 
-    /**
-     * How tightly this operator binds. It is a property of the
-     * operator, so it is answered here: the parser asks when it decides
-     * what folds into what, and a BinaryExpr asks when it decides
-     * whether an operand needs parentheses written back around it. Both
-     * used to carry their own copy of the table, and two copies of this
-     * can only ever disagree — a parse that nests one way and a
-     * re-serialization that reads the other way.
-     */
     public function precedence(): Precedence
     {
         return match ($this) {

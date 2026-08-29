@@ -9,17 +9,11 @@ use Bleksak\SqliteParser\Ast\FrameBound;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The parts a window specification may carry, in order: PARTITION BY,
- * ORDER BY, a frame, and its closing parenthesis.
- *
- * @internal
- */
+/** @internal */
 final class WindowSpecPart
 {
     private function __construct() {}
 
-    /** Whether $token starts a part rather than a base window name. */
     public static function starts(Token $token): bool
     {
         return match ($token->kind) {
@@ -33,7 +27,6 @@ final class WindowSpecPart
         };
     }
 
-    /** The state $token starts, or null when it starts no part. */
     public static function next(
         WindowSpecHostInterface $host,
         WindowSpecContext $spec,
@@ -61,7 +54,6 @@ final class WindowSpecPart
         };
     }
 
-    /** The state after a frame bound, wherever it belongs. */
     public static function bound(
         WindowSpecHostInterface $host,
         WindowSpecContext $spec,

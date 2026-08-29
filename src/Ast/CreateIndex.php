@@ -22,9 +22,7 @@ final readonly class CreateIndex extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|int|float|AbstractExpr|SortItem> $columns
-     */
+    /** @param list<string|int|float|AbstractExpr|SortItem> $columns */
     public static function create(
         string|Name $name,
         string|Name $table,

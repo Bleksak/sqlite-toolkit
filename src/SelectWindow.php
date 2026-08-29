@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api WINDOW, or the comma after a definition, has been consumed; the
- * name of the next window is expected.
- */
+/** @api */
 final class SelectWindow implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

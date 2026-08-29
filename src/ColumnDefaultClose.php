@@ -10,22 +10,14 @@ use Bleksak\SqliteParser\Ast\DefaultConstraint;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The parenthesized expression of a DEFAULT has been consumed;
- * its closing parenthesis is expected.
- */
+/** @api */
 final class ColumnDefaultClose implements StateInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** The default expression. */
         public AbstractExpr $expr,
     ) {}
 

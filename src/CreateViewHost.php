@@ -7,18 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 
-/**
- * Receives the select of a CREATE VIEW.
- *
- * @internal
- */
+/** @internal */
 final readonly class CreateViewHost implements SelectHostInterface
 {
     /** @param list<Name> $columns */
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** The view column names. */
         public array $columns,
     ) {}
 

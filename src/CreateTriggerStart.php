@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The name of a CREATE TRIGGER has been consumed; its timing or
- * its event is expected.
- */
+/** @api */
 final class CreateTriggerStart implements StateInterface
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

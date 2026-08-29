@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api WITH has been consumed; RECURSIVE or the first definition name
- * is expected.
- */
+/** @api */
 final class WithStart implements StateInterface
 {
     public function __construct(
-        /** The WITH clause read so far. */
         public CteContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

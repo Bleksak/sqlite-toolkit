@@ -7,23 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The clauses that may follow one another in a select. Their order is
- * fixed — WHERE, GROUP BY, HAVING, WINDOW, ORDER BY, LIMIT — so each
- * state asks only for the ones still allowed after it.
- *
- * @internal
- */
+/** @internal */
 final class SelectClause
 {
     private function __construct() {}
 
-    /**
-     * The state $token starts, or null when it starts none of the
-     * clauses in $allowed.
-     *
-     * @param list<TokenKind> $allowed
-     */
+    /** @param list<TokenKind> $allowed */
     public static function next(
         SelectContext $context,
         Token $token,

@@ -7,15 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api PRAGMA has been consumed; the pragma name is expected.
- */
+/** @api */
 final class PragmaStart implements StateInterface
 {
     public function __construct(
-        /** Offset of the PRAGMA keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

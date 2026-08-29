@@ -9,12 +9,7 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Ast\InExpr;
 use Bleksak\SqliteParser\Ast\InList;
 
-/**
- * The expression a closed parenthesis builds, decided by what the
- * parenthesis turned out to be.
- *
- * @internal
- */
+/** @internal */
 final class ExpressionFrameBuilder
 {
     private function __construct() {}
@@ -42,7 +37,6 @@ final class ExpressionFrameBuilder
         return ExpressionStack::grouped($frame->items, $frame->start, $end);
     }
 
-    /** The Call a closed argument list builds. */
     public static function call(CallFrame $frame, int $end): Call
     {
         return new Call(

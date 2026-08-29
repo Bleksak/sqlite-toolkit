@@ -11,22 +11,13 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The DEFAULT of a column constraint has been consumed; a signed
- * term, a parenthesized expression, or a bare word is expected. A
- * bare word becomes a string value — "DEFAULT abc" is the string
- * "abc", not the column abc.
- */
+/** @api */
 final class ColumnDefault implements StateInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
     ) {}
 

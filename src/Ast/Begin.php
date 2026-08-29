@@ -32,7 +32,6 @@ final readonly class Begin extends AbstractAstNode implements StatementInterface
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        // A transaction name may only follow the TRANSACTION keyword.
         return (
             'BEGIN'
             . (

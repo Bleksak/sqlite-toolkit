@@ -9,17 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The statement a WITH clause belongs to. Only the four data
- * statements take one.
- *
- * @internal
- */
+/** @internal */
 final class WithStatement
 {
     private function __construct() {}
 
-    /** The state that reads the statement after the WITH clause. */
     public static function of(CteContext $context, Token $token): StateInterface
     {
         return match ($token->kind) {

@@ -33,10 +33,6 @@ final class BuilderTest extends TestCase
         $this->parser = new Parser();
     }
 
-    /**
-     * The built statement must round-trip: render, re-parse, render — and
-     * match the canonical rendering of the reference SQL.
-     */
     private function assertSameQuery(
         string $referenceSql,
         StatementInterface $built,
@@ -262,7 +258,6 @@ final class BuilderTest extends TestCase
 
     public function testStringsAreLiteralsNotFragmentsInOperands(): void
     {
-        // 'pending' is data, not SQL: it must render quoted.
         $query = Query::select('*')
             ->from('orders')
             ->where(col('status')->eq('pending'))

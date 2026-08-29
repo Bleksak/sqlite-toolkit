@@ -21,9 +21,7 @@ final readonly class CreateView extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public static function create(
         string|Name $name,
         Select $select,

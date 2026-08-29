@@ -7,9 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api INDEXED has been consumed; BY is expected.
- */
+/** @api */
 final class TargetTableIndexed extends AbstractTargetTable
 {
     #[\Override]

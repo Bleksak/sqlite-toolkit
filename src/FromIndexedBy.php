@@ -8,9 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api INDEXED BY has been consumed; the index name is expected.
- */
+/** @api */
 final class FromIndexedBy extends AbstractFromTerm
 {
     #[\Override]

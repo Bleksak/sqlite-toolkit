@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-/**
- * @api Marker for ALTER TABLE actions.
- */
+/** @api */
 interface AlterActionInterface
 {
     public int $start { get; }

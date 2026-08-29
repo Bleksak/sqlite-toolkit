@@ -9,20 +9,13 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The NOT of an ALTER COLUMN … NOT NULL has been consumed; NULL
- * is expected.
- */
+/** @api */
 final class AlterColumnNotNull implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after NOT. */
         public int $end,
-        /** The column name. */
         public Name $column,
-        /** Whether this is SET NOT NULL rather than DROP. */
         public bool $notNull,
     ) {}
 

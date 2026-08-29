@@ -6,10 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The trailing semicolon has been consumed; only the end of
- * input is expected.
- */
+/** @api */
 final class SelectSemicolon extends AbstractCompleteSelect implements
     StatementEndInterface
 {

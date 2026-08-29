@@ -6,15 +6,10 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the WHERE expression of a DELETE.
- *
- * @internal
- */
+/** @internal */
 final readonly class DeleteWhereHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** The clauses of the DELETE read so far. */
         public DeleteContext $context,
     ) {}
 
@@ -26,7 +21,6 @@ final readonly class DeleteWhereHost implements ExpressionHostInterface
         return new DeleteWhereComplete($this->context, $expr->end);
     }
 
-    /** Begins the WHERE expression. */
     public static function begin(
         DeleteContext $context,
         int $end,

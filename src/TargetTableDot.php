@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The dot of a database-qualified target table has been consumed;
- * the table name is expected.
- */
+/** @api */
 final class TargetTableDot implements StateInterface
 {
     public function __construct(
-        /** Where the finished target goes. */
         public TargetTableHostInterface $host,
-        /** The target read so far, its name still the database. */
         public TargetTableContext $target,
     ) {}
 

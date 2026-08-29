@@ -6,18 +6,11 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the offset expression of a LIMIT clause — the one after
- * OFFSET or the second one of "LIMIT a, b".
- *
- * @internal
- */
+/** @internal */
 final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** The clauses of the select, with the limit expression in. */
         public SelectContext $context,
-        /** The limit expression the offset belongs to. */
         public AbstractExpr $count,
     ) {}
 
@@ -29,7 +22,6 @@ final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
         return new SelectLimitAndOffset($this->context, $expr->end);
     }
 
-    /** Begins the offset expression. */
     public static function begin(
         SelectContext $context,
         AbstractExpr $count,

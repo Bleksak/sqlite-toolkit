@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The RETURNING list of a DELETE has been consumed; the trailing
- * semicolon or the end of input is expected.
- */
+/** @api */
 final class DeleteReturningComplete extends AbstractStatement
 {
     public function __construct(
-        /** The clauses of the DELETE read so far. */
         public DeleteContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

@@ -8,21 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\CaseExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * A state inside a CASE expression. The branches are read on their
- * own stacks; the enclosing expression only receives the finished
- * CaseExpr, when END arrives.
- *
- * @internal
- */
+/** @internal */
 abstract class AbstractExpressionCase implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the CASE is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The CASE read so far. */
         public CaseContext $case,
     ) {}
 
@@ -32,7 +23,6 @@ abstract class AbstractExpressionCase implements StateInterface
         throw ParseError::incomplete($this->case->start);
     }
 
-    /** Pushes the finished CaseExpr and returns to operator position. */
     final protected function end(Token $token): ExpressionOperator
     {
         $this->stack->pushOperand(new CaseExpr(
@@ -46,7 +36,6 @@ abstract class AbstractExpressionCase implements StateInterface
         return new ExpressionOperator($this->stack, $this->host, $token->end);
     }
 
-    /** Begins a branch expression, which $host receives. */
     final protected function branch(
         ExpressionHostInterface $host,
         int $end,

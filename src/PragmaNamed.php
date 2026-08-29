@@ -11,21 +11,13 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The pragma name has been consumed. A dot makes it the database
- * and the next name the pragma; "=" or a parenthesis gives it a
- * value; anything else is a getter.
- */
+/** @api */
 final class PragmaNamed extends AbstractStatement
 {
     public function __construct(
-        /** Offset of the PRAGMA keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The pragma name. */
         public Name $name,
-        /** The database name, if the pragma is qualified. */
         public ?Name $db = null,
     ) {}
 

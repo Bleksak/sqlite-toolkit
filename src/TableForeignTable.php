@@ -8,21 +8,14 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The REFERENCES of a table-level FOREIGN KEY has been consumed;
- * the clause itself follows.
- */
+/** @api */
 final class TableForeignTable implements StateInterface
 {
     /** @param list<Name> $columns */
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after REFERENCES. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** The constrained columns. */
         public array $columns,
     ) {}
 

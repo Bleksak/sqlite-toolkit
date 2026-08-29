@@ -8,18 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The referenced table has been consumed; its column list, a
- * MATCH or ON clause, or the end of the REFERENCES is expected.
- */
+/** @api */
 final class ReferencesTable implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ReferencesHostInterface $host,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The clause read so far. */
         public ForeignKeyContext $key,
     ) {}
 

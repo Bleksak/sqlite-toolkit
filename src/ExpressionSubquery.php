@@ -10,18 +10,12 @@ use Bleksak\SqliteParser\Ast\Subquery;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The select of a scalar subquery has been consumed; its closing
- * parenthesis is expected.
- */
+/** @api */
 final class ExpressionSubquery implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the subquery is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The subquery's select. */
         public Select $select,
     ) {}
 

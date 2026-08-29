@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-/**
- * Named column constraint: `CONSTRAINT nm …`.
- */
 final readonly class ConstraintNamed extends AbstractAstNode implements
     ColumnConstraintInterface
 {

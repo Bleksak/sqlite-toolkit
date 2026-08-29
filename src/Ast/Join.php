@@ -19,7 +19,6 @@ final readonly class Join extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
-    /** The join keyword for this type, e.g. "LEFT JOIN"; '' for comma joins. */
     public function keyword(): string
     {
         return match ($this->type) {
@@ -33,9 +32,7 @@ final readonly class Join extends AbstractAstNode
         };
     }
 
-    /**
-     * @param list<string|Name> $using
-     */
+    /** @param list<string|Name> $using */
     public static function create(
         JoinType $type,
         string|int|float|AbstractExpr|null $on = null,

@@ -7,22 +7,14 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\When;
 
-/**
- * A CASE expression as it is being assembled.
- *
- * @internal
- */
+/** @internal */
 final readonly class CaseContext
 {
     /** @param list<When> $whens */
     public function __construct(
-        /** Offset of the CASE keyword. */
         public int $start,
-        /** The operand of the "CASE operand WHEN …" form. */
         public ?AbstractExpr $operand = null,
-        /** The WHEN … THEN … branches read so far. */
         public array $whens = [],
-        /** The ELSE result. */
         public ?AbstractExpr $else = null,
     ) {}
 

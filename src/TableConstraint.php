@@ -7,19 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The constraints a CREATE TABLE body may carry after its columns.
- *
- * @internal
- */
+/** @internal */
 final class TableConstraint
 {
     private function __construct() {}
 
-    /**
-     * The state $token starts, or null when it starts no table
-     * constraint.
-     */
     public static function next(
         CreateTableContext $body,
         Token $token,
@@ -54,7 +46,6 @@ final class TableConstraint
         };
     }
 
-    /** Adds a constraint, wrapping it when CONSTRAINT named it. */
     public static function add(
         CreateTableContext $body,
         \Bleksak\SqliteParser\Ast\TableConstraintInterface $constraint,

@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The END of a trigger body has been consumed; the trailing
- * semicolon or the end of input is expected.
- */
+/** @api */
 final class CreateTriggerComplete extends AbstractStatement
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after END. */
         public int $end,
     ) {}
 

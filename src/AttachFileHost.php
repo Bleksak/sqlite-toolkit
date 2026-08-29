@@ -6,15 +6,10 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the file expression of an ATTACH.
- *
- * @internal
- */
+/** @internal */
 final readonly class AttachFileHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** Offset of the ATTACH keyword. */
         public int $start,
     ) {}
 
@@ -24,7 +19,6 @@ final readonly class AttachFileHost implements ExpressionHostInterface
         return new AttachFile($this->start, $expr->end, $expr);
     }
 
-    /** Begins the file expression. */
     public static function begin(int $start, int $end): ExpressionOperand
     {
         return new ExpressionOperand(

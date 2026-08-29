@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Call;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis of a FILTER has been consumed; WHERE
- * is expected.
- */
+/** @api */
 final class ExpressionCallFilterWhere implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The call read so far. */
         public Call $call,
     ) {}
 

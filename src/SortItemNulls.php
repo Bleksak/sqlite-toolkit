@@ -9,9 +9,7 @@ use Bleksak\SqliteParser\Ast\Enum\SortNulls;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api NULLS has been consumed; FIRST or LAST is expected.
- */
+/** @api */
 final class SortItemNulls extends AbstractSortItem
 {
     #[\Override]

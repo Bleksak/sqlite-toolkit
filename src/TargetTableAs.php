@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The AS of a target table alias has been consumed; the alias is
- * expected.
- */
+/** @api */
 final class TargetTableAs implements StateInterface
 {
     public function __construct(
-        /** Where the finished target goes. */
         public TargetTableHostInterface $host,
-        /** The target read so far. */
         public TargetTableContext $target,
     ) {}
 

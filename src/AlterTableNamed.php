@@ -9,19 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The table of an ALTER TABLE has been consumed. A dot makes it
- * the database and the next name the table; anything else is the
- * action.
- */
+/** @api */
 final class AlterTableNamed implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The name read so far. */
         public Name $name,
     ) {}
 

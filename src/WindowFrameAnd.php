@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The first bound of a BETWEEN frame has been consumed; AND is
- * expected.
- */
+/** @api */
 final class WindowFrameAnd implements StateInterface
 {
     public function __construct(
-        /** Where the finished spec goes. */
         public WindowSpecHostInterface $host,
-        /** The spec read so far. */
         public WindowSpecContext $spec,
     ) {}
 

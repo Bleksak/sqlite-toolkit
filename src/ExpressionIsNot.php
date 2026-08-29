@@ -9,19 +9,12 @@ use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api IS NOT has been consumed. NULL makes it the IS NOT NULL
- * postfix form, DISTINCT starts "IS NOT DISTINCT FROM", anything
- * else is the right operand of "IS NOT".
- */
+/** @api */
 final class ExpressionIsNot implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset just after NOT. */
         public int $end,
     ) {}
 

@@ -6,9 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class SetItem extends AbstractAstNode
 {
-    /**
-     * @param list<Name> $columns
-     */
+    /** @param list<Name> $columns */
     public function __construct(
         public array $columns,
         public AbstractExpr $value,
@@ -18,9 +16,7 @@ final readonly class SetItem extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public static function create(
         string|int|float|AbstractExpr $value,
         array $columns = [],

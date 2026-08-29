@@ -7,17 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api COLLATE has been consumed; the collation name is expected.
- */
+/** @api */
 final class ExpressionCollate implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset just after COLLATE. */
         public int $end,
     ) {}
 

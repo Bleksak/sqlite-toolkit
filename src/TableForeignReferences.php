@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The column list of a FOREIGN KEY is closed; REFERENCES is
- * expected.
- */
+/** @api */
 final class TableForeignReferences implements StateInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
         /** @var list<Name> The constrained columns. */
         public array $columns,

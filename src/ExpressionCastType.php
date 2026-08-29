@@ -11,22 +11,14 @@ use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The target type of a CAST has been consumed; its closing
- * parenthesis is expected.
- */
+/** @api */
 final class ExpressionCastType implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the CAST is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset of the CAST keyword. */
         public int $start,
-        /** The expression being cast. */
         public AbstractExpr $expr,
-        /** The target type. */
         public TypeName $type,
     ) {}
 

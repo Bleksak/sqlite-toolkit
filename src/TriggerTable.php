@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The table a trigger watches has been consumed; a database
- * qualification, FOR EACH ROW, WHEN or BEGIN is expected.
- */
+/** @api */
 final class TriggerTable implements StateInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The name read so far. */
         public Name $name,
     ) {}
 

@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the FROM clause of a select.
- *
- * @internal
- */
+/** @internal */
 final readonly class SelectFromHost implements FromListHostInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
     ) {}
 
@@ -27,7 +22,6 @@ final readonly class SelectFromHost implements FromListHostInterface
         );
     }
 
-    /** Begins the FROM clause, the FROM keyword consumed. */
     public static function begin(SelectContext $context, int $end): FromStart
     {
         return new FromStart(

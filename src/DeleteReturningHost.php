@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the RETURNING list of a DELETE.
- *
- * @internal
- */
+/** @internal */
 final readonly class DeleteReturningHost implements ReturningHostInterface
 {
     public function __construct(
-        /** The clauses of the DELETE read so far. */
         public DeleteContext $context,
     ) {}
 

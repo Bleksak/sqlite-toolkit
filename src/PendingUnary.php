@@ -8,18 +8,11 @@ use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\Precedence;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 
-/**
- * A prefix operator awaiting its operand. NOT binds at its own level;
- * "~", unary "-" and unary "+" bind tightest. All are
- * right-associative.
- *
- * @internal
- */
+/** @internal */
 final readonly class PendingUnary implements PendingOperatorInterface
 {
     public function __construct(
         public UnaryOperator $op,
-        /** Offset of the operator token. */
         public int $start,
     ) {}
 

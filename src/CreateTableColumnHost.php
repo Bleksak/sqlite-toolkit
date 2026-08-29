@@ -6,21 +6,13 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\TypeName;
 
-/**
- * Receives a column's declared type and then the column itself. A
- * column definition is a name, a type and the constraints after
- * them, so one host sees both halves through.
- *
- * @internal
- */
+/** @internal */
 final readonly class CreateTableColumnHost implements
     TypeNameHostInterface,
     ColumnDefHostInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** The column being read. */
         public ColumnDefContext $column,
     ) {}
 

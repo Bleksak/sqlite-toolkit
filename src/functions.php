@@ -12,9 +12,6 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\QueryBuilder\Expression;
 
-/**
- * A column reference, e.g. col('a') or col('t.a').
- */
 function col(string $name): Expression
 {
     return Expression::make(
@@ -24,23 +21,13 @@ function col(string $name): Expression
     );
 }
 
-/**
- * A string literal.
- */
 function lit(string $value): Expression
 {
     return Expression::make(StringLiteral::create($value));
 }
 
-/**
- * A function call, e.g. call('sum', col('x')).
- *
- * Windows and FILTER attach via the returned Expression:
- * call('sum', col('x'))->over(WindowSpec::create(...))
- */
 function call(string $name, mixed ...$args): Expression
 {
-    // count(*) style: a lone '*' becomes the star form, not an argument.
     $star = \count($args) === 1 && $args[0] === '*';
     $rest = $star ? [] : $args;
 
@@ -56,9 +43,6 @@ function call(string $name, mixed ...$args): Expression
     ));
 }
 
-/**
- * The EXCLUDED virtual table column, for upsert DO UPDATE clauses.
- */
 function excluded(string $column): Expression
 {
     return Expression::make(DotPath::create('excluded.' . $column));

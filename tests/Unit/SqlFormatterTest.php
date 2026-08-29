@@ -9,10 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 final class SqlFormatterTest extends TestCase
 {
-    /**
-     * Every valid corpus query must survive a format/re-parse round trip
-     * with an identical AST, and formatting must be idempotent.
-     */
     public function testRoundTripsTheWholeCorpus(): void
     {
         $parser = new Parser();
@@ -24,8 +20,6 @@ final class SqlFormatterTest extends TestCase
 
             $repeated = $parser->parse($formatted)[0];
 
-            // Spans differ because the formatted text has different byte
-            // lengths; everything else must be identical.
             self::assertEquals(
                 $this->withoutSpans($original),
                 $this->withoutSpans($repeated),
@@ -161,9 +155,6 @@ final class SqlFormatterTest extends TestCase
         self::assertSame("SELECT\n  a\nFROM\n  t", $ast->toQuery(indent: '  '));
     }
 
-    /**
-     * Strip the source-span properties (start/end) from an AST tree.
-     */
     private function withoutSpans(mixed $value): mixed
     {
         if (\is_object($value)) {

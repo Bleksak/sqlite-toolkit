@@ -8,18 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The dot of a database-qualified ANALYZE has been consumed;
- * the object name is expected.
- */
+/** @api */
 final class AnalyzeDot implements StateInterface
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The database name. */
         public Name $db,
     ) {}
 

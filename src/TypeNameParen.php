@@ -8,10 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis of a type's precision, or the comma
- * before its scale, has been consumed; a signed number is expected.
- */
+/** @api */
 final class TypeNameParen extends AbstractTypeName
 {
     #[\Override]

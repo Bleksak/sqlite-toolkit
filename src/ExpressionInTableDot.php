@@ -8,24 +8,15 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The database name and the dot of an "IN db.table" right-hand
- * side have been consumed; the table name is expected.
- */
+/** @api */
 final class ExpressionInTableDot implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The left operand of the IN. */
         public AbstractExpr $left,
-        /** Whether the IN is negated. */
         public bool $not,
-        /** The database-name token. */
         public Token $db,
-        /** Offset just after the dot. */
         public int $end,
     ) {}
 

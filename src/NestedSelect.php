@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A select nested in something else is expected: a subquery, a
- * CTE body, or a compound term. Only SELECT starts one for now.
- */
+/** @api */
 final class NestedSelect implements StateInterface
 {
     public function __construct(
-        /** Where the finished select goes. */
         public SelectHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
     ) {}
 
@@ -44,7 +39,6 @@ final class NestedSelect implements StateInterface
         throw ParseError::incomplete(0);
     }
 
-    /** The state in which a nested select is expected. */
     public static function begin(
         SelectHostInterface $host,
         ParameterNumbering $numbering,

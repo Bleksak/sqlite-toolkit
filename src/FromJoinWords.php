@@ -8,10 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api One or more words of a join operator have been consumed;
- * further words or JOIN itself is expected.
- */
+/** @api */
 final class FromJoinWords implements StateInterface
 {
     /**
@@ -19,13 +16,9 @@ final class FromJoinWords implements StateInterface
      * @param list<Token> $words
      */
     public function __construct(
-        /** Where the finished list goes. */
         public FromListHostInterface $host,
-        /** The terms completed so far. */
         public array $terms,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** The join words read so far. */
         public array $words,
     ) {}
 

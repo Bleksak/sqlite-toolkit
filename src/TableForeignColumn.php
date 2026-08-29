@@ -9,19 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A FOREIGN KEY column list is open; the next column name, or the
- * closing parenthesis, is expected. The names are bare "nm" items —
- * COLLATE and ASC/DESC are rejected here.
- */
+/** @api */
 final class TableForeignColumn implements StateInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
         /** @var list<Name> The constrained columns so far. */
         public array $columns,

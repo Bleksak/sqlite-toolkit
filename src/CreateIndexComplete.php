@@ -13,22 +13,15 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A CREATE INDEX is complete; its partial-index WHERE, the
- * trailing semicolon, or the end of input is expected.
- */
+/** @api */
 final class CreateIndexComplete extends AbstractStatement
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The table being indexed. */
         public Name $table,
         /** @var list<SortItem> The indexed columns. */
         public array $columns,
-        /** The partial-index condition. */
         public ?AbstractExpr $where = null,
     ) {}
 

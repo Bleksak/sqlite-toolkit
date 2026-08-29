@@ -12,18 +12,11 @@ use Bleksak\SqliteParser\Ast\SingleSelect;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * A state in which the select is a complete statement: everything
- * read so far is in the context, and build() assembles it.
- *
- * @internal
- */
+/** @internal */
 abstract class AbstractCompleteSelect implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 
@@ -32,14 +25,11 @@ abstract class AbstractCompleteSelect implements StateInterface
     {
         $host = $this->context->host;
 
-        // A nested select ends where its input ends too, not only at a
-        // token the enclosing statement takes over on.
         return $host === null
             ? $this->buildSelect()
             : $host->completeSelect($this->buildSelect())->build();
     }
 
-    /** The Select this state has read. */
     final public function buildSelect(): Select
     {
         $compound = $this->context->compound;
@@ -55,7 +45,6 @@ abstract class AbstractCompleteSelect implements StateInterface
         );
     }
 
-    /** The query body of this one select, without its compound chain. */
     final public function buildBody(): SingleSelect
     {
         $from = [];
@@ -79,11 +68,6 @@ abstract class AbstractCompleteSelect implements StateInterface
         );
     }
 
-    /**
-     * The state that reads the next term of a compound chain, when
-     * $token is a compound operator. The chain is flat and left to
-     * right, so the body read so far simply becomes another term.
-     */
     final protected function compound(Token $token): ?StateInterface
     {
         $op = match ($token->kind) {
@@ -121,11 +105,6 @@ abstract class AbstractCompleteSelect implements StateInterface
         );
     }
 
-    /**
-     * The state after $token, which no clause of this select accepts.
-     * At the top level that is a syntax error; nested, it is the
-     * token that ends the select, and the enclosing host consumes it.
-     */
     final protected function endOfSelect(Token $token): StateInterface
     {
         $host = $this->context->host;
@@ -137,7 +116,6 @@ abstract class AbstractCompleteSelect implements StateInterface
         return $host->completeSelect($this->buildSelect())->next($token);
     }
 
-    /** The Limit a completed LIMIT clause builds. */
     private static function limitNode(?LimitContext $limit): ?Limit
     {
         if ($limit === null) {

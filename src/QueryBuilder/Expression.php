@@ -28,13 +28,6 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 
-/**
- * A fluent wrapper around a built expression node.
- *
- * Every method returns a new Expression; the wrapped node is never
- * mutated. String operands are parsed by the project's own parser,
- * never interpolated.
- */
 final class Expression
 {
     private function __construct(
@@ -46,20 +39,11 @@ final class Expression
         return new self($expr);
     }
 
-    /**
-     * Unwrap Expressions in a value: Expression → node, everything else
-     * untouched. Builders use this before handing values to the AST
-     * coercion layer.
-     */
     public static function unwrap(mixed $value): mixed
     {
         return $value instanceof self ? $value->expr : $value;
     }
 
-    /**
-     * Coerce a scalar, node, or Expression into an expression node.
-     * Strings are SQL fragments, parsed by the project's parser.
-     */
     public static function of(mixed $value): AbstractExpr
     {
         return match (true) {
@@ -75,9 +59,6 @@ final class Expression
         };
     }
 
-    /**
-     * Coerce an operand: strings become string literals (not fragments).
-     */
     public static function literal(mixed $value): AbstractExpr
     {
         return match (true) {
@@ -168,12 +149,8 @@ final class Expression
         return self::make(UnaryExpr::create(UnaryOperator::Not, $this->expr));
     }
 
-    /**
-     * @param list<string|int|float|AbstractExpr|self>|SelectBuilder|Select $values
-     */
-    /**
-     * @param list<string|int|float|AbstractExpr|self>|SelectBuilder|Select $values
-     */
+    /** @param list<string|int|float|AbstractExpr|self>|SelectBuilder|Select $values */
+    /** @param list<string|int|float|AbstractExpr|self>|SelectBuilder|Select $values */
     public function in(array|SelectBuilder|Select $values): self
     {
         if ($values instanceof SelectBuilder) {
@@ -189,9 +166,7 @@ final class Expression
         return self::make(InExpr::create(expr: $this->expr, rhs: $rhs));
     }
 
-    /**
-     * @param list<string|int|float|AbstractExpr|self>|SelectBuilder|Select $values
-     */
+    /** @param list<string|int|float|AbstractExpr|self>|SelectBuilder|Select $values */
     public function notIn(array|SelectBuilder|Select $values): self
     {
         return $this->in($values)->not();
@@ -269,17 +244,11 @@ final class Expression
         return self::make(Cast::create(expr: $this->expr, type: $type));
     }
 
-    /**
-     * Alias the expression as a select item: SELECT sum(x) AS total.
-     */
     public function as(string $alias): SelectItem
     {
         return SelectItem::create(expr: $this->expr, alias: $alias);
     }
 
-    /**
-     * Attach a window to a function-call expression.
-     */
     public function over(string|WindowSpec $window): self
     {
         $call = $this->requireCall();
@@ -295,9 +264,6 @@ final class Expression
         ));
     }
 
-    /**
-     * Attach a FILTER clause to a function-call expression.
-     */
     public function filter(string|AbstractExpr|self $condition): self
     {
         $call = $this->requireCall();
@@ -313,9 +279,7 @@ final class Expression
         ));
     }
 
-    /**
-     * @return string the rendered expression
-     */
+    /** @return string the rendered expression */
     public function toQuery(string $indent = '    '): string
     {
         return $this->expr->toQuery($indent);

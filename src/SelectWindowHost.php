@@ -8,17 +8,11 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\WindowDefn;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 
-/**
- * Receives one definition of a select's WINDOW clause.
- *
- * @internal
- */
+/** @internal */
 final readonly class SelectWindowHost implements WindowSpecHostInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** The window name. */
         public Name $name,
     ) {}
 

@@ -15,18 +15,11 @@ use Bleksak\SqliteParser\Ast\StringLiteral;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The literal terms of the expression grammar: numbers, strings,
- * blobs, NULL, the TRUE/FALSE booleans, bound parameters, and the
- * CURRENT_* zero-argument forms.
- *
- * @internal
- */
+/** @internal */
 final class ExpressionTerm
 {
     private function __construct() {}
 
-    /** Whether a token kind starts — and completes — a literal term. */
     public static function isTerm(TokenKind $kind): bool
     {
         return match ($kind) {
@@ -46,12 +39,6 @@ final class ExpressionTerm
         };
     }
 
-    /**
-     * The expression a literal-term token builds. The calling state
-     * guarantees isTerm() accepts the token.
-     *
-     * TRUE/FALSE are the 3.54 boolean literals: 1 and 0.
-     */
     public static function of(
         Token $token,
         ParameterNumbering $numbering,

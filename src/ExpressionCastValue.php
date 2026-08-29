@@ -9,19 +9,13 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The expression being cast has been consumed; AS is expected.
- */
+/** @api */
 final class ExpressionCastValue implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the CAST is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset of the CAST keyword. */
         public int $start,
-        /** The expression being cast. */
         public AbstractExpr $expr,
     ) {}
 

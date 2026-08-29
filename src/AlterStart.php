@@ -8,15 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api ALTER has been consumed; TABLE is expected.
- */
+/** @api */
 final class AlterStart implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

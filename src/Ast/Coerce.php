@@ -11,11 +11,6 @@ use Bleksak\SqliteParser\MemoryAstCache;
 use Bleksak\SqliteParser\Parser;
 use Bleksak\SqliteParser\ParserInterface;
 
-/**
- * Scalar-to-node coercion used by the ::create() factories. Strings are
- * parsed by the parser (never interpolated), so invalid fragments throw a
- * ParseError instead of reaching the output.
- */
 final class Coerce
 {
     private function __construct() {}
@@ -31,9 +26,6 @@ final class Coerce
         return $value === null ? null : self::name($value);
     }
 
-    /**
-     * An expression: string (parsed), int, float, or an AbstractExpr node.
-     */
     public static function expr(string|int|float|AbstractExpr $value): AbstractExpr
     {
         return match (true) {
@@ -44,12 +36,7 @@ final class Coerce
         };
     }
 
-    /**
-     * The one node of a fragment. A fragment is a single expression or
-     * a single statement; anything else is caller error.
-     *
-     * @param list<AbstractAstNode> $nodes
-     */
+    /** @param list<AbstractAstNode> $nodes */
     private static function only(array $nodes, string $sql): AbstractAstNode
     {
         if (\count($nodes) !== 1) {
@@ -63,7 +50,6 @@ final class Coerce
         return $nodes[0];
     }
 
-    /** An expression parsed from its SQL text. */
     private static function exprFromSql(string $sql): AbstractExpr
     {
         $expr = self::only(self::parser()->parse($sql), $sql);
@@ -142,10 +128,6 @@ final class Coerce
         };
     }
 
-    /**
-     * A window reference: string name, or a WindowSpec/WindowDefn/WindowRef
-     * node.
-     */
     public static function window(string|WindowSpec|WindowRef $value): WindowRef
     {
         return match (true) {
@@ -163,10 +145,7 @@ final class Coerce
     }
 
     /**
-     * VALUES rows.
-     *
      * @param list<list<string|int|float|AbstractExpr>> $rows
-     *
      * @return list<list<AbstractExpr>>
      */
     public static function rows(array $rows): array
@@ -227,7 +206,6 @@ final class Coerce
 
     /**
      * @param list<string|int|float|AbstractExpr> $values
-     *
      * @return list<AbstractExpr>
      */
     public static function exprs(array $values): array
@@ -246,7 +224,6 @@ final class Coerce
 
     /**
      * @param list<string|int|float|AbstractExpr|SelectItem> $values
-     *
      * @return list<SelectItem>
      */
     public static function selectItems(array $values): array
@@ -256,7 +233,6 @@ final class Coerce
 
     /**
      * @param list<string|int|float|AbstractExpr|SortItem> $values
-     *
      * @return list<SortItem>
      */
     public static function sortItems(array $values): array
@@ -266,7 +242,6 @@ final class Coerce
 
     /**
      * @param list<string|(AbstractAstNode&StatementInterface)> $values
-     *
      * @return list<AbstractAstNode&StatementInterface>
      */
     public static function statements(array $values): array
@@ -274,12 +249,6 @@ final class Coerce
         return \array_values(\array_map(self::statement(...), $values));
     }
 
-    /**
-     * The parser the coercions use, with a cache in front of it: the
-     * fragments a query builder hands over are column names, table
-     * names and small conditions, and an application builds the same
-     * query shapes over and over.
-     */
     private static function parser(): ParserInterface
     {
         static $parser = null;

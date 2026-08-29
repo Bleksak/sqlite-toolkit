@@ -10,17 +10,11 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A statement of a trigger body is expected. Only four kinds may
- * appear there, and they are restricted: no index hint on UPDATE or
- * DELETE, and no DEFAULT VALUES source on INSERT.
- */
+/** @api */
 final class TriggerStatementStart implements StateInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api CREATE has been consumed; a TEMP, UNIQUE or VIRTUAL modifier or
- * the kind of object is expected.
- */
+/** @api */
 final class CreateStart implements StateInterface
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

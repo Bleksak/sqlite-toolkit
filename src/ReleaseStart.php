@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api RELEASE has been consumed; SAVEPOINT or the savepoint name is
- * expected.
- */
+/** @api */
 final class ReleaseStart implements StateInterface
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

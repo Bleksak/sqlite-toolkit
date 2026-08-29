@@ -10,19 +10,12 @@ use Bleksak\SqliteParser\Ast\WindowRef;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The OVER of a call has been consumed; a window specification
- * or the name of one defined by the select's WINDOW clause is
- * expected.
- */
+/** @api */
 final class ExpressionCallOver implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The call read so far. */
         public Call $call,
     ) {}
 

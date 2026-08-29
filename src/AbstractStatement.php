@@ -7,13 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 
-/**
- * A state in which the statement is already complete: the input may
- * end here, and the only token that may follow is the trailing
- * semicolon.
- *
- * @internal
- */
+/** @internal */
 abstract class AbstractStatement implements StateInterface
 {
     #[\Override]
@@ -22,10 +16,8 @@ abstract class AbstractStatement implements StateInterface
         return $this->statement();
     }
 
-    /** The statement as read so far. */
     abstract public function statement(): AbstractAstNode&StatementInterface;
 
-    /** The state after the trailing semicolon. */
     final protected function semicolon(): StatementSemicolon
     {
         return new StatementSemicolon($this->statement());

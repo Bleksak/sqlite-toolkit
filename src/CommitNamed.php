@@ -11,18 +11,12 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The transaction name of a COMMIT has been consumed; the
- * trailing semicolon or the end of input is expected.
- */
+/** @api */
 final class CommitNamed extends AbstractStatement
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The name. */
         public Name $name,
     ) {}
 

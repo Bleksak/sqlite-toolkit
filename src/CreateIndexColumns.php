@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The table of a CREATE INDEX has been consumed; the opening
- * parenthesis of its column list is expected.
- */
+/** @api */
 final class CreateIndexColumns implements StateInterface
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The table being indexed. */
         public Name $table,
     ) {}
 

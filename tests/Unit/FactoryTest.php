@@ -33,10 +33,6 @@ final class FactoryTest extends TestCase
         $this->parser = new Parser();
     }
 
-    /**
-     * Build a statement with factories, render it, re-parse it, and assert
-     * the result equals the AST of parsing the reference SQL directly.
-     */
     private function assertSameAst(string $referenceSql, Select $built): void
     {
         $rendered = $built->toQuery();
@@ -120,7 +116,6 @@ final class FactoryTest extends TestCase
         self::assertStringContainsString('OVER', $rendered);
         self::assertStringContainsString('PARTITION BY', $rendered);
 
-        // Must re-parse to the same AST.
         self::assertEquals(
             $this->withoutSpans($ast),
             $this->withoutSpans($this->parser->parse($rendered)[0]),
@@ -141,8 +136,6 @@ final class FactoryTest extends TestCase
         self::assertStringContainsString('concat', $rendered);
         self::assertStringContainsString("'x'", $rendered);
 
-        // The fragment is a real node: re-parsing the output yields the
-        // same AST.
         self::assertEquals(
             $this->withoutSpans($ast),
             $this->withoutSpans($this->parser->parse($rendered)[0]),
@@ -178,9 +171,6 @@ final class FactoryTest extends TestCase
         self::assertStringContainsString('a > 1', $ast->toQuery());
     }
 
-    /**
-     * Strip the source-span properties (start/end) from an AST tree.
-     */
     private function withoutSpans(mixed $value): mixed
     {
         if (\is_object($value)) {

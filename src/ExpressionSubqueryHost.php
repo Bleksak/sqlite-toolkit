@@ -6,17 +6,11 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Select;
 
-/**
- * Receives the select of a scalar subquery, "(SELECT …)".
- *
- * @internal
- */
+/** @internal */
 final readonly class ExpressionSubqueryHost implements SelectHostInterface
 {
     public function __construct(
-        /** The stacks of the expression the subquery is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
     ) {}
 

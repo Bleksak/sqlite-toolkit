@@ -9,17 +9,10 @@ use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * Receives one select-list item. An expression item may still take an
- * alias, so it waits; the star forms take none and are done as soon
- * as they are read.
- *
- * @internal
- */
+/** @internal */
 final readonly class SelectItemHost implements StarHostInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
     ) {}
 
@@ -59,7 +52,6 @@ final readonly class SelectItemHost implements StarHostInterface
         return new SelectItemDone($this->context, $star->end);
     }
 
-    /** Begins the next select-list item. */
     public static function begin(
         SelectContext $context,
         int $end,

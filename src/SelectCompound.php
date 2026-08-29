@@ -9,23 +9,14 @@ use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A compound operator has been consumed; the query body it joins
- * is expected. Only UNION takes ALL — DISTINCT after it is not
- * accepted.
- */
+/** @api */
 final class SelectCompound implements StateInterface
 {
     public function __construct(
-        /** The chain read so far, with this operator pending. */
         public CompoundContext $compound,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Where the finished chain goes. */
         public ?SelectHostInterface $host,
-        /** Offset just after the operator. */
         public int $end,
-        /** Whether ALL may still follow, which only UNION allows. */
         public bool $allowsAll = false,
     ) {}
 

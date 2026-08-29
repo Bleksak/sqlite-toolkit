@@ -8,17 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api DROP … IF EXISTS has been consumed; the name is expected.
- */
+/** @api */
 final class DropIfExists implements StateInterface
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** What is being dropped. */
         public DropKind $kind,
     ) {}
 

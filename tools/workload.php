@@ -2,21 +2,10 @@
 
 declare(strict_types=1);
 
-/**
- * The workloads the benchmark and the profiler both run, so that what
- * the profiler blames is what the benchmark measures.
- */
 
 use Bleksak\SqliteParser\Tests\ParseQueryTest;
 
-/**
- * Every valid statement in the test corpus, plus each expression case
- * wrapped in a select. Short statements, so per-statement setup — a
- * machine, a generator, a lexer — is a real share of the cost, as it
- * is for a caller parsing one statement at a time.
- *
- * @return list<string>
- */
+/** @return list<string> */
 function corpus_statements(): array
 {
     $corpus = [];
@@ -32,12 +21,6 @@ function corpus_statements(): array
     return $corpus;
 }
 
-/**
- * One script of $count statements, cycling five shapes: a create, an
- * upsert, a windowed CTE, an update with a subquery, and a delete with
- * one. Long statements in a long script, so the state machine's own
- * work dominates rather than per-statement setup.
- */
 function build_big_script(int $count): string
 {
     $t = [];

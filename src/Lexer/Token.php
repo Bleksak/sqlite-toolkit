@@ -6,16 +6,10 @@ namespace Bleksak\SqliteParser\Lexer;
 
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 
-/**
- * @api A single lexer token: its kind, raw source text, and byte span.
- */
+/** @api */
 final readonly class Token
 {
-    /**
-     * The 148 SQLite keywords, word => kind.
-     *
-     * @var array<string, TokenKind>
-     */
+    /** @var array<string, TokenKind> */
     public const array KEYWORDS = [
         'abort' => TokenKind::Abort,
         'action' => TokenKind::Action,
@@ -174,7 +168,6 @@ final readonly class Token
         public int $end,
     ) {}
 
-    /** The name of a quoted token, unescaped (doubled quotes collapsed). */
     public function unquoted(): string
     {
         $inner = \substr($this->text, 1, -1);
@@ -188,19 +181,16 @@ final readonly class Token
         };
     }
 
-    /** Hex body of a Blob token, without the X'' wrapper. */
     public function blobHex(): string
     {
         return \substr($this->text, 2, -1);
     }
 
-    /** Name of a Variable token, without the prefix character. */
     public function varName(): string
     {
         return \substr($this->text, 1);
     }
 
-    /** Lowercased text of a word token. */
     public function word(): string
     {
         return \strtolower($this->text);
@@ -223,40 +213,16 @@ final readonly class Token
         return self::isIdentStart($c) || \ctype_digit($c);
     }
 
-    /**
-     * The ASCII bytes that may appear inside an identifier.
-     *
-     * The bytes from 0x80 up belong in a name too — SQLite takes them
-     * as part of one so that identifiers may be written in UTF-8 — and
-     * they are deliberately not here. strspn scans its whole character
-     * set at the byte that stops it, and that byte is most of its work:
-     * with the high range included a five-character name costs 51 ns
-     * and a thirty-character one 54, so it is the stop and not the
-     * length being paid for. Those 128 bytes would be charged to every
-     * identifier in the input to serve the few that need them.
-     */
     private const string IDENTIFIER_BYTES =
         '_'
             . 'abcdefghijklmnopqrstuvwxyz'
             . 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
             . '0123456789';
 
-    /**
-     * Scan identifier characters starting at $pos; return the end
-     * position.
-     *
-     * One strspn() over the byte set rather than a loop of
-     * per-character checks: identifier scanning is the hottest path in
-     * the lexer, and this asks the question once instead of once per
-     * byte.
-     */
     public static function scanEnd(string $sql, int $pos): int
     {
         $end = $pos + \strspn($sql, self::IDENTIFIER_BYTES, $pos);
 
-        // Stopped on a high byte, so the name goes on in UTF-8: finish
-        // it with the set that has those, which from here costs the few
-        // names written that way and nothing else.
         if ($end < \strlen($sql) && $sql[$end] >= "\x80") {
             $end += \strspn($sql, self::identifierBytesWithHigh(), $end);
         }
@@ -264,11 +230,6 @@ final readonly class Token
         return $end;
     }
 
-    /**
-     * IDENTIFIER_BYTES and every byte from 0x80 up. Built once rather
-     * than declared: a constant expression cannot spell out the high
-     * range without 128 escapes.
-     */
     private static function identifierBytesWithHigh(): string
     {
         static $bytes = null;

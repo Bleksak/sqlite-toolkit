@@ -7,17 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api REFERENCES has been consumed; the referenced table is expected.
- */
+/** @api */
 final class ReferencesStart implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ReferencesHostInterface $host,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the clause starts. */
         public int $clauseStart,
     ) {}
 

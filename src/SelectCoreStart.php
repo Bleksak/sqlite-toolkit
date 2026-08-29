@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api SELECT has been consumed; the ALL/DISTINCT modifier or the
- * first select-list item is expected.
- */
+/** @api */
 final class SelectCoreStart implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** Offset just after SELECT. */
         public int $end,
     ) {}
 

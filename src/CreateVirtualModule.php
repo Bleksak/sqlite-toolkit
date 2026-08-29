@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The USING of a CREATE VIRTUAL TABLE has been consumed; the
- * module name is expected.
- */
+/** @api */
 final class CreateVirtualModule implements StateInterface
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

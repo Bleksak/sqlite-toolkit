@@ -7,20 +7,13 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis after EXISTS has been consumed; the
- * select is expected.
- */
+/** @api */
 final class ExpressionExistsOpen implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the EXISTS is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset of the EXISTS keyword. */
         public int $start,
-        /** Offset just after the opening parenthesis. */
         public int $end,
     ) {}
 

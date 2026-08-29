@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-/**
- * @api The * select item (expr form).
- */
+/** @api */
 final readonly class Star extends AbstractExpr
 {
     public function __construct(int $start, int $end)

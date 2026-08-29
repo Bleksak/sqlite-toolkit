@@ -7,18 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\Name;
 
-/**
- * The table a data statement acts on: "nm [DOT nm] [AS nm]" followed
- * by an optional index hint. INSERT, UPDATE and DELETE all name their
- * target this way.
- *
- * @internal
- */
+/** @internal */
 final readonly class TargetTableContext
 {
     public function __construct(
         public Name $table,
-        /** Offset just after the last consumed token. */
         public int $end,
         public ?Name $db = null,
         public ?Name $alias = null,

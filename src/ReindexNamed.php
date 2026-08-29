@@ -11,20 +11,13 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A name of REINDEX has been consumed. A dot makes it the
- * database and the next name the object; anything else settles it.
- */
+/** @api */
 final class ReindexNamed extends AbstractStatement
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The name read so far. */
         public Name $name,
-        /** The database name, once a dot qualified it. */
         public ?Name $db = null,
     ) {}
 

@@ -7,21 +7,13 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\SortItem;
 
-/**
- * Receives the expression of one sort item; the ASC/DESC and NULLS
- * suffixes are read after it.
- *
- * @internal
- */
+/** @internal */
 final readonly class SortItemHost implements ExpressionHostInterface
 {
     /** @param list<SortItem> $items */
     public function __construct(
-        /** Where the finished list goes. */
         public SortListHostInterface $host,
-        /** The sort items completed so far. */
         public array $items,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
     ) {}
 
@@ -42,11 +34,7 @@ final readonly class SortItemHost implements ExpressionHostInterface
         );
     }
 
-    /**
-     * Begins the next sort item.
-     *
-     * @param list<SortItem> $items
-     */
+    /** @param list<SortItem> $items */
     public static function begin(
         SortListHostInterface $host,
         array $items,

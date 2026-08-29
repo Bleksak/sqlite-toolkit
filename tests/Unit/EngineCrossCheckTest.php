@@ -13,26 +13,9 @@ use PHPUnit\Framework\TestCase;
 use SQLite3;
 use SQLite3Stmt;
 
-/**
- * Cross-checks the corpus against the real SQLite engine: every statement
- * our parser accepts must be accepted by the engine, and every statement we
- * reject must be rejected by the engine.
- *
- * Each statement is only PREPARED against a throwaway in-memory database
- * built from tests/fixtures/fixture.sql (never executed), so no database
- * file is ever mutated. Unknown function names used as pure syntax probes
- * (f, g, regexp, keyword names) are registered as no-op stubs — function
- * existence is application-level, not syntax.
- */
 final class EngineCrossCheckTest extends TestCase
 {
-    /**
-     * Statements the 3.53.4 engine rejects although our (3.54 reference)
-     * grammar accepts them. Each entry documents the divergence; the goal
-     * is an empty list.
-     *
-     * @var array<string, string>
-     */
+    /** @var array<string, string> */
     private const array KNOWN_ENGINE_REJECTIONS = [
         'window clause base window' => '3.53.4 forbids PARTITION BY in a derived window spec; the 3.54 reference grammar allows it',
         'vector in select' => 'the engine rejects a row value as a result item at compile time ("row value misused"); the reference grammar accepts it at parse time',
@@ -89,14 +72,7 @@ final class EngineCrossCheckTest extends TestCase
         );
     }
 
-    /**
-     * The indices SQLite gives bound parameters, which the accept and
-     * reject checks above say nothing about: a statement can parse and
-     * still number its parameters differently from the engine, and a
-     * caller binding by index would then bind to the wrong place.
-     *
-     * @return iterable<string, array{0: string}>
-     */
+    /** @return iterable<string, array{0: string}> */
     public static function parameterProvider(): iterable
     {
         yield 'positional in order' => ['SELECT ?, ?, ?'];
@@ -105,12 +81,9 @@ final class EngineCrossCheckTest extends TestCase
         yield 'the same explicit number twice' => ['SELECT ?1, ?1'];
         yield 'a name repeated' => ['SELECT :a, ?, :a'];
         yield 'every prefix' => ['SELECT :a, @b, $c, #d'];
-        // The prefix belongs to the name: three parameters, not one.
         yield 'the same word under three prefixes' => ['SELECT :a, @a, $a'];
         yield 'a repeat and a different prefix' => ['SELECT :a, :a, @a'];
-        // Names are compared as written.
         yield 'names differing only in case' => ['SELECT :a, :A'];
-        // Only "?" carries a number; ":5" is a name spelled with a digit.
         yield 'a name that looks like a number' => ['SELECT :5, ?'];
         yield 'everything at once' => ['SELECT ?, ?, ?5, ?, :x, :x'];
     }
@@ -136,8 +109,6 @@ final class EngineCrossCheckTest extends TestCase
             $ours[] = $expr->index;
         }
 
-        // Ask the engine the same question by binding each index to its
-        // own number and reading back which column it landed in.
         $db = new SQLite3(':memory:');
         /** @var SQLite3Stmt|false $prepared */
         $prepared = self::quietly(
@@ -198,9 +169,6 @@ final class EngineCrossCheckTest extends TestCase
         $db = new SQLite3(':memory:');
         $db->exec((string) \file_get_contents(self::FIXTURE));
 
-        // ALTER statements mutate the fixture's t: rebuild it to the shape
-        // the statement needs (ADD COLUMN a: no a; RENAME COLUMN a TO b:
-        // a present, b free; otherwise a + b so DROP COLUMN a has a sibling).
         $upper = \strtoupper(\ltrim($sql));
         if (\str_starts_with($upper, 'ALTER')) {
             $shape = 'CREATE TABLE t (a, b, CONSTRAINT c CHECK (a IS NOT NULL))';
@@ -217,8 +185,6 @@ final class EngineCrossCheckTest extends TestCase
             ));
         }
 
-        // CREATE statements must not collide with fixture objects: drop the
-        // object the statement creates (under every possible object kind).
         $matches = [];
         if (
             \preg_match(
@@ -228,9 +194,6 @@ final class EngineCrossCheckTest extends TestCase
             ) === 1
         ) {
             foreach (['TABLE', 'VIEW', 'INDEX', 'TRIGGER'] as $kind) {
-                // A kind mismatch (e.g. DROP VIEW on a table) warns instead
-                // of erroring; the IF EXISTS drop is a no-op for the wrong
-                // kind, so the warning is expected noise.
                 self::quietly(static fn(): bool => $db->exec(
                     "DROP {$kind} IF EXISTS {$matches[1]};",
                 ));
@@ -244,10 +207,6 @@ final class EngineCrossCheckTest extends TestCase
         return $db;
     }
 
-    /**
-     * Runs $callback while swallowing the E_WARNING the sqlite3 extension
-     * emits alongside a false return value on failed prepare/exec.
-     */
     private static function quietly(callable $callback): mixed
     {
         \set_error_handler(static fn(): bool => true, \E_WARNING);

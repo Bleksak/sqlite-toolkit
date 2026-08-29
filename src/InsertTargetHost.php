@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the target table of an INSERT.
- *
- * @internal
- */
+/** @internal */
 final readonly class InsertTargetHost implements TargetTableHostInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
     ) {}
 

@@ -10,20 +10,12 @@ use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api NOT has been consumed after a complete operand, so it negates
- * the operator that follows: NOT NULL, NOT BETWEEN, NOT IN, or a
- * negated LIKE-family operator. NOT that starts an operand is a
- * prefix operator and never reaches this state.
- */
+/** @api */
 final class ExpressionNot implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset just after NOT. */
         public int $end,
     ) {}
 

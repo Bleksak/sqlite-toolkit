@@ -8,16 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The sign of a type's precision or scale has been consumed; the
- * number is expected.
- */
+/** @api */
 final class TypeNameSign extends AbstractTypeName
 {
     public function __construct(
         TypeNameHostInterface $host,
         TypeNameContext $type,
-        /** Whether the sign was a minus. */
         public bool $negative,
     ) {
         parent::__construct($host, $type);

@@ -7,12 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * What may follow the table a trigger watches: FOR EACH ROW, WHEN,
- * and then the BEGIN that opens its body.
- *
- * @internal
- */
+/** @internal */
 final class TriggerTail
 {
     private function __construct() {}

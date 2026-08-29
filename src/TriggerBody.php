@@ -8,17 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The BEGIN of a trigger body has been consumed, or a statement
- * in it has ended; the next statement or END is expected. Each body
- * statement is terminated by its own semicolon.
- */
+/** @api */
 final class TriggerBody implements StateInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

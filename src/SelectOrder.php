@@ -8,15 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api ORDER has been consumed; BY is expected.
- */
+/** @api */
 final class SelectOrder implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** Offset just after ORDER. */
         public int $end,
     ) {}
 

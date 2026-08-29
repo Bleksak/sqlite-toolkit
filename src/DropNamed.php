@@ -12,25 +12,15 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The name of a DROP has been consumed. A dot makes what was read
- * the database and the next name the object; anything else settles
- * the statement.
- */
+/** @api */
 final class DropNamed extends AbstractStatement
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** What is being dropped. */
         public DropKind $kind,
-        /** Whether IF EXISTS was given. */
         public bool $ifExists,
-        /** The object name. */
         public Name $name,
-        /** The database name, once a dot qualified it. */
         public ?Name $db = null,
     ) {}
 

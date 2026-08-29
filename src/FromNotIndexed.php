@@ -9,10 +9,7 @@ use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The NOT of a NOT INDEXED hint has been consumed; INDEXED is
- * expected.
- */
+/** @api */
 final class FromNotIndexed extends AbstractFromTerm
 {
     #[\Override]

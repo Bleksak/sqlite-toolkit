@@ -9,22 +9,12 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api An upsert clause is complete; another one, RETURNING, the
- * trailing semicolon, or the end of input is expected.
- *
- * A further clause may follow only a clause that had an explicit
- * conflict target: a target-less one means "any conflict" and must be
- * the last, exactly where the reference grammar stops recursing.
- */
+/** @api */
 final class InsertUpsertDone extends AbstractStatement
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** Whether the clause just closed had an explicit target. */
         public bool $targeted,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

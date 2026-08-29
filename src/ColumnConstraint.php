@@ -8,23 +8,11 @@ use Bleksak\SqliteParser\Ast\NullConstraint;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The constraints a column definition may carry, in any order and any
- * number.
- *
- * @internal
- */
+/** @internal */
 final class ColumnConstraint
 {
     private function __construct() {}
 
-    /**
-     * Whether a word that is otherwise a legal name starts a column
-     * constraint. A declared type is a run of words, so it has to stop
-     * before these: without that, "a INT GENERATED ALWAYS AS (…)"
-     * reads its type as "INT GENERATED ALWAYS". The other constraint
-     * keywords are never names, so they end the type on their own.
-     */
     public static function startsWithName(TokenKind $kind): bool
     {
         return match ($kind) {
@@ -36,10 +24,6 @@ final class ColumnConstraint
         };
     }
 
-    /**
-     * The state $token starts, or null when it starts no constraint
-     * and therefore ends the column.
-     */
     public static function next(
         ColumnConstraints $state,
         Token $token,
@@ -125,7 +109,6 @@ final class ColumnConstraint
         };
     }
 
-    /** A bare NULL is a constraint of its own, and means nothing. */
     private static function null(
         ColumnConstraints $state,
         Token $token,

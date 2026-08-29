@@ -12,30 +12,16 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\Upsert;
 
-/**
- * The clauses of an INSERT accumulated so far.
- *
- * @internal
- */
+/** @internal */
 final class InsertContext
 {
     public ?ConflictPolicy $policy = null;
 
-    /**
-     * The table being inserted into. Not nullable and not defaulted: it is
-     * read only from states reached after it is set, and PHP will not
-     * let it be read before then.
-     */
     public TargetTableContext $target;
 
     /** @var list<Name> */
     public array $columns = [];
 
-    /**
-     * Where the rows come from. Not nullable and not defaulted: it is
-     * read only from states reached after it is set, and PHP will not
-     * let it be read before then.
-     */
     public InsertSourceInterface $source;
 
     /** @var list<Upsert> */
@@ -46,15 +32,10 @@ final class InsertContext
 
     /** @param list<Cte> $ctes */
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering = new ParameterNumbering(),
-        /** The common table expressions of a leading WITH. */
         public array $ctes = [],
-        /** Whether that WITH was recursive. */
         public bool $recursive = false,
-        /** Whether the statement is inside a trigger body. */
         public bool $inTrigger = false,
     ) {}
 

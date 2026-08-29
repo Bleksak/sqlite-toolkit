@@ -9,19 +9,12 @@ use Bleksak\SqliteParser\Ast\Explain;
 use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The statement being explained is being read. Every token goes
- * to the statement's own machine; only what it finally builds is
- * wrapped in the Explain node.
- */
+/** @api */
 final class ExplainStatement implements StateInterface
 {
     public function __construct(
-        /** Offset of the EXPLAIN keyword. */
         public int $start,
-        /** Whether QUERY PLAN was given. */
         public bool $queryPlan,
-        /** The state of the statement being explained. */
         public StateInterface $inner,
     ) {}
 

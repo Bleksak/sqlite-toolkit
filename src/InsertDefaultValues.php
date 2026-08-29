@@ -9,17 +9,11 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api INSERT … DEFAULT VALUES has been consumed. That source takes no
- * upsert, so only RETURNING, the trailing semicolon, or the end of
- * input is expected.
- */
+/** @api */
 final class InsertDefaultValues extends AbstractStatement
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

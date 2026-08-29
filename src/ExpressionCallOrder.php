@@ -8,20 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The ORDER of an ordered aggregate's argument list has been
- * consumed; BY is expected.
- */
+/** @api */
 final class ExpressionCallOrder implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The argument list being read. */
         public CallFrame $frame,
-        /** Offset just after ORDER. */
         public int $end,
     ) {}
 

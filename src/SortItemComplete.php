@@ -8,10 +8,7 @@ use Bleksak\SqliteParser\Ast\Enum\SortOrder;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A sort item's expression is complete; ASC, DESC, NULLS, the
- * comma before the next item, or the end of the list is expected.
- */
+/** @api */
 final class SortItemComplete extends AbstractSortItem
 {
     #[\Override]

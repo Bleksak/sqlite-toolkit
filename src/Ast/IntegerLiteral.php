@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class IntegerLiteral extends AbstractExpr
 {
-    /** Decimal text, separators stripped. */
     public function __construct(
         public string $value,
         int $start,

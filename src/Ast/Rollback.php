@@ -23,7 +23,6 @@ final readonly class Rollback extends AbstractAstNode implements
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        // A transaction name may only follow the TRANSACTION keyword.
         return (
             'ROLLBACK'
             . (

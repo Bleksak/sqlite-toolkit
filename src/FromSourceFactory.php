@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The four shapes a from-term source can take.
- *
- * @internal
- */
+/** @internal */
 final class FromSourceFactory
 {
     private function __construct() {}
 
-    /** A table name, optionally database-qualified. */
     public static function table(Token $name, ?Token $db): FromSource
     {
         return new FromSource(
@@ -32,11 +27,7 @@ final class FromSourceFactory
         );
     }
 
-    /**
-     * A table-valued function.
-     *
-     * @param list<AbstractExpr> $args
-     */
+    /** @param list<AbstractExpr> $args */
     public static function function(
         Token $name,
         ?Token $db,
@@ -54,7 +45,6 @@ final class FromSourceFactory
         );
     }
 
-    /** A subquery. */
     public static function select(
         Select $select,
         int $start,
@@ -71,11 +61,7 @@ final class FromSourceFactory
         );
     }
 
-    /**
-     * A parenthesized join.
-     *
-     * @param list<FromTermContext> $terms
-     */
+    /** @param list<FromTermContext> $terms */
     public static function parenTerms(
         array $terms,
         int $start,

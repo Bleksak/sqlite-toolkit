@@ -6,10 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A RETURNING item is settled, alias and all; the comma before
- * the next item or the end of the list is expected.
- */
+/** @api */
 final class ReturningItemDone extends AbstractReturningItem
 {
     #[\Override]

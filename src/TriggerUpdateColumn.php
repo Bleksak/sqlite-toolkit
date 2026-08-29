@@ -11,18 +11,12 @@ use Bleksak\SqliteParser\Ast\TriggerEvent;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A column of an UPDATE OF trigger event has been consumed; the
- * comma before the next one or the rest of the trigger is expected.
- */
+/** @api */
 final class TriggerUpdateColumn implements StateInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset of the UPDATE keyword. */
         public int $eventStart,
         /** @var list<Name> The columns read so far. */
         public array $columns,

@@ -8,18 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The FOREIGN of a table constraint has been consumed; KEY is
- * expected.
- */
+/** @api */
 final class TableForeign implements StateInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
     ) {}
 

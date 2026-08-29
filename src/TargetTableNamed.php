@@ -7,11 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The target table name has been consumed. A dot makes it the
- * database and the next name the table; AS or a bare name is an
- * alias; INDEXED or NOT starts an index hint.
- */
+/** @api */
 final class TargetTableNamed extends AbstractTargetTable
 {
     #[\Override]

@@ -9,20 +9,13 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The CHECK of an added constraint has been consumed; the
- * opening parenthesis of its expression is expected.
- */
+/** @api */
 final class AlterAddCheck implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after CHECK. */
         public int $end,
-        /** Offset where the action starts. */
         public int $actionStart,
-        /** The constraint name, if CONSTRAINT gave one. */
         public ?Name $name,
     ) {}
 

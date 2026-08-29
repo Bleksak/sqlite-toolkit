@@ -8,18 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The conflict target of an upsert has been read; its closing
- * parenthesis is expected.
- */
+/** @api */
 final class InsertUpsertTargetClose implements StateInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** The upsert clause read so far. */
         public UpsertContext $upsert,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

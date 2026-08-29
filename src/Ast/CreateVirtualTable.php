@@ -24,9 +24,7 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<Token> $args
-     */
+    /** @param list<Token> $args */
     public static function create(
         string|Name $name,
         string|Name $module,
@@ -50,7 +48,6 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
     #[\Override]
     public function toQuery(string $indent = '    '): string
     {
-        // The args are opaque tokens, commas included.
         $args = '';
         foreach ($this->args as $token) {
             $args .= $token->kind === TokenKind::Comma

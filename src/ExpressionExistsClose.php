@@ -10,20 +10,13 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The select of an EXISTS has been consumed; its closing
- * parenthesis is expected.
- */
+/** @api */
 final class ExpressionExistsClose implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the EXISTS is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset of the EXISTS keyword. */
         public int $start,
-        /** The select. */
         public Select $select,
     ) {}
 

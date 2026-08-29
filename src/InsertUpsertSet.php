@@ -13,26 +13,16 @@ use Bleksak\SqliteParser\Ast\Upsert;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The SET list of a DO UPDATE has been consumed; its own WHERE,
- * another upsert clause, RETURNING, the trailing semicolon, or the
- * end of input is expected.
- */
+/** @api */
 final class InsertUpsertSet extends AbstractStatement
 {
     /** @param list<SetItem> $sets */
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** The upsert clause read so far. */
         public UpsertContext $upsert,
-        /** The SET list of the DO UPDATE. */
         public array $sets,
-        /** Offset just after SET. */
         public int $setEnd,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The WHERE of the DO UPDATE, if one was read. */
         public ?AbstractExpr $where = null,
     ) {}
 
@@ -61,7 +51,6 @@ final class InsertUpsertSet extends AbstractStatement
         return $this->done()->statement();
     }
 
-    /** The upsert closed and added to the statement. */
     private function done(): InsertUpsertDone
     {
         $this->context->upserts[] = new Upsert(

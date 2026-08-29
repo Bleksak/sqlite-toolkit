@@ -10,16 +10,11 @@ use Bleksak\SqliteParser\Ast\TriggerEvent;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The timing of a trigger has been consumed; its event is
- * expected.
- */
+/** @api */
 final class TriggerEventStart implements StateInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

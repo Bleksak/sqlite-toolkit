@@ -9,25 +9,16 @@ use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The column list of a PRIMARY KEY or UNIQUE table constraint has
- * been read; AUTOINCREMENT or the closing parenthesis is expected.
- * AUTOINCREMENT goes inside the parentheses here.
- */
+/** @api */
 final class TableKeyColumnsClose implements StateInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
-        /** Whether this is a PRIMARY KEY rather than UNIQUE. */
         public bool $primary,
         /** @var list<SortItem> The constrained columns. */
         public array $columns,
-        /** Whether AUTOINCREMENT was given. */
         public bool $autoincrement = false,
     ) {}
 

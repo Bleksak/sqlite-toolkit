@@ -17,7 +17,6 @@ final class ParseError extends RuntimeException
         parent::__construct($message);
     }
 
-    /** The error for a token that the state it reached does not accept. */
     public static function unexpected(Token $token): self
     {
         return new self(
@@ -27,7 +26,6 @@ final class ParseError extends RuntimeException
         );
     }
 
-    /** The error for a stream that ends mid-statement. */
     public static function incomplete(int $offset): self
     {
         return new self('incomplete input', $offset);

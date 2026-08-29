@@ -9,22 +9,15 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis of a tuple assignment has been
- * consumed; the next column name is expected.
- */
+/** @api */
 final class SetListTuple implements StateInterface
 {
     public function __construct(
-        /** Where the finished list goes. */
         public SetListHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Offset just after the last consumed token. */
         public int $end,
         /** @var list<SetItem> The items completed so far. */
         public array $sets,
-        /** Offset where this item starts. */
         public int $itemStart,
         /** @var list<Name> The columns being assigned. */
         public array $columns,

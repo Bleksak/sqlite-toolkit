@@ -8,9 +8,7 @@ use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 
 final readonly class Cte extends AbstractAstNode
 {
-    /**
-     * @param list<Name> $columns
-     */
+    /** @param list<Name> $columns */
     public function __construct(
         public Name $name,
         public array $columns,
@@ -22,9 +20,7 @@ final readonly class Cte extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public static function create(
         string|Name $name,
         CteMaterialized $materialized,

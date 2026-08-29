@@ -10,21 +10,15 @@ use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The column of a set item has been consumed; "=" is expected.
- */
+/** @api */
 final class SetListColumn implements StateInterface
 {
     public function __construct(
-        /** Where the finished list goes. */
         public SetListHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Offset just after the last consumed token. */
         public int $end,
         /** @var list<SetItem> The items completed so far. */
         public array $sets,
-        /** Offset where this item starts. */
         public int $itemStart,
         /** @var list<Name> The columns being assigned. */
         public array $columns,

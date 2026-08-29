@@ -9,20 +9,13 @@ use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api ON DELETE, ON UPDATE or ON INSERT has been consumed; the
- * referential action is expected.
- */
+/** @api */
 final class ReferencesAction implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ReferencesHostInterface $host,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The clause read so far. */
         public ForeignKeyContext $key,
-        /** Which event the action belongs to. */
         public TokenKind $event,
     ) {}
 
@@ -61,13 +54,11 @@ final class ReferencesAction implements StateInterface
         throw ParseError::incomplete($this->end);
     }
 
-    /** The clause with $action put on the event it belongs to. */
     private function applied(ForeignKeyAction $action): ForeignKeyContext
     {
         return match ($this->event) {
             TokenKind::Delete => $this->key->withOnDelete($action),
             TokenKind::Update => $this->key->withOnUpdate($action),
-            // ON INSERT is accepted and ignored.
             default => $this->key,
         };
     }

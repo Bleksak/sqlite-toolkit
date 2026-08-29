@@ -7,11 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A window definition has been consumed; the comma before the
- * next one, a later clause, the trailing semicolon, or the end of
- * input is expected.
- */
+/** @api */
 final class SelectWindowComplete extends AbstractCompleteSelect
 {
     #[\Override]

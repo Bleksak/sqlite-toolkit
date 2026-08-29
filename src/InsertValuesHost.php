@@ -6,15 +6,10 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\ValuesSource;
 
-/**
- * Receives the VALUES rows that are the source of an INSERT.
- *
- * @internal
- */
+/** @internal */
 final readonly class InsertValuesHost implements ValuesRowsHostInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
     ) {}
 

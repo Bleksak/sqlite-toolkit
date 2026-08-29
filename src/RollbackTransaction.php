@@ -10,16 +10,11 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api ROLLBACK TRANSACTION has been consumed; TO, the transaction
- * name, the trailing semicolon, or the end of input is expected.
- */
+/** @api */
 final class RollbackTransaction extends AbstractStatement
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

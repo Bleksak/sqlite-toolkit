@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api IS DISTINCT has been consumed; FROM is expected. The form
- * means the same as "IS NOT".
- */
+/** @api */
 final class ExpressionIsDistinct implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset just after DISTINCT. */
         public int $end,
     ) {}
 

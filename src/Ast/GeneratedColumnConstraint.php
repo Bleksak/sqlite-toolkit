@@ -9,7 +9,6 @@ final readonly class GeneratedColumnConstraint extends
 {
     public function __construct(
         public AbstractExpr $expr,
-        /** true = STORED, false = VIRTUAL. */
         public bool $stored,
         int $start,
         int $end,

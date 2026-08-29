@@ -6,9 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class StringLiteral extends AbstractExpr
 {
-    /**
-     * @param string $value decoded ('' → ')
-     */
+    /** @param string $value decoded ('' → ') */
     public function __construct(
         public string $value,
         int $start,

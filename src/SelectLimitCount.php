@@ -8,17 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The limit expression has been consumed; OFFSET, the comma of
- * the "LIMIT a, b" form, the trailing semicolon, or the end of input
- * is expected.
- */
+/** @api */
 final class SelectLimitCount extends AbstractCompleteSelect
 {
     public function __construct(
         SelectContext $context,
         int $end,
-        /** The limit expression, which an offset would follow. */
         public AbstractExpr $count,
     ) {
         parent::__construct($context, $end);

@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api SET, or the comma after an item, has been consumed; the next
- * item is expected: a column name or a parenthesized column list.
- */
+/** @api */
 final class SetListStart implements StateInterface
 {
     public function __construct(
-        /** Where the finished list goes. */
         public SetListHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Offset just after the last consumed token. */
         public int $end,
         /** @var list<SetItem> The items completed so far. */
         public array $sets,

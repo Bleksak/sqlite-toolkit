@@ -7,11 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A select-list item is settled, alias and all. The comma before
- * the next item, the FROM clause, a later clause, the trailing
- * semicolon, or the end of input is expected.
- */
+/** @api */
 final class SelectItemDone extends AbstractCompleteSelect
 {
     #[\Override]

@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the SET list of an UPDATE.
- *
- * @internal
- */
+/** @internal */
 final readonly class UpdateSetHost implements SetListHostInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
         public UpdateContext $context,
     ) {}
 

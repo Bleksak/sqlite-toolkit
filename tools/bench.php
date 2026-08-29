@@ -3,17 +3,6 @@
 
 declare(strict_types=1);
 
-/**
- * Performance benchmark for the SQLite parser. Not a PHPUnit test.
- *
- * Usage: php tools/bench.php [rounds]   (default 25)
- *
- * Measures:
- *  1. Per-statement parse time over the full valid test corpus,
- *     grouped by statement kind (first keyword).
- *  2. Throughput and peak memory of parse() over a generated
- *     ~10k-statement mixed workload.
- */
 
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/workload.php';
@@ -28,16 +17,14 @@ if (extension_loaded('xdebug') && ini_get('xdebug.mode') !== '') {
 $rounds = max(1, (int) ($argv[1] ?? 25));
 $parser = new Parser();
 
-// ---------------------------------------------------------------- corpus
 
 $corpus = corpus_statements();
 
-// Warmup pass: settle the JIT and allocator before measuring.
 foreach ($corpus as $sql) {
     $parser->parse($sql);
 }
 
-$timings = []; // kind => list<seconds>
+$timings = [];
 $grand = 0.0;
 for ($r = 0; $r < $rounds; $r++) {
     foreach ($corpus as $sql) {
@@ -62,11 +49,9 @@ foreach ($timings as $kind => $xs) {
 printf("%-12s %8d %10.1f %10.1f %10.1f %12.0f\n", 'ALL', $n, $mean, $p50, $p99, $rate);
 printf("Total corpus time: %.3fs\n\n", $grand);
 
-// ------------------------------------------------------- big script
 
 $big = build_big_script(10_000);
 
-// Warmup.
 $parser->parse($big);
 
 $best = INF;
@@ -81,8 +66,6 @@ for ($r = 0; $r < $rounds; $r++) {
 $avg = $sum / $rounds;
 $bytes = strlen($big);
 
-// Memory: keep three result arrays alive so the delta is not masked by
-// allocator reuse of the freed ASTs from the timing rounds.
 memory_reset_peak_usage();
 $m0 = memory_get_usage();
 $keep1 = $parser->parse($big);
@@ -110,12 +93,7 @@ printf(
     $perRun / 1_048_576,
 );
 
-/**
- * Classifies a statement by its first keyword, skipping a leading BOM,
- * whitespace, and comments.
- *
- * @return string
- */
+/** @return string */
 function stmt_kind(string $sql): string
 {
     if (preg_match('/(?:\A\x{FEFF})?(?:\s|\/\*.*?\*\/|--[^\n]*)*([A-Za-z]+)/su', $sql, $m)) {
@@ -127,7 +105,6 @@ function stmt_kind(string $sql): string
 
 /**
  * @param list<float> $xs
- *
  * @return array{0: int, 1: float, 2: float, 3: float, 4: float}
  */
 function report_stats(array $xs): array
@@ -145,10 +122,4 @@ function report_stats(array $xs): array
     ];
 }
 
-/**
- * Builds a mixed DDL/DML/SELECT workload of $count statements, cycling
- * through five representative shapes (table, upsert, windowed CTE query,
- * conditional update, semi-join delete).
- *
- * @return string
- */
+/** @return string */

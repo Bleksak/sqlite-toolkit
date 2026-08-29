@@ -7,21 +7,13 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\TypeName;
 
-/**
- * Receives the target type of a CAST.
- *
- * @internal
- */
+/** @internal */
 final readonly class ExpressionCastTypeHost implements TypeNameHostInterface
 {
     public function __construct(
-        /** The stacks of the expression the CAST is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset of the CAST keyword. */
         public int $start,
-        /** The expression being cast. */
         public AbstractExpr $expr,
     ) {}
 

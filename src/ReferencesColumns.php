@@ -8,18 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The referenced column list is open; the next column name is
- * expected.
- */
+/** @api */
 final class ReferencesColumns implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ReferencesHostInterface $host,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The clause read so far. */
         public ForeignKeyContext $key,
         /** @var list<Name> The referenced columns so far. */
         public array $columns,

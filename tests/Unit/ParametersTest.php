@@ -13,26 +13,16 @@ use Bleksak\SqliteParser\QueryBuilder\SelectBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * AbstractAstNode::parameters() — what a caller binds, and where in the
- * text each occurrence sits.
- */
 final class ParametersTest extends TestCase
 {
     /** @return list<string> "index:spelling" for each occurrence */
     private static function spellings(AbstractAstNode $node): array
     {
-        return \array_map(
-            static function (Parameter $p): string {
-                // Nullable only for parameters built by hand through
-                // Parameter::create(); anything the parser produced has
-                // been numbered.
-                self::assertNotNull($p->index);
+        return \array_map(static function (Parameter $p): string {
+            self::assertNotNull($p->index);
 
-                return $p->index . ':' . $p->prefix . $p->name;
-            },
-            $node->parameters(),
-        );
+            return $p->index . ':' . $p->prefix . $p->name;
+        }, $node->parameters());
     }
 
     private static function parse(string $sql): AbstractAstNode
@@ -42,7 +32,6 @@ final class ParametersTest extends TestCase
 
     public function testEveryOccurrenceIsReturnedNotEveryParameter(): void
     {
-        // ":a" twice is one thing to bind and two places in the text.
         self::assertSame(
             ['1:?', '2::a', '2::a', '3:?'],
             self::spellings(self::parse(
@@ -90,7 +79,6 @@ final class ParametersTest extends TestCase
 
         self::assertInstanceOf(AbstractAstNode::class, $where);
 
-        // Asked of the WHERE clause alone, only its own parameter.
         self::assertSame(['2:?2'], self::spellings($where));
     }
 
@@ -104,15 +92,7 @@ final class ParametersTest extends TestCase
         self::assertSame(['1::status', '2:?'], self::spellings($built));
     }
 
-    /**
-     * Occurrences come back in source order. That holds because a node
-     * declares its children in the order the grammar writes them, which
-     * is a property of every constructor rather than something the walk
-     * enforces — so it is checked across the clauses where the two
-     * orders could most easily part company.
-     *
-     * @return iterable<string, array{0: string}>
-     */
+    /** @return iterable<string, array{0: string}> */
     public static function clauseProvider(): iterable
     {
         yield 'select clauses' => [

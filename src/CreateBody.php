@@ -6,12 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The body of a CREATE, which differs per kind of object. It starts
- * at the token right after the name.
- *
- * @internal
- */
+/** @internal */
 final class CreateBody
 {
     private function __construct() {}

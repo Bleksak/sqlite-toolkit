@@ -8,17 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The DROP of an ALTER TABLE has been consumed; CONSTRAINT,
- * COLUMN, or the column name is expected. The COLUMN keyword is
- * optional, the CONSTRAINT keyword required.
- */
+/** @api */
 final class AlterDrop implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

@@ -6,10 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The alias of a target table has been consumed; an index hint or
- * the rest of the statement is expected.
- */
+/** @api */
 final class TargetTableAliased extends AbstractTargetTable
 {
     #[\Override]

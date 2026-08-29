@@ -8,9 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api INDEXED has been consumed; BY is expected.
- */
+/** @api */
 final class FromIndexed extends AbstractFromTerm
 {
     #[\Override]

@@ -8,15 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api DELETE has been consumed; FROM is expected.
- */
+/** @api */
 final class DeleteStart implements StateInterface
 {
     public function __construct(
-        /** The clauses of the DELETE read so far. */
         public DeleteContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

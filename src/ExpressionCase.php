@@ -7,11 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api CASE has been consumed. WHEN starts the first branch straight
- * away; anything else is the operand of the "CASE operand WHEN …"
- * form.
- */
+/** @api */
 final class ExpressionCase extends AbstractExpressionCase
 {
     #[\Override]

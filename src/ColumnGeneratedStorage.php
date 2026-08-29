@@ -10,24 +10,14 @@ use Bleksak\SqliteParser\Ast\GeneratedColumnConstraint;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A generated column expression is closed; STORED or VIRTUAL may
- * follow. Any other word there is an error — the reference rejects it
- * with "error in generated column" — while nothing at all means
- * VIRTUAL.
- */
+/** @api */
 final class ColumnGeneratedStorage implements StateInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** The generating expression. */
         public AbstractExpr $expr,
     ) {}
 
@@ -37,8 +27,6 @@ final class ColumnGeneratedStorage implements StateInterface
         if ($token->kind->isName()) {
             $word = $token->word();
 
-            // STORED is not a SQLite keyword, so it has no token kind
-            // of its own; VIRTUAL does.
             if ($word !== 'stored' && $word !== TokenKind::Virtual->value) {
                 throw new ParseError(
                     'error in generated column',

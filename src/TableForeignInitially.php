@@ -9,25 +9,16 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The INITIALLY of a table-level FOREIGN KEY has been consumed;
- * DEFERRED or IMMEDIATE is expected.
- */
+/** @api */
 final class TableForeignInitially implements StateInterface
 {
     /** @param list<Name> $columns */
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after INITIALLY. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** The constrained columns. */
         public array $columns,
-        /** The REFERENCES clause. */
         public ForeignKeyContext $key,
-        /** Whether the key is deferrable. */
         public bool $deferrable,
     ) {}
 

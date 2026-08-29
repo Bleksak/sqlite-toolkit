@@ -7,9 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 final readonly class DoUpdate extends AbstractAstNode implements
     UpsertActionInterface
 {
-    /**
-     * @param list<SetItem> $sets
-     */
+    /** @param list<SetItem> $sets */
     public function __construct(
         public array $sets,
         public ?AbstractExpr $where,
@@ -19,9 +17,7 @@ final readonly class DoUpdate extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<SetItem> $sets
-     */
+    /** @param list<SetItem> $sets */
     public static function create(
         array $sets = [],
         string|int|float|AbstractExpr|null $where = null,

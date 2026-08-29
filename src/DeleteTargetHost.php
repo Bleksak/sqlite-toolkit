@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the target table of a DELETE.
- *
- * @internal
- */
+/** @internal */
 final readonly class DeleteTargetHost implements TargetTableHostInterface
 {
     public function __construct(
-        /** The clauses of the DELETE read so far. */
         public DeleteContext $context,
     ) {}
 

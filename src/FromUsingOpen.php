@@ -8,11 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A USING column list is open; the next column name is expected.
- * The names are plain "nm" items — identifiers or string literals,
- * never dotted.
- */
+/** @api */
 final class FromUsingOpen extends AbstractFromTerm
 {
     /**
@@ -23,10 +19,8 @@ final class FromUsingOpen extends AbstractFromTerm
         FromListHostInterface $host,
         array $terms,
         FromTermContext $pending,
-        /** The join the condition belongs to. */
         public JoinContext $join,
         ParameterNumbering $numbering,
-        /** The column names read so far. */
         public array $columns,
     ) {
         parent::__construct($host, $terms, $pending, $numbering);

@@ -7,11 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api At least one word of a declared type has been consumed;
- * further words, the opening parenthesis of a precision, or the end
- * of the type is expected.
- */
+/** @api */
 final class TypeNameWords extends AbstractTypeName
 {
     #[\Override]

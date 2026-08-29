@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Ast;
 
-/**
- * Named table constraint: `CONSTRAINT nm …`. `constraint` is null for a
- * name-only entry (`CONSTRAINT nm` with no constraint body).
- */
 final readonly class ConstraintNamedTable extends AbstractAstNode implements
     TableConstraintInterface
 {

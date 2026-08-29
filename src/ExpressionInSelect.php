@@ -12,22 +12,14 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The select of an "IN (SELECT …)" has been consumed; its
- * closing parenthesis is expected.
- */
+/** @api */
 final class ExpressionInSelect implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the IN is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The left operand of the IN. */
         public AbstractExpr $left,
-        /** Whether the IN is negated. */
         public bool $not,
-        /** The select. */
         public Select $select,
     ) {}
 

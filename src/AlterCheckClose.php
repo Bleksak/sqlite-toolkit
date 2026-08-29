@@ -10,22 +10,14 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The expression of an added CHECK has been consumed; its
- * closing parenthesis is expected.
- */
+/** @api */
 final class AlterCheckClose implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the action starts. */
         public int $actionStart,
-        /** The constraint name, if CONSTRAINT gave one. */
         public ?Name $name,
-        /** The check expression. */
         public AbstractExpr $expr,
     ) {}
 

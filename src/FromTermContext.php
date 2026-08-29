@@ -9,22 +9,14 @@ use Bleksak\SqliteParser\Ast\FromTerm;
 use Bleksak\SqliteParser\Ast\IndexHint;
 use Bleksak\SqliteParser\Ast\Name;
 
-/**
- * One term of a FROM clause as it is being assembled: its source,
- * then in fixed order the alias, the index hint, and the ON or USING
- * of the join that attached it.
- *
- * @internal
- */
+/** @internal */
 final readonly class FromTermContext
 {
     public function __construct(
         public FromSource $source,
-        /** Offset just after the last consumed token of the term. */
         public int $end,
         public ?Name $alias = null,
         public ?IndexHint $indexHint = null,
-        /** The join that attached this term; null for the first one. */
         public ?JoinContext $join = null,
     ) {}
 

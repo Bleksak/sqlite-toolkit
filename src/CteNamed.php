@@ -8,18 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The name of a definition has been consumed; its column list or
- * AS is expected.
- */
+/** @api */
 final class CteNamed implements StateInterface
 {
     public function __construct(
-        /** The WITH clause read so far. */
         public CteContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The definition being read. */
         public CteDefinitionContext $definition,
     ) {}
 

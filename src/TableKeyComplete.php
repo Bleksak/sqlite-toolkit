@@ -13,27 +13,18 @@ use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A PRIMARY KEY or UNIQUE table constraint is complete; its ON
- * CONFLICT clause may follow.
- */
+/** @api */
 final class TableKeyComplete implements
     StateInterface,
     ConflictClauseHostInterface
 {
     /** @param list<SortItem> $columns */
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** Whether this is a PRIMARY KEY rather than UNIQUE. */
         public bool $primary,
-        /** The constrained columns. */
         public array $columns,
-        /** Whether AUTOINCREMENT was given. */
         public bool $autoincrement,
     ) {}
 

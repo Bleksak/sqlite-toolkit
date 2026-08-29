@@ -9,17 +9,11 @@ use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The referential action a word after ON DELETE or ON UPDATE spells.
- * SET NULL, SET DEFAULT and NO ACTION take a second word.
- *
- * @internal
- */
+/** @internal */
 final class ForeignKeyActionWord
 {
     private function __construct() {}
 
-    /** The one-word actions. */
     public static function single(Token $token): ?ForeignKeyAction
     {
         $kind = match ($token->kind) {
@@ -39,7 +33,6 @@ final class ForeignKeyActionWord
         );
     }
 
-    /** The second word of SET NULL, SET DEFAULT or NO ACTION. */
     public static function paired(
         Token $first,
         Token $second,

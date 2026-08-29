@@ -6,17 +6,11 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the WHERE of an upsert conflict target.
- *
- * @internal
- */
+/** @internal */
 final readonly class UpsertTargetWhereHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** The upsert clause read so far. */
         public UpsertContext $upsert,
     ) {}
 
@@ -30,7 +24,6 @@ final readonly class UpsertTargetWhereHost implements ExpressionHostInterface
         );
     }
 
-    /** Begins the target WHERE. */
     public static function begin(
         InsertContext $context,
         UpsertContext $upsert,

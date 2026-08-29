@@ -7,9 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 final readonly class ValuesSource extends AbstractAstNode implements
     InsertSourceInterface
 {
-    /**
-     * @param list<list<AbstractExpr>> $rows
-     */
+    /** @param list<list<AbstractExpr>> $rows */
     public function __construct(
         public array $rows,
         int $start,
@@ -18,9 +16,7 @@ final readonly class ValuesSource extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<list<string|int|float|AbstractExpr>> $rows
-     */
+    /** @param list<list<string|int|float|AbstractExpr>> $rows */
     public static function create(array $rows = []): self
     {
         return new self(rows: Coerce::rows($rows), start: 0, end: 0);

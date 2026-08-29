@@ -8,20 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api EXISTS has been consumed; the opening parenthesis of its
- * select is expected.
- */
+/** @api */
 final class ExpressionExists implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the EXISTS is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset of the EXISTS keyword. */
         public int $start,
-        /** Offset just after EXISTS. */
         public int $end,
     ) {}
 

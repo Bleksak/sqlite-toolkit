@@ -7,9 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 final readonly class Select extends AbstractAstNode implements
     StatementInterface
 {
-    /**
-     * @param list<Cte> $ctes from WITH
-     */
+    /** @param list<Cte> $ctes from WITH */
     public function __construct(
         public array $ctes,
         public bool $recursive,
@@ -20,9 +18,7 @@ final readonly class Select extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<Cte> $ctes
-     */
+    /** @param list<Cte> $ctes */
     public static function create(
         SelectOpInterface $body,
         array $ctes = [],
@@ -37,12 +33,7 @@ final readonly class Select extends AbstractAstNode implements
         );
     }
 
-    /**
-     * The result columns this select produces, in the order written —
-     * each with the expression behind it and the alias, if any.
-     *
-     * @return list<SelectItem>
-     */
+    /** @return list<SelectItem> */
     public function columns(): array
     {
         return $this->body->columns();

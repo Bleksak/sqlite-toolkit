@@ -11,19 +11,12 @@ use Bleksak\SqliteParser\Ast\WindowRef;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A function call's argument list is closed; FILTER and OVER may
- * follow, in that order. Anything else settles the call and continues
- * in operator position.
- */
+/** @api */
 final class ExpressionCallClosed implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The call read so far. */
         public Call $call,
     ) {}
 
@@ -58,7 +51,6 @@ final class ExpressionCallClosed implements StateInterface
         return $this->settled()->build();
     }
 
-    /** The same call with its FILTER expression attached. */
     public function withFilter(AbstractExpr $filter, int $end): self
     {
         return new self(
@@ -78,7 +70,6 @@ final class ExpressionCallClosed implements StateInterface
         );
     }
 
-    /** The same call with its OVER clause attached. */
     public function withWindow(WindowRef $window, int $end): self
     {
         return new self(
@@ -98,7 +89,6 @@ final class ExpressionCallClosed implements StateInterface
         );
     }
 
-    /** The operator-position state this call reaches on its own. */
     private function settled(): ExpressionOperator
     {
         $this->stack->pushOperand($this->call);

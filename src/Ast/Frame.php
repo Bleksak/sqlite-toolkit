@@ -7,9 +7,6 @@ namespace Bleksak\SqliteParser\Ast;
 use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
 use Bleksak\SqliteParser\Ast\Enum\FrameKind;
 
-// Does not extend AbstractAstNode: the frame bound properties $start/$end clash
-// with AbstractAstNode's int source-span properties (see CaseExpr for the same
-// PHP limitation). Carries its own offsets instead.
 final readonly class Frame
 {
     public function __construct(

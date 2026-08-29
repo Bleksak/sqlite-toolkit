@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the RETURNING list of an UPDATE.
- *
- * @internal
- */
+/** @internal */
 final readonly class UpdateReturningHost implements ReturningHostInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
         public UpdateContext $context,
     ) {}
 

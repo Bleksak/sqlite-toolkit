@@ -12,30 +12,18 @@ use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api An operand is complete and an operator may follow. A token
- * that cannot continue the expression ends it: the stack is folded
- * and the host takes over, consuming that token.
- */
+/** @api */
 final class ExpressionOperator implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        // A match over enum cases is a linear scan, not a jump table,
-        // so the arms are ordered by how often each kind actually
-        // arrives here — measured over the benchmark script, where a
-        // closing parenthesis and a comma are 44% of everything this
-        // state sees, and nothing below Between reaches 2%.
         return match ($token->kind) {
             TokenKind::RightParen => $this->close($token),
             TokenKind::Comma => $this->comma($token),
@@ -69,13 +57,6 @@ final class ExpressionOperator implements StateInterface
         };
     }
 
-    /**
-     * A token none of the operator forms above claimed: either one of
-     * the plain binary operators, or the end of the expression. The
-     * binary operators are asked last on purpose — the question is
-     * another linear scan, and most of what arrives here ends the
-     * expression rather than continuing it.
-     */
     private function binaryOrEnd(Token $token): StateInterface
     {
         $binary = self::binaryOperator($token);
@@ -90,7 +71,6 @@ final class ExpressionOperator implements StateInterface
             );
         }
 
-        // An expression cannot end while a parenthesis is still open.
         if ($this->stack->inFrame()) {
             throw ParseError::unexpected($token);
         }
@@ -108,7 +88,6 @@ final class ExpressionOperator implements StateInterface
         return $this->finish()->build();
     }
 
-    /** Pushes a BETWEEN, negated or not; its lower bound follows. */
     public function between(Token $token, bool $not): ExpressionOperand
     {
         $this->stack->pushOperator(new PendingBetween($not));
@@ -116,7 +95,6 @@ final class ExpressionOperator implements StateInterface
         return new ExpressionOperand($this->stack, $this->host, $token->end);
     }
 
-    /** Pushes a LIKE-family operator, negated or not. */
     public function like(LikeOp $op, Token $token, bool $not): ExpressionOperand
     {
         $this->stack->pushOperator(new PendingLike($op, $not));
@@ -124,7 +102,6 @@ final class ExpressionOperator implements StateInterface
         return new ExpressionOperand($this->stack, $this->host, $token->end);
     }
 
-    /** Starts the right-hand side of an IN, negated or not. */
     public function in(Token $token, bool $not): ExpressionIn
     {
         return new ExpressionIn(
@@ -136,7 +113,6 @@ final class ExpressionOperator implements StateInterface
         );
     }
 
-    /** Applies a postfix IS form to the operand on top. */
     public function postfix(IsMode $mode, Token $token): self
     {
         $this->stack->pushPostfixIs($mode, $token->end);
@@ -144,7 +120,6 @@ final class ExpressionOperator implements StateInterface
         return new self($this->stack, $this->host, $token->end);
     }
 
-    /** The state that owns the statement once this expression ends. */
     private function finish(): StateInterface
     {
         return $this->host->complete($this->stack->finish());
@@ -166,11 +141,6 @@ final class ExpressionOperator implements StateInterface
         return new ExpressionOperand($this->stack, $this->host, $token->end);
     }
 
-    /**
-     * ORDER inside a call's argument list starts the ordered
-     * aggregate's sort list; anywhere else it is the select's ORDER
-     * BY, which ends the expression.
-     */
     private function order(Token $token): StateInterface
     {
         $frame = $this->stack->inFrame() ? $this->stack->currentFrame() : null;
@@ -201,8 +171,6 @@ final class ExpressionOperator implements StateInterface
             $frame instanceof CallFrame
             && $frame->call->distinct === Distinct::Distinct
         ) {
-            // A DISTINCT aggregate takes exactly one argument; the
-            // engine rejects a second one for every function.
             throw ParseError::unexpected($token);
         }
 
@@ -240,19 +208,7 @@ final class ExpressionOperator implements StateInterface
         return new self($this->stack, $this->host, $token->end);
     }
 
-    /** The pending operator a plain infix token pushes, if it is one. */
-    /**
-     * The plain binary operators, by the spelling of the token that
-     * starts one.
-     *
-     * A map rather than a match because a match over enum cases is a
-     * linear scan. This is asked of every token that no operator form
-     * above claimed, and most of those are not operators at all — they
-     * end the expression — so most of the asking was eighteen
-     * comparisons on the way to null. It is one lookup either way now.
-     *
-     * @var array<string, BinaryOperator>
-     */
+    /** @var array<string, BinaryOperator> */
     private const array BINARY_OPERATORS = [
         TokenKind::Or->value => BinaryOperator::Or,
         TokenKind::Equal->value => BinaryOperator::Equal,
@@ -271,8 +227,6 @@ final class ExpressionOperator implements StateInterface
         TokenKind::Slash->value => BinaryOperator::Divide,
         TokenKind::Percent->value => BinaryOperator::Modulo,
         TokenKind::Concat->value => BinaryOperator::Concat,
-        // Pointer is missing on purpose: one token kind spells two
-        // operators, and only the text says which. See pointer().
     ];
 
     private static function binaryOperator(Token $token): ?PendingBinary
@@ -288,7 +242,6 @@ final class ExpressionOperator implements StateInterface
         return self::pending($operator);
     }
 
-    /** "->" and "->>" are one token kind; the text tells them apart. */
     private static function pointer(Token $token): BinaryOperator
     {
         return $token->text === BinaryOperator::ArrowArrow->value
@@ -296,11 +249,6 @@ final class ExpressionOperator implements StateInterface
             : BinaryOperator::Arrow;
     }
 
-    /**
-     * An operator waiting for its right operand. How tightly it binds
-     * is the operator's own answer, so this does not have to hold a
-     * second copy of the table that says.
-     */
     private static function pending(BinaryOperator $operator): PendingBinary
     {
         return new PendingBinary($operator, $operator->precedence());

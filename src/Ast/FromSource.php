@@ -9,8 +9,6 @@ use Bleksak\SqliteParser\Ast\Enum\JoinType;
 final readonly class FromSource extends AbstractAstNode
 {
     /**
-     * Exactly one of: name / select / parenTerms.
-     *
      * @param list<AbstractExpr> $funcArgs table-valued function args
      * @param list<FromTerm> $parenTerms
      */
@@ -89,13 +87,7 @@ final readonly class FromSource extends AbstractAstNode
             );
     }
 
-    /**
-     * Render FROM terms: the first term indented, then each join step as a
-     * sibling line (the JOIN/ON keywords at the current level, the joined
-     * term and the ON condition indented).
-     *
-     * @param list<FromTerm> $terms
-     */
+    /** @param list<FromTerm> $terms */
     public static function terms(array $terms, string $indent): string
     {
         $block = static fn(string $text): string => $indent

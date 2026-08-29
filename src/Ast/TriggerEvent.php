@@ -18,9 +18,7 @@ final readonly class TriggerEvent extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public static function create(
         TriggerEventKind $kind,
         array $columns = [],

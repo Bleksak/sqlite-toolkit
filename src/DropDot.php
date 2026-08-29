@@ -9,22 +9,14 @@ use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The dot of a database-qualified DROP has been consumed; the
- * object name is expected.
- */
+/** @api */
 final class DropDot implements StateInterface
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** What is being dropped. */
         public DropKind $kind,
-        /** Whether IF EXISTS was given. */
         public bool $ifExists,
-        /** The database name. */
         public Name $db,
     ) {}
 

@@ -9,23 +9,14 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The table name of an "IN table" right-hand side has been
- * consumed. A dot qualifies it with a database name; anything else
- * settles the IN and continues in operator position.
- */
+/** @api */
 final class ExpressionInTable implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The left operand of the IN. */
         public AbstractExpr $left,
-        /** Whether the IN is negated. */
         public bool $not,
-        /** The table-name token. */
         public Token $table,
     ) {}
 
@@ -64,7 +55,6 @@ final class ExpressionInTable implements StateInterface
         return $this->settled()->build();
     }
 
-    /** The operator-position state this unqualified table reaches. */
     private function settled(): ExpressionOperator
     {
         $this->stack->pushOperand(ExpressionInTableBuilder::of(

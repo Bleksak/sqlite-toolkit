@@ -28,13 +28,6 @@ use Bleksak\SqliteParser\Ast\WindowDefn;
 use Bleksak\SqliteParser\Ast\WindowSpec;
 use Bleksak\SqliteParser\Parser;
 
-/**
- * Fluent builder for SELECT statements (including CTEs and compounds).
- *
- * Every slot accepts plain values, Expression objects, raw AST nodes, or
- * string fragments that are parsed by the project's own parser. The
- * builder never interpolates.
- */
 final class SelectBuilder
 {
     private SelectOpInterface $body;
@@ -44,9 +37,7 @@ final class SelectBuilder
 
     private bool $recursive = false;
 
-    /**
-     * @param list<string|int|float|AbstractExpr|SelectItem|Expression> $items
-     */
+    /** @param list<string|int|float|AbstractExpr|SelectItem|Expression> $items */
     private function __construct(array $items)
     {
         $this->body = SingleSelect::create(
@@ -75,9 +66,7 @@ final class SelectBuilder
         return Coerce::selectItems($out);
     }
 
-    /**
-     * @param mixed ...$items expressions, "a.b" fragments, or SelectItem nodes
-     */
+    /** @param mixed ...$items expressions, "a.b" fragments, or SelectItem nodes */
     public static function create(mixed ...$items): self
     {
         /** @var list<string|int|float|AbstractExpr|SelectItem|Expression> $list */
@@ -93,9 +82,7 @@ final class SelectBuilder
         return $this;
     }
 
-    /**
-     * @param mixed ...$items
-     */
+    /** @param mixed ...$items */
     public function item(mixed ...$items): self
     {
         $single = $this->single();
@@ -114,9 +101,7 @@ final class SelectBuilder
         return $this;
     }
 
-    /**
-     * @param list<string|Name>|null $using
-     */
+    /** @param list<string|Name>|null $using */
     public function join(
         string|FromSource|Select|self $table,
         string|Name|null $alias = null,
@@ -148,9 +133,7 @@ final class SelectBuilder
         return $this;
     }
 
-    /**
-     * @param mixed ...$expressions
-     */
+    /** @param mixed ...$expressions */
     public function groupBy(mixed ...$expressions): self
     {
         $single = $this->single();
@@ -188,9 +171,7 @@ final class SelectBuilder
         return $this;
     }
 
-    /**
-     * @param mixed ...$items expression fragments, strings, or SortItem nodes
-     */
+    /** @param mixed ...$items expression fragments, strings, or SortItem nodes */
     public function orderBy(mixed ...$items): self
     {
         $single = $this->single();
@@ -229,11 +210,7 @@ final class SelectBuilder
         return $this;
     }
 
-    /**
-     * Add a WITH clause entry.
-     *
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public function cte(
         string $name,
         Select|self $select,
@@ -289,10 +266,6 @@ final class SelectBuilder
         return $this->toSelect()->toQuery($indent);
     }
 
-    /**
-     * Build, re-parse, and return a spanned AST. Throws if the built SQL
-     * is invalid.
-     */
     public function build(): Select
     {
         $ast = new Parser()->parse($this->toQuery())[0] ?? null;
@@ -351,8 +324,6 @@ final class SelectBuilder
     }
 
     /**
-     * Rebuild the single select with the given slot changes.
-     *
      * @param list<AbstractExpr|SelectItem>|null $items
      * @param list<FromTerm>|null $from
      * @param list<AbstractExpr>|null $groupBy

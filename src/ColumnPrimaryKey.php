@@ -10,30 +10,18 @@ use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A PRIMARY KEY column constraint has been consumed. ASC or
- * DESC, an ON CONFLICT clause and AUTOINCREMENT may follow, in that
- * order, so the constraint is only settled once a token arrives that
- * is none of them.
- */
+/** @api */
 final class ColumnPrimaryKey implements
     StateInterface,
     ConflictClauseHostInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
-        /** Whether DESC was given. */
         public bool $desc = false,
-        /** The ON CONFLICT policy, if one was given. */
         public ?ConflictPolicy $policy = null,
-        /** Whether AUTOINCREMENT was given. */
         public bool $autoincrement = false,
     ) {}
 
@@ -83,7 +71,6 @@ final class ColumnPrimaryKey implements
         );
     }
 
-    /** The state after this constraint is added to the column. */
     private function settled(): ColumnConstraints
     {
         $this->column->add(new PrimaryKeyConstraint(

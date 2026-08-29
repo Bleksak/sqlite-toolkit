@@ -15,8 +15,6 @@ final readonly class Name extends AbstractExpr
         parent::__construct($start, $end);
     }
 
-    /** Render the identifier, re-quoting with double quotes when needed. */
-
     public static function create(string $text, bool $quoted = false): self
     {
         return new self($text, $quoted, 0, 0);

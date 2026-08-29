@@ -7,9 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 final readonly class ForeignKeyColumnConstraint extends
     AbstractAstNode implements ColumnConstraintInterface
 {
-    /**
-     * @param list<Name> $refColumns
-     */
+    /** @param list<Name> $refColumns */
     public function __construct(
         public Name $table,
         public ?Name $db,
@@ -25,9 +23,7 @@ final readonly class ForeignKeyColumnConstraint extends
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|Name> $refColumns
-     */
+    /** @param list<string|Name> $refColumns */
     public static function create(
         string|Name $table,
         string|Name|null $db = null,

@@ -10,22 +10,15 @@ use Bleksak\SqliteParser\Ast\NotNullConstraint;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A NOT NULL constraint has been consumed; its ON CONFLICT clause
- * may follow.
- */
+/** @api */
 final class ColumnNotNullDone implements
     StateInterface,
     ConflictClauseHostInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
     ) {}
 
@@ -65,7 +58,6 @@ final class ColumnNotNullDone implements
         return new ColumnConstraints($this->host, $this->column, $end);
     }
 
-    /** The constraint this state has read. */
     private function constraint(
         ?ConflictPolicy $policy,
         int $end,

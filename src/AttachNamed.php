@@ -12,20 +12,13 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The schema name of an ATTACH has been consumed; KEY, the
- * trailing semicolon, or the end of input is expected.
- */
+/** @api */
 final class AttachNamed extends AbstractStatement
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The file expression. */
         public AbstractExpr $filename,
-        /** The schema name. */
         public Name $alias,
     ) {}
 

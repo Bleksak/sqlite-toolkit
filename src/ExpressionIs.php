@@ -9,19 +9,12 @@ use Bleksak\SqliteParser\Ast\Enum\IsMode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api IS has been consumed. NULL makes it the IS NULL postfix form,
- * NOT and DISTINCT start their own spellings, anything else is the
- * right operand of "IS".
- */
+/** @api */
 final class ExpressionIs implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset just after IS. */
         public int $end,
     ) {}
 

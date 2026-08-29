@@ -9,21 +9,14 @@ use Bleksak\SqliteParser\Ast\SetItem;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A set item is complete; the comma before the next one or the
- * end of the list is expected.
- */
+/** @api */
 final class SetListItem implements StateInterface
 {
     /** @param list<SetItem> $sets */
     public function __construct(
-        /** Where the finished list goes. */
         public SetListHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The items completed so far. */
         public array $sets,
     ) {}
 

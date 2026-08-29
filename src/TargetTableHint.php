@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The index hint a target table may carry after its alias.
- *
- * @internal
- */
+/** @internal */
 final class TargetTableHint
 {
     private function __construct() {}
 
-    /** The state $token starts, or null when it starts no hint. */
     public static function next(
         TargetTableHostInterface $host,
         TargetTableContext $target,

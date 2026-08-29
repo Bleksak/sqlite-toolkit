@@ -8,17 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The ADD of an ALTER TABLE has been consumed; a CONSTRAINT or
- * CHECK entry, COLUMN, or the new column's name is expected. The
- * COLUMN keyword is optional, the CONSTRAINT keyword required.
- */
+/** @api */
 final class AlterAdd implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after ADD. */
         public int $end,
     ) {}
 

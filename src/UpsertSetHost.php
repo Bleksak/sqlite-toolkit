@@ -4,19 +4,12 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the SET list of a DO UPDATE.
- *
- * @internal
- */
+/** @internal */
 final readonly class UpsertSetHost implements SetListHostInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** The upsert clause read so far. */
         public UpsertContext $upsert,
-        /** Offset just after SET. */
         public int $setEnd,
     ) {}
 

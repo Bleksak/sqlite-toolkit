@@ -10,18 +10,12 @@ use Bleksak\SqliteParser\Ast\SortItem;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The column list of a CREATE INDEX has been read; its closing
- * parenthesis is expected.
- */
+/** @api */
 final class CreateIndexColumnsClose implements StateInterface
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The table being indexed. */
         public Name $table,
         /** @var list<SortItem> The indexed columns. */
         public array $columns,

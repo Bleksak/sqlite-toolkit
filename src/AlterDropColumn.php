@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Ast\DropColumnAction;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api ALTER TABLE … DROP [COLUMN] has been consumed; the column name
- * is expected.
- */
+/** @api */
 final class AlterDropColumn implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

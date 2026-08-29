@@ -7,20 +7,13 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The REFERENCES of a column constraint has been consumed; the
- * clause itself follows.
- */
+/** @api */
 final class ColumnReferences implements StateInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after REFERENCES. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
     ) {}
 

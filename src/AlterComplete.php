@@ -10,18 +10,12 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api An ALTER TABLE action is complete; the trailing semicolon or
- * the end of input is expected. A statement performs one action.
- */
+/** @api */
 final class AlterComplete extends AbstractStatement
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The action. */
         public AlterActionInterface $action,
     ) {}
 

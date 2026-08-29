@@ -12,20 +12,13 @@ use Bleksak\SqliteParser\Ast\Vacuum;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The INTO target of a VACUUM has been consumed; the trailing
- * semicolon or the end of input is expected.
- */
+/** @api */
 final class VacuumInto extends AbstractStatement
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The database name, if one was given. */
         public ?Name $db,
-        /** The file the database is written into. */
         public AbstractExpr $into,
     ) {}
 

@@ -7,15 +7,10 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Ast\SelectSource;
 
-/**
- * Receives the select that is the source of an INSERT.
- *
- * @internal
- */
+/** @internal */
 final readonly class InsertSelectHost implements SelectHostInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
     ) {}
 

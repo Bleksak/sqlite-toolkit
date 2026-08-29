@@ -8,11 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\SetItem;
 
-/**
- * Receives the value of one set item.
- *
- * @internal
- */
+/** @internal */
 final readonly class SetListValueHost implements ExpressionHostInterface
 {
     /**
@@ -20,15 +16,10 @@ final readonly class SetListValueHost implements ExpressionHostInterface
      * @param list<Name> $columns
      */
     public function __construct(
-        /** Where the finished list goes. */
         public SetListHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** The items completed before this one. */
         public array $sets,
-        /** Offset where this item starts. */
         public int $itemStart,
-        /** The columns being assigned. */
         public array $columns,
     ) {}
 
@@ -47,8 +38,6 @@ final readonly class SetListValueHost implements ExpressionHostInterface
     }
 
     /**
-     * Begins the value, the "=" consumed.
-     *
      * @param list<SetItem> $sets
      * @param list<Name> $columns
      */

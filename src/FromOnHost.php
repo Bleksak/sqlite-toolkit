@@ -6,24 +6,15 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the ON condition of a join.
- *
- * @internal
- */
+/** @internal */
 final readonly class FromOnHost implements ExpressionHostInterface
 {
     /** @param list<FromTermContext> $terms */
     public function __construct(
-        /** Where the finished list goes. */
         public FromListHostInterface $host,
-        /** The terms completed so far. */
         public array $terms,
-        /** The term being read. */
         public FromTermContext $pending,
-        /** The join the condition belongs to. */
         public JoinContext $join,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
     ) {}
 

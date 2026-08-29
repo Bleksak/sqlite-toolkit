@@ -21,16 +21,6 @@ use Bleksak\SqliteParser\Ast\Upsert;
 use Bleksak\SqliteParser\Ast\ValuesSource;
 use Bleksak\SqliteParser\Parser;
 
-/**
- * Fluent builder for INSERT statements (including OR policies and upserts).
- *
- *   Query::insert('users')
- *       ->columns('id', 'name')
- *       ->values(1, 'Alice')
- *       ->values(2, 'Bob')
- *       ->doUpdate(['name' => Expression::of($new)], target: ['name'])
- *       ->build();
- */
 final class InsertBuilder
 {
     private ?InsertSourceInterface $source = null;
@@ -41,9 +31,7 @@ final class InsertBuilder
     /** @var list<AbstractExpr|SelectItem> */
     private array $returning = [];
 
-    /**
-     * @param list<Name> $columns
-     */
+    /** @param list<Name> $columns */
     private function __construct(
         private readonly string $table,
         private readonly ?string $db,
@@ -51,9 +39,7 @@ final class InsertBuilder
         private array $columns,
     ) {}
 
-    /**
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public static function create(
         string $table,
         ?string $db = null,
@@ -68,11 +54,7 @@ final class InsertBuilder
         );
     }
 
-    /**
-     * Set the column list. Must be called before values().
-     *
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public function columns(mixed ...$columns): self
     {
         /** @var list<string|Name> $names */
@@ -82,11 +64,7 @@ final class InsertBuilder
         return $this;
     }
 
-    /**
-     * Add a row of values. Call repeatedly for multiple rows.
-     *
-     * @param mixed ...$row
-     */
+    /** @param mixed ...$row */
     public function values(mixed ...$row): self
     {
         /** @var list<string|int|float|AbstractExpr> $values */
@@ -100,9 +78,6 @@ final class InsertBuilder
         return $this;
     }
 
-    /**
-     * Insert from a SELECT.
-     */
     public function select(Select|SelectBuilder $select): self
     {
         $this->source = SelectSource::create(
@@ -114,11 +89,7 @@ final class InsertBuilder
         return $this;
     }
 
-    /**
-     * ON CONFLICT ... DO NOTHING.
-     *
-     * @param list<string|Name> $target conflict columns, empty for any column
-     */
+    /** @param list<string|Name> $target conflict columns, empty for any column */
     public function doNothing(array $target = []): self
     {
         $this->upserts[] = Upsert::create(
@@ -130,11 +101,8 @@ final class InsertBuilder
     }
 
     /**
-     * ON CONFLICT ... DO UPDATE SET ... [WHERE ...].
-     *
      * @param array<string, mixed> $sets column => value
      * @param list<string|Name> $target conflict columns; defaults to the
-     *        column list given at creation
      */
     public function doUpdate(
         array $sets,
@@ -166,9 +134,7 @@ final class InsertBuilder
         return Coerce::selectItems($out);
     }
 
-    /**
-     * @param mixed ...$items
-     */
+    /** @param mixed ...$items */
     public function returning(mixed ...$items): self
     {
         $this->returning = [...$this->returning, ...self::items($items)];
@@ -200,9 +166,6 @@ final class InsertBuilder
         return $this->toInsert()->toQuery($indent);
     }
 
-    /**
-     * Build, re-parse, and return a spanned AST.
-     */
     public function build(): Insert
     {
         $ast = new Parser()->parse($this->toQuery())[0] ?? null;

@@ -22,17 +22,8 @@ final class LexerTest extends TestCase
         return \array_values(\iterator_to_array(new Lexer($sql)->tokens()));
     }
 
-    /**
-     * The chunk the lexer hands over is a batch, not a window: where
-     * its edge falls must not change a single token. These walk an
-     * input long enough to cross several edges and compare the chunked
-     * stream against the flat one token for token.
-     */
     public function testChunkBoundariesDoNotChangeTheTokenStream(): void
     {
-        // Long enough for several chunks, and with the words that are
-        // keywords only in one position spread through it, so an edge
-        // lands between one and the token it is decided by.
         $sql = \str_repeat(
             'SELECT sum(a) OVER (PARTITION BY b) AS over, window, filter '
             . "FROM t WHERE x IN ('y', 'z');\n",
@@ -54,8 +45,6 @@ final class LexerTest extends TestCase
 
     public function testStatementSpanningChunksParsesAsOneStatement(): void
     {
-        // One statement far longer than a chunk: the machine must not
-        // notice where the lexer stopped to hand tokens over.
         $columns = \implode(', ', \array_map(
             static fn(int $i): string => "c{$i} + {$i}",
             \range(1, 5000),
@@ -74,9 +63,6 @@ final class LexerTest extends TestCase
 
     public function testChunkEdgeOnAStatementTerminator(): void
     {
-        // Walk the edge across a statement boundary: with a chunk of
-        // 1024, padding the first statement by one token at a time puts
-        // the edge on the semicolon, either side of it, and past it.
         for ($pad = 1018; $pad <= 1030; $pad++) {
             $filler = \implode(' + ', \array_fill(0, $pad, '1'));
             $sql = "SELECT {$filler}; SELECT 2; SELECT 3";
@@ -97,9 +83,7 @@ final class LexerTest extends TestCase
         self::assertSame('1', $tokens[1]->text);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
-     */
+    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
     public static function numbers(): iterable
     {
         yield 'separator' => [
@@ -155,9 +139,7 @@ final class LexerTest extends TestCase
         self::assertSame($text, $tokens[1]->text);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
-     */
+    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
     public static function identifiers(): iterable
     {
         yield 'bare' => ['SELECT a', TokenKind::Identifier, 'a'];
@@ -167,10 +149,6 @@ final class LexerTest extends TestCase
             'AbC123',
         ];
         yield 'underscore start' => ['SELECT _x', TokenKind::Identifier, '_x'];
-        // A name may be written in UTF-8, and scanEnd() scans the
-        // ASCII bytes first and only reaches for the high ones when it
-        // stops on one — so where the high bytes sit in the name, and
-        // whether ASCII resumes after them, are all separate paths.
         yield 'utf-8 run is one token' => [
             'SELECT héllo',
             TokenKind::Identifier,
@@ -221,9 +199,7 @@ final class LexerTest extends TestCase
         self::assertSame($text, $tokens[1]->text);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
-     */
+    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
     public static function booleanKinds(): iterable
     {
         yield 'lower' => ['SELECT true', TokenKind::True, 'true'];
@@ -244,9 +220,7 @@ final class LexerTest extends TestCase
         self::assertSame($text, $tokens[1]->text);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: int}>
-     */
+    /** @return iterable<string, array{0: string, 1: int}> */
     public static function skippedText(): iterable
     {
         yield 'tabs and newlines' => ["SELECT\t1\n", 2];
@@ -266,9 +240,7 @@ final class LexerTest extends TestCase
         self::assertSame(TokenKind::Integer, $tokens[1]->kind);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: TokenKind, 2: string}>
-     */
+    /** @return iterable<string, array{0: string, 1: TokenKind, 2: string}> */
     public static function operators(): iterable
     {
         yield 'double eq' => ['==', TokenKind::Equal, '=='];
@@ -310,9 +282,7 @@ final class LexerTest extends TestCase
         self::assertSame($text, $tokens[0]->text);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: string}>
-     */
+    /** @return iterable<string, array{0: string, 1: string}> */
     public static function variables(): iterable
     {
         yield 'question' => ['?', '?'];
@@ -387,9 +357,7 @@ final class LexerTest extends TestCase
         }
     }
 
-    /**
-     * @return iterable<string, array{0: string}>
-     */
+    /** @return iterable<string, array{0: string}> */
     public static function errors(): iterable
     {
         yield 'number followed by ident' => ['SELECT 1x'];
@@ -432,9 +400,6 @@ final class LexerTest extends TestCase
 
     public function testDotAfterDigitsBelongsToTheNumber(): void
     {
-        // The dot is part of the number whatever follows it, so "1.x"
-        // is one illegal token rather than 1, "." and x. The engine
-        // agrees: it reports unrecognized token: "1.x".
         $this->expectException(ParseError::class);
         $this->tokenize('SELECT 1.x');
     }
@@ -464,9 +429,7 @@ final class LexerTest extends TestCase
         self::assertSame('SeLeCt', $tokens[0]->text);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: TokenKind}>
-     */
+    /** @return iterable<string, array{0: string, 1: TokenKind}> */
     public static function keywords(): iterable
     {
         yield 'ABORT' => [
@@ -1027,9 +990,7 @@ final class LexerTest extends TestCase
         self::assertSame($word, $tokens[0]->text);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: int, 2: TokenKind, 3: string}>
-     */
+    /** @return iterable<string, array{0: string, 1: int, 2: TokenKind, 3: string}> */
     public static function contextSensitive(): iterable
     {
         yield 'over after rp and lp' => [

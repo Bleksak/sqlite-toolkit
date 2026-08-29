@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The name of a CREATE VIEW has been consumed; its column list or
- * AS is expected.
- */
+/** @api */
 final class CreateViewStart implements StateInterface
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
         /** @var list<Name> The view column names. */
         public array $columns = [],

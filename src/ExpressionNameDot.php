@@ -8,20 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A name and the dot after it have been consumed; the next part
- * of the qualified column reference is expected.
- */
+/** @api */
 final class ExpressionNameDot implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The name token before the dot. */
         public Token $first,
-        /** Offset just after the dot. */
         public int $end,
     ) {}
 
@@ -50,10 +43,6 @@ final class ExpressionNameDot implements StateInterface
         throw ParseError::incomplete($this->end);
     }
 
-    /**
-     * "table.*" is a select-list item of its own, so it is only legal
-     * where the host allows it and only as the whole item.
-     */
     private function qualifiedStar(Token $token): StateInterface
     {
         if (

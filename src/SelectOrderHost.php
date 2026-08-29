@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the sort list of an ORDER BY.
- *
- * @internal
- */
+/** @internal */
 final readonly class SelectOrderHost implements SortListHostInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
     ) {}
 

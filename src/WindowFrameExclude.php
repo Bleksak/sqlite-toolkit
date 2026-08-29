@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The EXCLUDE of a frame has been consumed; NO OTHERS, CURRENT
- * ROW, GROUP or TIES is expected.
- */
+/** @api */
 final class WindowFrameExclude implements StateInterface
 {
     public function __construct(
-        /** Where the finished spec goes. */
         public WindowSpecHostInterface $host,
-        /** The spec read so far. */
         public WindowSpecContext $spec,
     ) {}
 

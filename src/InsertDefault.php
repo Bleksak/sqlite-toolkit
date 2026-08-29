@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\DefaultValues;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The DEFAULT of an INSERT … DEFAULT VALUES has been consumed;
- * VALUES is expected.
- */
+/** @api */
 final class InsertDefault implements StateInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

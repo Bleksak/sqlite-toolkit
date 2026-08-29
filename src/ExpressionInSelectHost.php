@@ -7,21 +7,13 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Select;
 
-/**
- * Receives the select of an "IN (SELECT …)" right-hand side.
- *
- * @internal
- */
+/** @internal */
 final readonly class ExpressionInSelectHost implements SelectHostInterface
 {
     public function __construct(
-        /** The stacks of the expression the IN is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The left operand of the IN. */
         public AbstractExpr $left,
-        /** Whether the IN is negated. */
         public bool $not,
     ) {}
 

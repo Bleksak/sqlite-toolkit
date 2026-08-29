@@ -11,22 +11,15 @@ use Bleksak\SqliteParser\Ast\ConflictPolicy;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A table CHECK constraint is complete; its ON CONFLICT clause
- * may follow.
- */
+/** @api */
 final class TableCheckComplete implements
     StateInterface,
     ConflictClauseHostInterface
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** The check expression. */
         public AbstractExpr $expr,
     ) {}
 

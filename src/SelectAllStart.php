@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api SELECT and ALL have been consumed; the first
- * select-list item is expected.
- */
+/** @api */
 final class SelectAllStart implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** Offset just after ALL. */
         public int $end,
     ) {}
 

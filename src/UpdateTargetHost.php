@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the target table of an UPDATE.
- *
- * @internal
- */
+/** @internal */
 final readonly class UpdateTargetHost implements TargetTableHostInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
         public UpdateContext $context,
     ) {}
 

@@ -7,9 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The ELSE result has been consumed; END is expected.
- */
+/** @api */
 final class ExpressionCaseElseResult extends AbstractExpressionCase
 {
     #[\Override]

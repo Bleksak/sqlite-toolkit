@@ -8,25 +8,15 @@ use Bleksak\SqliteParser\Ast\ForeignKeyAction;
 use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
 use Bleksak\SqliteParser\Ast\Name;
 
-/**
- * A REFERENCES clause as it is being assembled. The ON INSERT form is
- * accepted and has no effect, so it is read and dropped.
- *
- * @internal
- */
+/** @internal */
 final readonly class ForeignKeyContext
 {
     /** @param list<Name> $refColumns */
     public function __construct(
-        /** Offset where the clause starts. */
         public int $start,
-        /** The referenced table. */
         public Name $table,
-        /** Its database, if qualified. */
         public ?Name $db = null,
-        /** The referenced columns. */
         public array $refColumns = [],
-        /** The MATCH name. */
         public ?Name $match = null,
         public ?ForeignKeyAction $onDelete = null,
         public ?ForeignKeyAction $onUpdate = null,

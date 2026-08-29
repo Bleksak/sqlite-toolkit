@@ -65,7 +65,6 @@ final readonly class SingleSelect extends AbstractAstNode implements
         );
     }
 
-    /** The items as written. */
     #[\Override]
     public function columns(): array
     {

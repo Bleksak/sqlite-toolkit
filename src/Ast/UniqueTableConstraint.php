@@ -9,9 +9,7 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 final readonly class UniqueTableConstraint extends AbstractAstNode implements
     TableConstraintInterface
 {
-    /**
-     * @param list<SortItem> $columns
-     */
+    /** @param list<SortItem> $columns */
     public function __construct(
         public array $columns,
         public ?ConflictPolicy $onConflict,
@@ -21,9 +19,7 @@ final readonly class UniqueTableConstraint extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|int|float|AbstractExpr|SortItem> $columns
-     */
+    /** @param list<string|int|float|AbstractExpr|SortItem> $columns */
     public static function create(
         array $columns = [],
         ConflictPolicy|ConflictPolicyKind|null $onConflict = null,

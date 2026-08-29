@@ -7,10 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The GROUP BY expressions have been consumed; HAVING, a later
- * clause, the trailing semicolon, or the end of input is expected.
- */
+/** @api */
 final class SelectGroupComplete extends AbstractCompleteSelect
 {
     #[\Override]

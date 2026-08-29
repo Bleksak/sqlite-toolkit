@@ -6,11 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * The argument list of a function call.
- *
- * @internal
- */
+/** @internal */
 final class CallFrame extends ExpressionFrame
 {
     /**
@@ -21,7 +17,6 @@ final class CallFrame extends ExpressionFrame
         array $operands,
         array $operators,
         int $start,
-        /** The call being read. */
         public CallContext $call,
     ) {
         parent::__construct($operands, $operators, $start);

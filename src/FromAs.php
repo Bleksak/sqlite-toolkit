@@ -7,10 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The AS of a from-term alias has been consumed; the alias name
- * is expected.
- */
+/** @api */
 final class FromAs extends AbstractFromTerm
 {
     #[\Override]

@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class FloatLiteral extends AbstractExpr
 {
-    /** Raw literal text, separators stripped. */
     public function __construct(
         public string $value,
         int $start,

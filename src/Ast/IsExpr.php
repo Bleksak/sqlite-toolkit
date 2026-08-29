@@ -10,7 +10,6 @@ final readonly class IsExpr extends AbstractExpr
 {
     public function __construct(
         public AbstractExpr $left,
-        /** null for the ISNULL / NOTNULL / IS [NOT] NULL forms */
         public ?AbstractExpr $right,
         public IsMode $mode,
         int $start,

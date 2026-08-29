@@ -11,13 +11,7 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\TableBodyInterface;
 use Bleksak\SqliteParser\Ast\TableConstraintInterface;
 
-/**
- * The body of a CREATE TABLE as it is being assembled: the columns,
- * the table constraints after them, and the options after the closing
- * parenthesis.
- *
- * @internal
- */
+/** @internal */
 final class CreateTableContext
 {
     /** @var list<ColumnDef> */
@@ -29,13 +23,10 @@ final class CreateTableContext
     /** @var list<string> The table options, lowercased. */
     public array $options = [];
 
-    /** The name of a "CONSTRAINT nm" waiting for its constraint. */
     public ?Name $constraintName = null;
 
     public function __construct(
-        /** The head of the CREATE. */
         public CreateContext $create,
-        /** Offset of the opening parenthesis. */
         public int $bodyStart,
     ) {}
 

@@ -8,20 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api DEFERRABLE has been consumed; an INITIALLY clause may follow.
- * The clause applies to the foreign key it comes after.
- */
+/** @api */
 final class ColumnDeferrable implements StateInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Whether the key is deferrable. */
         public bool $deferrable,
     ) {}
 

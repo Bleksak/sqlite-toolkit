@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Enum\DropKind;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api DROP and the kind of object have been consumed; IF EXISTS or
- * the name is expected.
- */
+/** @api */
 final class DropObject implements StateInterface
 {
     public function __construct(
-        /** Offset of the first keyword. */
         public int $start,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** What is being dropped. */
         public DropKind $kind,
     ) {}
 

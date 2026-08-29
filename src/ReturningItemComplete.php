@@ -7,10 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A RETURNING item's expression is complete; an alias, the comma
- * before the next item, or the end of the list is expected.
- */
+/** @api */
 final class ReturningItemComplete extends AbstractReturningItem
 {
     #[\Override]

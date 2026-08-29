@@ -9,22 +9,13 @@ use Bleksak\SqliteParser\Ast\Enum\Distinct;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis of a function call has been consumed.
- * The call may have no arguments, the "count(*)" star form, a
- * DISTINCT or ALL modifier, an ordered aggregate's ORDER BY with no
- * argument at all, or a first argument.
- */
+/** @api */
 final class ExpressionCallOpen implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The argument list being read. */
         public CallFrame $frame,
-        /** Offset just after the opening parenthesis. */
         public int $end,
     ) {}
 

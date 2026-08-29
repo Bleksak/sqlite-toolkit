@@ -4,23 +4,7 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * @api A parser that remembers what it has already parsed.
- *
- * Wraps any ParserInterface with any AstCacheInterface, so the caller
- * decides what "remembers" means. Wrapping twice chains them, which is
- * the arrangement worth having in an application: an in-memory cache
- * in front of a shared one, so the second time a request parses a
- * statement it costs a lookup rather than a deserialization.
- *
- *     $parser = new CachedParser(
- *         new CachedParser(new Parser(), new ApcuAstCache()),
- *         new MemoryAstCache(),
- *     );
- *
- * Parsing is deterministic and the AST is readonly, so a hit is
- * indistinguishable from a parse except in what it cost.
- */
+/** @api */
 final class CachedParser implements ParserInterface
 {
     public function __construct(
@@ -37,8 +21,6 @@ final class CachedParser implements ParserInterface
             return $cached;
         }
 
-        // Not cached on the way out of a ParseError: bad SQL is bad
-        // every time, and re-throwing costs less than storing it.
         $nodes = $this->parser->parse($sql);
 
         $this->cache->set($sql, $nodes);

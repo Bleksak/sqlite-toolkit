@@ -7,15 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api LIMIT has been consumed; the limit expression is expected.
- */
+/** @api */
 final class SelectLimit implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** Offset just after LIMIT. */
         public int $end,
     ) {}
 

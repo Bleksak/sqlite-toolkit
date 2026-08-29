@@ -7,20 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The parts a from-term may still take once its source and alias are
- * read: the index hint, then the join's ON or USING.
- *
- * @internal
- */
+/** @internal */
 final class FromTermTail
 {
     private function __construct() {}
 
-    /**
-     * The state after $token when it starts one of those parts, or
-     * null when it does not.
-     */
     public static function next(
         AbstractFromTerm $state,
         Token $token,
@@ -76,11 +67,6 @@ final class FromTermTail
         );
     }
 
-    /**
-     * The join an ON or USING belongs to. There has to be one: a
-     * condition on the first from-term joins nothing, and a NATURAL
-     * join carries its own and takes no other.
-     */
     private static function joined(
         AbstractFromTerm $state,
         Token $token,

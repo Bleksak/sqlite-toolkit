@@ -9,17 +9,11 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The SET list of an UPDATE has been consumed; FROM, WHERE,
- * RETURNING, the trailing semicolon, or the end of input is
- * expected.
- */
+/** @api */
 final class UpdateSetComplete extends AbstractStatement
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
         public UpdateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

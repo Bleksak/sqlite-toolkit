@@ -6,13 +6,9 @@ namespace Bleksak\SqliteParser\Lexer\Enum;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The kind of a lexer token.
- */
+/** @api */
 enum TokenKind: string
 {
-    // ------------------------------------------------------------------ keywords
-
     case Abort = 'abort';
     case Action = 'action';
     case Add = 'add';
@@ -163,7 +159,6 @@ enum TokenKind: string
     case Within = 'within';
     case Without = 'without';
 
-    // -------------------------------------------------------- identifiers, literals
     case Identifier = 'identifier';
     case DoubleQuoted = 'double_quoted';
     case Backquoted = 'backquoted';
@@ -174,7 +169,6 @@ enum TokenKind: string
     case Blob = 'blob';
     case Variable = 'variable';
 
-    // ------------------------------------------------------------- punctuation, operators
     case Comma = ',';
     case Dot = '.';
     case Semicolon = ';';
@@ -199,19 +193,12 @@ enum TokenKind: string
     case RightShift = '>>';
     case Pointer = '->';
 
-    /** Whether this case is a SQLite keyword (one of the 148). */
     public function isKeyword(): bool
     {
         return (Token::KEYWORDS[$this->value] ?? null) !== null;
     }
 
-    /**
-     * The 58 never-name keywords, plus the keyword forms of the
-     * context-sensitive words (never names; their demoted identifier
-     * forms are).
-     *
-     * @var list<self>
-     */
+    /** @var list<self> */
     private const array NEVER_NAME = [
         self::Add,
         self::All,
@@ -276,11 +263,6 @@ enum TokenKind: string
         self::Filter,
     ];
 
-    /**
-     * Whether this token kind is a legal name (alias, table, column
-     * or pragma name): any identifier (quoted or not), a string
-     * literal, TRUE/FALSE, or a keyword outside the never-name set.
-     */
     public function isName(): bool
     {
         return match ($this) {
@@ -297,13 +279,6 @@ enum TokenKind: string
         };
     }
 
-    /**
-     * Whether this token kind starts an expression as a bare column
-     * reference or a call name: isName() minus RAISE and CAST, which
-     * start forms of their own, and minus the CURRENT_* words, which
-     * are literal terms. This is what makes "SELECT cast FROM t" a
-     * syntax error while "SELECT like FROM t" is a column reference.
-     */
     public function isExpressionName(): bool
     {
         return match ($this) {
@@ -312,7 +287,6 @@ enum TokenKind: string
         };
     }
 
-    /** Cross, full, inner, left, natural, outer, right. */
     public function isJoinKeyword(): bool
     {
         return \in_array(
@@ -330,13 +304,11 @@ enum TokenKind: string
         );
     }
 
-    /** Glob, like, regexp. */
     public function isLikeOperator(): bool
     {
         return \in_array($this, [self::Glob, self::Like, self::Regexp], true);
     }
 
-    /** Current_date, current_time, current_timestamp. */
     public function isCtimeKeyword(): bool
     {
         return \in_array(

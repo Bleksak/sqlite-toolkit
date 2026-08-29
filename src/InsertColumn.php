@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A column of an INSERT column list has been consumed; the comma
- * before the next one or the closing parenthesis is expected.
- */
+/** @api */
 final class InsertColumn implements StateInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

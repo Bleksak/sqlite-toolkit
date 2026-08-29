@@ -9,19 +9,13 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api An item of a comma-separated expression list is complete; the
- * comma before the next one or the end of the list is expected.
- */
+/** @api */
 final class ExpressionListItem implements StateInterface
 {
     /** @param list<AbstractExpr> $items */
     public function __construct(
-        /** Where the finished list goes. */
         public ExpressionListHostInterface $host,
-        /** The items completed so far, this one included. */
         public array $items,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
     ) {}
 

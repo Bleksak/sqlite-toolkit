@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The kind of object a CREATE names right after its modifiers.
- *
- * @internal
- */
+/** @internal */
 final class CreateObject
 {
     private function __construct() {}
 
-    /** The state after the word naming the kind. */
     public static function of(
         CreateContext $context,
         Token $token,
@@ -26,7 +21,6 @@ final class CreateObject
             TokenKind::Table => CreateKind::Table,
             TokenKind::View => CreateKind::View,
             TokenKind::Trigger => CreateKind::Trigger,
-            // Only tables, views and triggers may be temporary.
             TokenKind::Index => $temporary ? null : CreateKind::Index,
             default => null,
         };

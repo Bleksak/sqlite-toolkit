@@ -7,22 +7,13 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\TypeName;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * A declared type as it is being assembled: the words of its name and
- * the optional "(precision[, scale])" after them. SQLite is typeless,
- * so the name is kept as written.
- *
- * @internal
- */
+/** @internal */
 final readonly class TypeNameContext
 {
     /** @param list<Token> $words */
     public function __construct(
-        /** Offset where the type starts. */
         public int $start,
-        /** The words of the type name, in order. */
         public array $words = [],
-        /** Offset just after the last consumed token. */
         public int $end = 0,
         public ?int $precision = null,
         public ?int $scale = null,
@@ -39,7 +30,6 @@ final readonly class TypeNameContext
         );
     }
 
-    /** The next number goes to the precision, then to the scale. */
     public function withNumber(int $value, int $end): self
     {
         return new self(
@@ -62,7 +52,6 @@ final readonly class TypeNameContext
         );
     }
 
-    /** The TypeName this builds; the raw text is re-spelled as written. */
     public function toTypeName(): TypeName
     {
         $words = [];

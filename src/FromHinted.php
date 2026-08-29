@@ -6,10 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A from-term's index hint has been consumed; the join's ON or
- * USING, a join operator, or the end of the list is expected.
- */
+/** @api */
 final class FromHinted extends AbstractFromTerm
 {
     #[\Override]

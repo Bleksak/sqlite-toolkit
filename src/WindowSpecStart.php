@@ -7,17 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The opening parenthesis of a window specification has been
- * consumed; a base window name, PARTITION, ORDER, a frame, or the
- * closing parenthesis is expected.
- */
+/** @api */
 final class WindowSpecStart implements StateInterface
 {
     public function __construct(
-        /** Where the finished spec goes. */
         public WindowSpecHostInterface $host,
-        /** The spec read so far. */
         public WindowSpecContext $spec,
     ) {}
 

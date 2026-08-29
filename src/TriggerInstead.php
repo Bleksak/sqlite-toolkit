@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The INSTEAD of an INSTEAD OF trigger has been consumed; OF is
- * expected.
- */
+/** @api */
 final class TriggerInstead implements StateInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

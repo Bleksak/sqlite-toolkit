@@ -9,22 +9,13 @@ use Bleksak\SqliteParser\Ast\SelectItem;
 use Bleksak\SqliteParser\Ast\Star;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * Receives one item of a RETURNING list. The items are result
- * columns, star forms included, so they are read exactly like a
- * select list's.
- *
- * @internal
- */
+/** @internal */
 final readonly class ReturningItemHost implements StarHostInterface
 {
     /** @param list<SelectItem> $items */
     public function __construct(
-        /** Where the finished list goes. */
         public ReturningHostInterface $host,
-        /** The items completed so far. */
         public array $items,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
     ) {}
 
@@ -79,11 +70,7 @@ final readonly class ReturningItemHost implements StarHostInterface
         );
     }
 
-    /**
-     * Begins the next item of the list.
-     *
-     * @param list<SelectItem> $items
-     */
+    /** @param list<SelectItem> $items */
     public static function begin(
         ReturningHostInterface $host,
         array $items,

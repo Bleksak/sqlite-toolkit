@@ -6,11 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A declared type may start here. It may also be absent — a
- * column needs no type and CAST accepts an empty one — so any token
- * that is not a type word ends it right away.
- */
+/** @api */
 final class TypeNameStart extends AbstractTypeName
 {
     #[\Override]

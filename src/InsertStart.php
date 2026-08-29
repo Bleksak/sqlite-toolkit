@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api INSERT has been consumed; the OR conflict policy or INTO is
- * expected.
- */
+/** @api */
 final class InsertStart implements StateInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

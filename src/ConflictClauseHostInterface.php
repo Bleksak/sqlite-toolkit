@@ -6,15 +6,9 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\ConflictPolicy;
 
-/**
- * Where a finished ON CONFLICT clause goes. Several constraints take
- * one, so one machine reads it.
- *
- * @internal
- */
+/** @internal */
 interface ConflictClauseHostInterface
 {
-    /** The state the machine is in once the clause is complete. */
     public function completeConflictClause(
         ConflictPolicy $policy,
         int $end,

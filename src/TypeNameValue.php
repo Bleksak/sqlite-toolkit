@@ -8,11 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A type's precision has been consumed; the comma before its
- * scale or the closing parenthesis is expected. After the scale only
- * the closing parenthesis is.
- */
+/** @api */
 final class TypeNameValue extends AbstractTypeName
 {
     #[\Override]

@@ -7,16 +7,11 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A select-list item and AS have been consumed; the alias name
- * is expected.
- */
+/** @api */
 final class SelectItemAs implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select, with this item already added. */
         public SelectContext $context,
-        /** Offset just after AS. */
         public int $end,
     ) {}
 

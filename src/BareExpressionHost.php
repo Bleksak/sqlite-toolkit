@@ -6,12 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives an expression parsed on its own, with no statement around
- * it. The builders use that to turn SQL fragments into nodes.
- *
- * @internal
- */
+/** @internal */
 final readonly class BareExpressionHost implements ExpressionHostInterface
 {
     #[\Override]
@@ -20,7 +15,6 @@ final readonly class BareExpressionHost implements ExpressionHostInterface
         return new BareExpressionComplete($expr);
     }
 
-    /** Begins an expression that is the whole input. */
     public static function begin(): ExpressionOperand
     {
         return new ExpressionOperand(new ExpressionStack(), new self(), 0);

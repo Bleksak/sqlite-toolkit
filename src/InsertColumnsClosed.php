@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The column list of an INSERT is closed; the source is
- * expected.
- */
+/** @api */
 final class InsertColumnsClosed implements StateInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

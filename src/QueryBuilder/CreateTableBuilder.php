@@ -26,9 +26,6 @@ use Bleksak\SqliteParser\Ast\UniqueConstraint;
 use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
 use Bleksak\SqliteParser\Parser;
 
-/**
- * Fluent builder for CREATE TABLE statements.
- */
 final class CreateTableBuilder
 {
     /** @var list<ColumnDef> */
@@ -53,11 +50,7 @@ final class CreateTableBuilder
         return new self($name, $db, $temp, $ifNotExists);
     }
 
-    /**
-     * Add a column definition.
-     *
-     * @param string $type column type, e.g. 'INTEGER', 'TEXT', 'NUMERIC(10, 2)'
-     */
+    /** @param string $type column type, e.g. 'INTEGER', 'TEXT', 'NUMERIC(10, 2)' */
     public function column(
         string $name,
         string $type,
@@ -107,9 +100,6 @@ final class CreateTableBuilder
         return $this;
     }
 
-    /**
-     * Table-level CHECK constraint.
-     */
     public function check(string|int|float|AbstractExpr|Expression $expr): self
     {
         $this->constraints[] = CheckTableConstraint::create(Expression::of(
@@ -119,11 +109,7 @@ final class CreateTableBuilder
         return $this;
     }
 
-    /**
-     * Table-level UNIQUE constraint.
-     *
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public function unique(
         array $columns,
         ?ConflictPolicy $onConflict = null,
@@ -136,11 +122,7 @@ final class CreateTableBuilder
         return $this;
     }
 
-    /**
-     * Table-level PRIMARY KEY constraint.
-     *
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public function primaryKey(
         array $columns,
         bool $autoincrement = false,
@@ -154,8 +136,6 @@ final class CreateTableBuilder
     }
 
     /**
-     * Table-level FOREIGN KEY constraint.
-     *
      * @param list<string|Name> $columns
      * @param list<string|Name> $refColumns
      */
@@ -220,9 +200,6 @@ final class CreateTableBuilder
         return $this->toCreateTable()->toQuery($indent);
     }
 
-    /**
-     * Build, re-parse, and return a spanned AST.
-     */
     public function build(): CreateTable
     {
         $ast = new Parser()->parse($this->toQuery())[0] ?? null;

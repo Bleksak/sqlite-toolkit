@@ -6,9 +6,6 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class SelectItem extends AbstractAstNode
 {
-    /**
-     * Three shapes: expr, t.* (starTable), * (both null).
-     */
     public function __construct(
         public ?AbstractExpr $expr,
         public ?Name $starTable,
@@ -33,18 +30,6 @@ final readonly class SelectItem extends AbstractAstNode
         );
     }
 
-    /**
-     * What this column is called in the result, or null when the SQL
-     * alone does not say.
-     *
-     * An alias names it. Failing that a bare column reference names it
-     * after the column, qualified or not — "t.a" is called "a". Null
-     * covers the two cases nothing here can answer: a star, whose names
-     * come from the schema the query is run against, and an expression
-     * like "a + 1", which SQLite names after the text it was written
-     * with and which its own documentation calls undefined. Use
-     * ->expr->toQuery() if that text is what you want.
-     */
     public function outputName(): ?string
     {
         if ($this->alias !== null) {

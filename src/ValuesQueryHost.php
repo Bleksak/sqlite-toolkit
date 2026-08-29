@@ -6,20 +6,12 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\Values;
 
-/**
- * Receives VALUES rows that are a query body of their own: a
- * standalone VALUES statement, or one term of a compound chain.
- *
- * @internal
- */
+/** @internal */
 final readonly class ValuesQueryHost implements ValuesRowsHostInterface
 {
     public function __construct(
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** The compound chain this body is a term of, if any. */
         public ?CompoundContext $compound = null,
-        /** Where the finished query goes when it is nested. */
         public ?SelectHostInterface $host = null,
     ) {}
 
@@ -38,7 +30,6 @@ final readonly class ValuesQueryHost implements ValuesRowsHostInterface
         );
     }
 
-    /** Begins a VALUES body, the VALUES keyword consumed. */
     public static function begin(
         ParameterNumbering $numbering,
         int $start,

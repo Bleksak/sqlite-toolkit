@@ -9,18 +9,11 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The body of a CREATE TABLE is closed; its table options, the
- * trailing semicolon, or the end of input is expected. An unknown
- * word there is an error, while the same word inside the parens
- * would just be a column name.
- */
+/** @api */
 final class CreateTableOptions extends AbstractStatement
 {
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 
@@ -35,8 +28,6 @@ final class CreateTableOptions extends AbstractStatement
             return new CreateTableOption($this->body, $token->end);
         }
 
-        // Options are comma-separated: "STRICT WITHOUT ROWID" without
-        // one is a syntax error, though each word alone is an option.
         if ($this->body->options !== []) {
             throw ParseError::unexpected($token);
         }

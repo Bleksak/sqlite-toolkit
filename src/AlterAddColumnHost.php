@@ -7,21 +7,14 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AddColumnAction;
 use Bleksak\SqliteParser\Ast\TypeName;
 
-/**
- * Receives the type and then the definition of a column being added.
- *
- * @internal
- */
+/** @internal */
 final readonly class AlterAddColumnHost implements
     TypeNameHostInterface,
     ColumnDefHostInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset where the action starts. */
         public int $actionStart,
     ) {}
 

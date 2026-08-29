@@ -10,24 +10,15 @@ use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
 use Bleksak\SqliteParser\Ast\UnaryExpr;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The sign of a DEFAULT value has been consumed; the term is
- * expected.
- */
+/** @api */
 final class ColumnDefaultSign implements StateInterface
 {
     public function __construct(
-        /** Where the finished column goes. */
         public ColumnDefHostInterface $host,
-        /** The column being read. */
         public ColumnDefContext $column,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where this constraint starts. */
         public int $constraintStart,
-        /** The sign. */
         public UnaryOperator $sign,
-        /** Offset of the sign. */
         public int $signStart,
     ) {}
 

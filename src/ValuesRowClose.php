@@ -9,21 +9,14 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The expressions of a VALUES row have been consumed; its
- * closing parenthesis is expected.
- */
+/** @api */
 final class ValuesRowClose implements StateInterface
 {
     /** @param list<list<AbstractExpr>> $rows */
     public function __construct(
-        /** Where the finished rows go. */
         public ValuesRowsHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Offset of the VALUES keyword. */
         public int $start,
-        /** The rows read so far, this one included. */
         public array $rows,
     ) {}
 

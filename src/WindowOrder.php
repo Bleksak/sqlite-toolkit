@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The ORDER of a window specification has been consumed; BY is
- * expected.
- */
+/** @api */
 final class WindowOrder implements StateInterface
 {
     public function __construct(
-        /** Where the finished spec goes. */
         public WindowSpecHostInterface $host,
-        /** The spec read so far. */
         public WindowSpecContext $spec,
     ) {}
 

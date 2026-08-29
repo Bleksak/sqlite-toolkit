@@ -8,19 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api CAST has been consumed; its opening parenthesis is expected.
- */
+/** @api */
 final class ExpressionCast implements StateInterface
 {
     public function __construct(
-        /** The stacks of the expression the CAST is part of. */
         public ExpressionStack $stack,
-        /** Where that finished expression goes. */
         public ExpressionHostInterface $host,
-        /** Offset of the CAST keyword. */
         public int $start,
-        /** Offset just after CAST. */
         public int $end,
     ) {}
 

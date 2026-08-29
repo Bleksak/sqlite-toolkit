@@ -8,18 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A definition column list is closed; AS is expected. AS is
- * required — the reference grammar has no empty alternative.
- */
+/** @api */
 final class CteColumnsClosed implements StateInterface
 {
     public function __construct(
-        /** The WITH clause read so far. */
         public CteContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The definition being read. */
         public CteDefinitionContext $definition,
     ) {}
 

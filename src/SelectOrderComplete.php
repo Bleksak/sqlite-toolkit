@@ -7,10 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The ORDER BY sort list has been consumed; LIMIT, the trailing
- * semicolon, or the end of input is expected.
- */
+/** @api */
 final class SelectOrderComplete extends AbstractCompleteSelect
 {
     #[\Override]

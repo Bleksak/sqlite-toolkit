@@ -8,23 +8,15 @@ use Bleksak\SqliteParser\Ast\Enum\LikeOp;
 use Bleksak\SqliteParser\Ast\LikeExpr;
 use Bleksak\SqliteParser\Ast\Precedence;
 
-/**
- * A LIKE / GLOB / REGEXP / MATCH operator, optionally negated,
- * awaiting its right operand. An ESCAPE operand may follow the
- * right one.
- *
- * @internal
- */
+/** @internal */
 final readonly class PendingLike implements PendingOperatorInterface
 {
     public function __construct(
         public LikeOp $op,
         public bool $not,
-        /** Whether ESCAPE was consumed, so an escape operand follows. */
         public bool $escaping = false,
     ) {}
 
-    /** The same operator with its ESCAPE keyword consumed. */
     public function escaping(): self
     {
         return new self($this->op, $this->not, true);

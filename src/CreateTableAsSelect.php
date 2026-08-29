@@ -12,18 +12,12 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The select of a CREATE TABLE … AS has been consumed; the
- * trailing semicolon or the end of input is expected.
- */
+/** @api */
 final class CreateTableAsSelect extends AbstractStatement
 {
     public function __construct(
-        /** The head of the CREATE read so far. */
         public CreateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The select the table is built from. */
         public Select $select,
     ) {}
 

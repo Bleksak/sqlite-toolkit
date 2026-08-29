@@ -24,8 +24,6 @@ final class CacheTest extends TestCase
         $first = $parser->parse(self::SQL);
         $second = $parser->parse(self::SQL);
 
-        // The very objects, not a copy: an AST is readonly, so there is
-        // no reason to hand back anything else.
         self::assertSame($first, $second);
         self::assertEquals(new Parser()->parse(self::SQL), $first);
     }
@@ -62,8 +60,6 @@ final class CacheTest extends TestCase
         $cache = new MemoryAstCache();
         $parser = new CachedParser(new Parser(), $cache);
 
-        // Twice, because a cache that stored the failure would throw
-        // something different the second time, or nothing at all.
         foreach ([1, 2] as $attempt) {
             try {
                 $parser->parse('SELECT FROM');
@@ -90,20 +86,11 @@ final class CacheTest extends TestCase
 
         self::assertSame(3, $cache->count());
 
-        // The statement just stored is always there. Which of the
-        // earlier ones survived is deliberately not decided: eviction
-        // is random so that an application cycling through more
-        // statements than the cache holds cannot line up with the
-        // eviction order and miss every single time.
         self::assertNotNull($cache->get('SELECT e FROM t'));
     }
 
     public function testEvictionDoesNotThrashOnACycleLongerThanTheCache(): void
     {
-        // The pattern that defeats dropping the oldest: walk a working
-        // set twice the size of the cache, round and round. In eviction
-        // order every entry is dropped one step before it is wanted
-        // again, and nothing is ever hit.
         $cache = new MemoryAstCache(limit: 50);
         $parser = new CachedParser(new Parser(), $cache);
 
@@ -125,9 +112,6 @@ final class CacheTest extends TestCase
             }
         }
 
-        // Half the working set fits, so a policy with no pattern to
-        // fall into keeps finding some of it. Dropping the oldest
-        // scored exactly zero here.
         self::assertGreaterThan(50, $hits);
     }
 
@@ -140,8 +124,6 @@ final class CacheTest extends TestCase
 
         $parser->parse(self::SQL);
 
-        // The near cache answers afterwards, and the far one was filled
-        // on the way through.
         self::assertNotNull($near->get(self::SQL));
         self::assertNotNull($far->get(self::SQL));
     }
@@ -183,7 +165,6 @@ final class CacheTest extends TestCase
         $actual = $cache->get(self::SQL);
 
         self::assertNotNull($actual);
-        // Not the same objects — APCu rebuilds them — but the same AST.
         self::assertEquals($expected, $actual);
         self::assertSame($expected[0]->toQuery(), $actual[0]->toQuery());
 

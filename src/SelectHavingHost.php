@@ -6,15 +6,10 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the HAVING expression of a select.
- *
- * @internal
- */
+/** @internal */
 final readonly class SelectHavingHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
     ) {}
 
@@ -26,7 +21,6 @@ final readonly class SelectHavingHost implements ExpressionHostInterface
         return new SelectHavingComplete($this->context, $expr->end);
     }
 
-    /** Begins the HAVING expression. */
     public static function begin(
         SelectContext $context,
         int $end,

@@ -8,20 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A frame bound is expected: UNBOUNDED PRECEDING or FOLLOWING,
- * CURRENT ROW, or an expression followed by PRECEDING or FOLLOWING.
- */
+/** @api */
 final class WindowFrameBound implements StateInterface
 {
     public function __construct(
-        /** Where the finished spec goes. */
         public WindowSpecHostInterface $host,
-        /** The spec read so far. */
         public WindowSpecContext $spec,
-        /** Whether the frame is a BETWEEN of two bounds. */
         public bool $between,
-        /** Whether this is the second bound of a BETWEEN. */
         public bool $second,
     ) {}
 

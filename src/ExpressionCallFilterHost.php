@@ -7,19 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Call;
 
-/**
- * Receives the WHERE expression of a call's FILTER clause.
- *
- * @internal
- */
+/** @internal */
 final readonly class ExpressionCallFilterHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The call read so far. */
         public Call $call,
     ) {}
 

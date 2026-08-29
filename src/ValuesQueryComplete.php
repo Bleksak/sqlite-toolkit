@@ -11,24 +11,14 @@ use Bleksak\SqliteParser\Ast\Values;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A VALUES query body is complete; a compound operator, the
- * trailing semicolon, or the end of input is expected. VALUES is a
- * query body like a select, so it may stand alone or be any term of a
- * compound chain.
- */
+/** @api */
 final class ValuesQueryComplete implements StateInterface
 {
     public function __construct(
-        /** The rows read. */
         public Values $values,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The compound chain this body is a term of, if any. */
         public ?CompoundContext $compound = null,
-        /** Where the finished query goes when it is nested. */
         public ?SelectHostInterface $host = null,
     ) {}
 
@@ -73,7 +63,6 @@ final class ValuesQueryComplete implements StateInterface
         return $this->host->completeSelect($this->select())->build();
     }
 
-    /** The chain with this body joined to it. */
     private function chain(CompoundOp $op, Token $token): CompoundContext
     {
         if ($this->compound === null) {

@@ -6,10 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The index hint of a target table has been consumed; the rest of
- * the statement follows.
- */
+/** @api */
 final class TargetTableHinted extends AbstractTargetTable
 {
     #[\Override]

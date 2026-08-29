@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The AS of a definition has been consumed; a materialization
- * hint or the opening parenthesis of its select is expected.
- */
+/** @api */
 final class CteAs implements StateInterface
 {
     public function __construct(
-        /** The WITH clause read so far. */
         public CteContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The definition being read. */
         public CteDefinitionContext $definition,
     ) {}
 

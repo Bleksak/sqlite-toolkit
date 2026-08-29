@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the expressions of a GROUP BY.
- *
- * @internal
- */
+/** @internal */
 final readonly class SelectGroupHost implements ExpressionListHostInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
     ) {}
 

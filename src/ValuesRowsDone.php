@@ -9,23 +9,15 @@ use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A VALUES row is closed; the comma before the next row or the
- * end of the rows is expected.
- */
+/** @api */
 final class ValuesRowsDone implements StateInterface
 {
     /** @param list<list<AbstractExpr>> $rows */
     public function __construct(
-        /** Where the finished rows go. */
         public ValuesRowsHostInterface $host,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** Offset of the VALUES keyword. */
         public int $start,
-        /** Offset just after the closing parenthesis. */
         public int $end,
-        /** The rows read so far. */
         public array $rows,
     ) {}
 

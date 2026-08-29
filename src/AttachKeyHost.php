@@ -7,19 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 use Bleksak\SqliteParser\Ast\Name;
 
-/**
- * Receives the KEY expression of an ATTACH.
- *
- * @internal
- */
+/** @internal */
 final readonly class AttachKeyHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** Offset of the ATTACH keyword. */
         public int $start,
-        /** The file expression. */
         public AbstractExpr $filename,
-        /** The schema name. */
         public Name $alias,
     ) {}
 
@@ -35,7 +28,6 @@ final readonly class AttachKeyHost implements ExpressionHostInterface
         );
     }
 
-    /** Begins the key expression, the KEY keyword consumed. */
     public static function begin(
         int $start,
         AbstractExpr $filename,

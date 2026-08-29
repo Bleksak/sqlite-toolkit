@@ -6,18 +6,9 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\SetItem;
 
-/**
- * Where a finished SET list goes: an UPDATE, or the DO UPDATE of an
- * upsert.
- *
- * @internal
- */
+/** @internal */
 interface SetListHostInterface
 {
-    /**
-     * The state the machine is in once the list is complete.
-     *
-     * @param list<SetItem> $sets
-     */
+    /** @param list<SetItem> $sets */
     public function completeSetList(array $sets): StateInterface;
 }

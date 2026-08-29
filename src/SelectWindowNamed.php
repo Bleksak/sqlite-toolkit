@@ -9,17 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A window definition name has been consumed; AS is expected.
- */
+/** @api */
 final class SelectWindowNamed implements StateInterface
 {
     public function __construct(
-        /** The clauses of the select read so far. */
         public SelectContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The window name. */
         public Name $name,
     ) {}
 

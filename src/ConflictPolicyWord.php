@@ -9,16 +9,11 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The conflict policy a word after OR spells.
- *
- * @internal
- */
+/** @internal */
 final class ConflictPolicyWord
 {
     private function __construct() {}
 
-    /** The policy $token names, or null when it names none. */
     public static function of(Token $token): ?ConflictPolicy
     {
         $kind = match ($token->kind) {

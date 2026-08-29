@@ -7,18 +7,12 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The MATCH of a REFERENCES clause has been consumed; its name is
- * expected.
- */
+/** @api */
 final class ReferencesMatch implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ReferencesHostInterface $host,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The clause read so far. */
         public ForeignKeyContext $key,
     ) {}
 

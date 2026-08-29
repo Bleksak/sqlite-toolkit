@@ -125,18 +125,9 @@ use PHPUnit\Framework\TestCase;
 use function array_map;
 use function count;
 
-/**
- * TDD corpus: SQL queries that must parse correctly.
- *
- * Each case asserts the top-level statement shape and, where it pins a
- * semantic decision (precedence, join type, literal decoding, keyword
- * fallback), the exact AST the spec requires.
- */
 final class ParseQueryTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{0: string, 1: Closure(AbstractAstNode): void}>
-     */
+    /** @return iterable<string, array{0: string, 1: Closure(AbstractAstNode): void}> */
     public static function validQueries(): iterable
     {
         yield 'bare select' => [
@@ -1644,8 +1635,6 @@ final class ParseQueryTest extends TestCase
             static function (AbstractAstNode $s): void {
                 $exprs = self::exprs($s);
 
-                // OVER is context-sensitive: in a plain column
-                // position the lexer demotes it to an identifier.
                 self::assertSame(
                     'over',
                     self::lit($exprs[0], Name::class)->text,
@@ -1761,8 +1750,6 @@ final class ParseQueryTest extends TestCase
                 self::assertSelect($s);
             },
         ];
-
-        // ─── INSERT ────────────────────────────────────────────────
 
         yield 'insert values' => [
             "INSERT INTO t (a, b) VALUES (1, 'a')",
@@ -2385,7 +2372,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- utility statements: transactions ---
         yield 'begin' => [
             'BEGIN;',
             static function (AbstractAstNode $s): void {
@@ -2484,7 +2470,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- utility statements: savepoints ---
         yield 'savepoint' => [
             'SAVEPOINT sp;',
             static function (AbstractAstNode $s): void {
@@ -2528,7 +2513,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- utility statements: attach / detach ---
         yield 'attach' => [
             "ATTACH DATABASE 'file.db' AS data;",
             static function (AbstractAstNode $s): void {
@@ -2613,7 +2597,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- utility statements: pragma ---
         yield 'pragma getter' => [
             'PRAGMA page_size;',
             static function (AbstractAstNode $s): void {
@@ -2727,7 +2710,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- utility statements: vacuum / reindex / analyze ---
         yield 'vacuum' => [
             'VACUUM;',
             static function (AbstractAstNode $s): void {
@@ -2815,7 +2797,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- explain over utility statements ---
         yield 'explain delete' => [
             'EXPLAIN DELETE FROM t;',
             static function (AbstractAstNode $s): void {
@@ -2847,7 +2828,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: create table ---
         yield 'create table' => [
             'CREATE TABLE t (a INT, b TEXT);',
             static function (AbstractAstNode $s): void {
@@ -2963,7 +2943,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: column constraints ---
         yield 'column constraint default integer' => [
             'CREATE TABLE t (a INT DEFAULT 5);',
             static function (AbstractAstNode $s): void {
@@ -3188,7 +3167,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: table constraints ---
         yield 'table constraint primary key' => [
             'CREATE TABLE t (a INT, b INT, PRIMARY KEY (a, b DESC));',
             static function (AbstractAstNode $s): void {
@@ -3281,7 +3259,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: create index ---
         yield 'create index' => [
             'CREATE INDEX i ON t (a);',
             static function (AbstractAstNode $s): void {
@@ -3338,7 +3315,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: create view ---
         yield 'create view' => [
             'CREATE VIEW v AS SELECT a FROM t;',
             static function (AbstractAstNode $s): void {
@@ -3367,7 +3343,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: create trigger ---
         yield 'create trigger' => [
             'CREATE TRIGGER trg AFTER INSERT ON t BEGIN UPDATE t SET a = 1; END;',
             static function (AbstractAstNode $s): void {
@@ -3473,7 +3448,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: create virtual table ---
         yield 'create virtual table' => [
             'CREATE VIRTUAL TABLE v USING fts5(content);',
             static function (AbstractAstNode $s): void {
@@ -3503,7 +3477,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: drop ---
         yield 'drop table' => [
             'DROP TABLE t;',
             static function (AbstractAstNode $s): void {
@@ -3571,7 +3544,6 @@ final class ParseQueryTest extends TestCase
             },
         ];
 
-        // --- DDL: alter table ---
         yield 'alter table rename' => [
             'ALTER TABLE t RENAME TO t3;',
             static function (AbstractAstNode $s): void {
@@ -3699,9 +3671,7 @@ final class ParseQueryTest extends TestCase
         $check($parser->parse($sql)[0]);
     }
 
-    /**
-     * @return iterable<string, array{0: string, 1: Closure(AbstractExpr): void}>
-     */
+    /** @return iterable<string, array{0: string, 1: Closure(AbstractExpr): void}> */
     public static function expressions(): iterable
     {
         yield 'precedence: a + b * c' => [
@@ -3853,9 +3823,6 @@ final class ParseQueryTest extends TestCase
         yield 'precedence: bitwise is one level' => [
             'a & b | c << d',
             static function (AbstractExpr $e): void {
-                // & | << >> share one left-associative level, so this
-                // nests as ((a & b) | c) << d. Verified against the
-                // engine: 12 & 10 | 1 << 2 = 36.
                 $outer = self::bin($e);
                 self::assertSame(BinaryOperator::ShiftLeft, $outer->op);
                 $or = self::bin($outer->left);
@@ -4133,8 +4100,6 @@ final class ParseQueryTest extends TestCase
         yield 'parenthesized expression is grouping not vector' => [
             '(a)',
             static function (AbstractExpr $e): void {
-                // Grouping parentheses vanish: the expression is the
-                // bare column reference, not a one-item Vector.
                 self::assertInstanceOf(Name::class, $e);
             },
         ];
@@ -4148,9 +4113,7 @@ final class ParseQueryTest extends TestCase
         $check(self::single($stmt)->items[0]->expr);
     }
 
-    /**
-     * @return iterable<string, array{0: string}>
-     */
+    /** @return iterable<string, array{0: string}> */
     public static function invalidQueries(): iterable
     {
         yield 'incomplete select' => ['SELECT'];
@@ -4164,9 +4127,6 @@ final class ParseQueryTest extends TestCase
             'SELECT a FROM t WHERE ((a = 1',
         ];
         yield 'bare cast keyword is not a column' => ['SELECT cast FROM t'];
-        // Parameters are numbered from one. The engine's upper bound is
-        // a configurable build limit and is not enforced here, but zero
-        // is out of range in every build there is.
         yield 'parameter number zero' => ['SELECT ?0 FROM t'];
         yield 'star with args in call' => ['SELECT f(*, a) FROM t'];
         yield 'comma after distinct call arg' => [
@@ -4219,8 +4179,6 @@ final class ParseQueryTest extends TestCase
         yield 'delete or conflict' => ['DELETE OR ABORT FROM t'];
         yield 'delete with from clause' => ['DELETE FROM t FROM u'];
         yield 'delete with limit' => ['DELETE FROM t LIMIT 1'];
-        // A condition on the first from-term joins nothing; the engine
-        // says so in as many words.
         yield 'on without a join' => ['SELECT * FROM a ON 1'];
         yield 'using without a join' => ['SELECT * FROM a USING (x)'];
         yield 'begin bad mode' => ['BEGIN FOO;'];
@@ -4320,8 +4278,6 @@ final class ParseQueryTest extends TestCase
 
     public function testKeepsATriggerBodyWhole(): void
     {
-        // The semicolons inside BEGIN … END terminate the body's own
-        // statements, not the CREATE TRIGGER around them.
         $script = new Parser()->parse(
             'CREATE TRIGGER g AFTER INSERT ON t BEGIN'
             . ' UPDATE t SET a = 1; DELETE FROM t; END;'
@@ -4341,8 +4297,6 @@ final class ParseQueryTest extends TestCase
 
     public function testABareExpressionIsTheOneNode(): void
     {
-        // The query builders parse fragments this way to turn them
-        // into nodes.
         $nodes = new Parser()->parse('1 + 1');
 
         self::assertCount(1, $nodes);
@@ -4534,9 +4488,7 @@ final class ParseQueryTest extends TestCase
 
     /**
      * @template T of AbstractExpr
-     *
      * @param class-string<T> $class
-     *
      * @return T
      */
     private static function lit(
@@ -4574,9 +4526,7 @@ final class ParseQueryTest extends TestCase
         return $e;
     }
 
-    /**
-     * @return list<AbstractExpr>
-     */
+    /** @return list<AbstractExpr> */
     private static function exprs(AbstractAstNode $s): array
     {
         return array_map(self::exprOf(...), self::single($s)->items);
@@ -4589,9 +4539,7 @@ final class ParseQueryTest extends TestCase
         return $i->expr;
     }
 
-    /**
-     * @return list<FromTerm>
-     */
+    /** @return list<FromTerm> */
     private static function from(AbstractAstNode $s): array
     {
         $from = self::single($s)->from;

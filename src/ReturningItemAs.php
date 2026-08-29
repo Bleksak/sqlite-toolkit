@@ -7,10 +7,7 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A RETURNING item and AS have been consumed; the alias is
- * expected.
- */
+/** @api */
 final class ReturningItemAs extends AbstractReturningItem
 {
     #[\Override]

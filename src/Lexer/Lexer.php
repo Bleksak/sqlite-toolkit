@@ -9,50 +9,20 @@ use Bleksak\SqliteParser\ParseError;
 
 final readonly class Lexer implements LexerInterface
 {
-    /**
-     * Every word the scanner recognises: the keywords, plus the two
-     * boolean literals, which SQLite does not count as keywords but
-     * which do lex to a kind of their own. One table so that a word
-     * costs one lookup — asking a match first and the keyword table
-     * after hashed the same string twice.
-     *
-     * The keys are the kinds' own values, so a spelling is written in
-     * exactly one place; a constant expression is folded at compile
-     * time, so naming them here costs nothing at run time.
-     *
-     * @var array<string, TokenKind>
-     */
+    /** @var array<string, TokenKind> */
     private const array WORDS = Token::KEYWORDS
         + [
             TokenKind::True->value => TokenKind::True,
             TokenKind::False->value => TokenKind::False,
         ];
 
-    /**
-     * Tokens handed over per yield. Measured over 10,000 statements:
-     * 1024 is worth 11% against yielding one at a time, more than the
-     * whole token list is worth, at 146 KB of live tokens rather than
-     * 62 MB of them.
-     */
     private const int CHUNK_SIZE = 1024;
 
     public function __construct(
         private string $sql,
     ) {}
 
-    /**
-     * Yields the tokens of the input lazily, a chunk at a time.
-     *
-     * The parser still sees one token at a time and never looks past
-     * it; the chunk only decides how often the generator suspends.
-     * Yielding per token suspended and resumed once per token, which
-     * measured about a tenth of a whole parse. Handing over 1024 at
-     * a time pays that a thousandth as often and holds 1024 tokens,
-     * where materializing the whole list would hold every one of them
-     * and, past a few thousand statements, win less for it.
-     *
-     * @return \Generator<int, list<Token>, mixed, mixed>
-     */
+    /** @return \Generator<int, list<Token>, mixed, mixed> */
     #[\Override]
     public function tokenChunks(): \Generator
     {
@@ -69,13 +39,6 @@ final readonly class Lexer implements LexerInterface
         }
 
         while ($pos < $len) {
-            // Whole runs at a time, and unconditionally: whitespace is
-            // most of the bytes in a formatted script, and one strspn
-            // measures cheaper here than the comparisons a guard would
-            // put on the path of every other token. Carry on into the
-            // token rather than returning to the top of the loop, which
-            // would ask a second time at the token's own first byte,
-            // where the answer is always zero.
             $pos += \strspn($sql, " \t\n\v\f\r", $pos);
 
             if ($pos >= $len) {
@@ -96,8 +59,6 @@ final readonly class Lexer implements LexerInterface
                 continue;
             }
 
-            // Everything below here produces exactly one token, so the
-            // branches only say which one and the tail is written once.
             if (
                 ($c === 'X' || $c === 'x')
                 && ($pos + 1) < $len
@@ -153,19 +114,10 @@ final readonly class Lexer implements LexerInterface
         }
     }
 
-    /**
-     * Yields the tokens of the input lazily, one at a time. The
-     * parser reads chunks; this is for callers that want a plain
-     * token stream and are not counting generator resumes.
-     *
-     * @return \Generator<int, Token, mixed, mixed>
-     */
+    /** @return \Generator<int, Token, mixed, mixed> */
     #[\Override]
     public function tokens(): \Generator
     {
-        // Not "yield from": that would hand on each chunk's own keys,
-        // so every chunk would repeat 0..1023 and a caller collecting
-        // the stream by key would keep only the last chunk's worth.
         foreach ($this->tokenChunks() as $chunk) {
             foreach ($chunk as $token) {
                 yield $token;
@@ -173,10 +125,6 @@ final readonly class Lexer implements LexerInterface
         }
     }
 
-    /**
-     * The word at $pos: a keyword, one of the three that are keywords
-     * only in one position, or an identifier.
-     */
     private function scanWord(
         string $sql,
         int $len,
@@ -187,8 +135,6 @@ final readonly class Lexer implements LexerInterface
         $text = \substr($sql, $pos, $end - $pos);
         $kind = self::WORDS[\strtolower($text)] ?? TokenKind::Identifier;
 
-        // A few words are keywords only in one position; anywhere else
-        // they are ordinary names.
         if (
             $kind === TokenKind::Window
             || $kind === TokenKind::Over
@@ -202,10 +148,6 @@ final readonly class Lexer implements LexerInterface
         return new Token($kind, $text, $pos, $end);
     }
 
-    /**
-     * The kind of WINDOW, OVER or FILTER here: the keyword where its
-     * context allows it, an ordinary identifier everywhere else.
-     */
     private function isContextKeyword(
         TokenKind $kind,
         ?Token $prev,
@@ -213,7 +155,6 @@ final readonly class Lexer implements LexerInterface
         int $len,
         int $pos,
     ): bool {
-        // FILTER and OVER follow a call's closing parenthesis.
         if ($kind === TokenKind::Filter) {
             return (
                 $prev?->kind === TokenKind::RightParen
@@ -237,7 +178,6 @@ final readonly class Lexer implements LexerInterface
             return false;
         }
 
-        // WINDOW names a definition: "WINDOW <name> AS".
         $name = $this->peek($sql, $len, $pos);
 
         if ($name->kind !== TokenKind::Identifier) {
@@ -247,7 +187,6 @@ final readonly class Lexer implements LexerInterface
         return $this->peek($sql, $len, $name->end)->kind === TokenKind::As;
     }
 
-    /** Looks at the next token without consuming it. */
     private function peek(string $sql, int $len, int $pos): Peek
     {
         $pos = $this->skipTrivia($sql, $len, $pos);
@@ -358,9 +297,6 @@ final readonly class Lexer implements LexerInterface
                 $pos++;
             }
 
-            // A dot after digits always belongs to the number, whatever
-            // follows it: "1." is a float, and "1.2.3" is two of them.
-            // A dangling exponent after it is caught below.
             if ($pos < $len && $sql[$pos] === '.') {
                 $sawDot = true;
                 $pos++;
@@ -603,13 +539,6 @@ final readonly class Lexer implements LexerInterface
         );
     }
 
-    /**
-     * The operator or punctuation at $start, or null when the byte
-     * starts neither.
-     *
-     * One match over the first byte: every operator is then one jump
-     * away rather than a walk down a chain of comparisons.
-     */
     private function scanOperator(string $sql, int $len, int $start): ?Token
     {
         $next = ($start + 1) < $len ? $sql[$start + 1] : '';
@@ -681,7 +610,6 @@ final readonly class Lexer implements LexerInterface
         };
     }
 
-    /** "->" and "->>" are one token; a lone "-" is the operator. */
     private function scanMinus(
         string $sql,
         int $len,

@@ -4,18 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the conflict target of an upsert — a sort list, since each
- * item may carry ASC/DESC or NULLS.
- *
- * @internal
- */
+/** @internal */
 final readonly class UpsertTargetHost implements SortListHostInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** The upsert clause read so far. */
         public UpsertContext $upsert,
     ) {}
 

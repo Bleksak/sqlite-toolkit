@@ -8,12 +8,7 @@ use Bleksak\SqliteParser\Ast\BinaryExpr;
 use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
 use Bleksak\SqliteParser\Ast\Precedence;
 
-/**
- * A plain binary operator awaiting its right operand. Every binary
- * level of the grammar is left-associative.
- *
- * @internal
- */
+/** @internal */
 final readonly class PendingBinary implements PendingOperatorInterface
 {
     public function __construct(

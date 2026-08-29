@@ -9,17 +9,11 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * Column references: a bare name is a Name, a qualified one a DotPath
- * of two or three parts.
- *
- * @internal
- */
+/** @internal */
 final class ExpressionPath
 {
     private function __construct() {}
 
-    /** The Name a name token builds, unquoting a quoted spelling. */
     public static function name(Token $token): Name
     {
         $text = match ($token->kind) {
@@ -39,7 +33,6 @@ final class ExpressionPath
         );
     }
 
-    /** The DotPath a qualified column reference builds. */
     public static function path(Token ...$parts): DotPath
     {
         $names = [];

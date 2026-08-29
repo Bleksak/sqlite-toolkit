@@ -8,11 +8,7 @@ use Bleksak\SqliteParser\Ast\FromSource;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A from-term source has been consumed; its alias, an index
- * hint, the join's ON or USING, a join operator, or the end of the
- * list is expected — in that order.
- */
+/** @api */
 final class FromSourceComplete extends AbstractFromTerm
 {
     #[\Override]
@@ -27,8 +23,6 @@ final class FromSourceComplete extends AbstractFromTerm
             );
         }
 
-        // The index hint comes before a bare-word alias: INDEXED is a
-        // legal name, but right after a table it always starts a hint.
         $tail = FromTermTail::next($this, $token);
 
         if ($tail !== null) {
@@ -47,11 +41,7 @@ final class FromSourceComplete extends AbstractFromTerm
         return $this->joinOrEnd($token);
     }
 
-    /**
-     * The state a freshly read source reaches.
-     *
-     * @param list<FromTermContext> $terms
-     */
+    /** @param list<FromTermContext> $terms */
     public static function of(
         FromListHostInterface $host,
         array $terms,

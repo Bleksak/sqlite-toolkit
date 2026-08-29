@@ -6,7 +6,6 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class BlobLiteral extends AbstractExpr
 {
-    /** Raw hex, no 0x/quotes. */
     public function __construct(
         public string $hex,
         int $start,

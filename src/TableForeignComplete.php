@@ -10,28 +10,17 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A table-level FOREIGN KEY is complete; its deferrability
- * clause may follow. Unlike a column-level key, that clause is part
- * of this production.
- */
+/** @api */
 final class TableForeignComplete implements StateInterface
 {
     /** @param list<Name> $columns */
     public function __construct(
-        /** The body of the CREATE TABLE read so far. */
         public CreateTableContext $body,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset where the constraint starts. */
         public int $constraintStart,
-        /** The constrained columns. */
         public array $columns,
-        /** The REFERENCES clause. */
         public ForeignKeyContext $key,
-        /** Whether the key is deferrable. */
         public bool $deferrable = false,
-        /** Whether it is initially deferred. */
         public bool $initiallyDeferred = false,
     ) {}
 

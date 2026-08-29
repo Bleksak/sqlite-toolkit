@@ -8,10 +8,7 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api USING has been consumed; the opening parenthesis of its column
- * list is expected.
- */
+/** @api */
 final class FromUsing extends AbstractFromTerm
 {
     /** @param list<FromTermContext> $terms */
@@ -19,7 +16,6 @@ final class FromUsing extends AbstractFromTerm
         FromListHostInterface $host,
         array $terms,
         FromTermContext $pending,
-        /** The join the condition belongs to. */
         public JoinContext $join,
         ParameterNumbering $numbering,
     ) {

@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The ON of an ON CONFLICT clause has been consumed; CONFLICT is
- * expected.
- */
+/** @api */
 final class ConflictClauseOn implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ConflictClauseHostInterface $host,
-        /** Offset just after ON. */
         public int $end,
     ) {}
 

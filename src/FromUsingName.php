@@ -9,10 +9,7 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A USING column name has been consumed; the comma before the
- * next one or the closing parenthesis is expected.
- */
+/** @api */
 final class FromUsingName extends AbstractFromTerm
 {
     /**
@@ -23,10 +20,8 @@ final class FromUsingName extends AbstractFromTerm
         FromListHostInterface $host,
         array $terms,
         FromTermContext $pending,
-        /** The join the condition belongs to. */
         public JoinContext $join,
         ParameterNumbering $numbering,
-        /** The column names read so far. */
         public array $columns,
     ) {
         parent::__construct($host, $terms, $pending, $numbering);

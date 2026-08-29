@@ -9,25 +9,16 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The select of a subquery in FROM has been consumed; its
- * closing parenthesis is expected.
- */
+/** @api */
 final class FromSubqueryClose implements StateInterface
 {
     /** @param list<FromTermContext> $terms */
     public function __construct(
-        /** Where the finished list goes. */
         public FromListHostInterface $host,
-        /** The terms completed so far. */
         public array $terms,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** The join that attaches this term; null for the first. */
         public ?JoinContext $join,
-        /** Offset of the opening parenthesis. */
         public int $start,
-        /** The subquery's select. */
         public Select $select,
     ) {}
 

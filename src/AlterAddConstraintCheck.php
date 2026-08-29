@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The name of an added constraint has been consumed; CHECK is
- * expected. It is the only constraint ALTER TABLE can add.
- */
+/** @api */
 final class AlterAddConstraintCheck implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the name. */
         public int $end,
-        /** The constraint name. */
         public Name $name,
     ) {}
 

@@ -17,9 +17,7 @@ final readonly class InTable extends AbstractAstNode implements InRhsInterface
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|int|float|AbstractExpr> $funcArgs
-     */
+    /** @param list<string|int|float|AbstractExpr> $funcArgs */
     public static function create(
         string|Name|null $name = null,
         string|Name|null $db = null,

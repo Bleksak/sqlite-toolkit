@@ -8,23 +8,13 @@ use Bleksak\SqliteParser\Ast\Enum\JoinType;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * The join type a sequence of join words before JOIN spells.
- *
- * The reference grammar accepts up to three words and validates the
- * combination in its action code, rejecting an unknown word, bare
- * OUTER, CROSS OUTER and NATURAL OUTER with "unknown join type".
- * LEFT RIGHT JOIN is legal and sets both sides, which is a full join.
- *
- * @internal
- */
+/** @internal */
 final class JoinOperator
 {
     private function __construct() {}
 
     /**
      * @param list<Token> $words
-     *
      * @throws ParseError
      */
     public static function of(array $words, Token $join): JoinType
@@ -69,11 +59,7 @@ final class JoinOperator
         return $natural ? JoinType::Natural : JoinType::Inner;
     }
 
-    /**
-     * Whether the words carry NATURAL.
-     *
-     * @param list<Token> $words
-     */
+    /** @param list<Token> $words */
     public static function isNatural(array $words): bool
     {
         foreach ($words as $word) {

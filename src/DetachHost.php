@@ -6,15 +6,10 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * Receives the schema expression of a DETACH.
- *
- * @internal
- */
+/** @internal */
 final readonly class DetachHost implements ExpressionHostInterface
 {
     public function __construct(
-        /** Offset of the DETACH keyword. */
         public int $start,
     ) {}
 
@@ -24,7 +19,6 @@ final readonly class DetachHost implements ExpressionHostInterface
         return new DetachNamed($this->start, $expr->end, $expr);
     }
 
-    /** Begins the schema expression. */
     public static function begin(int $start, int $end): ExpressionOperand
     {
         return new ExpressionOperand(

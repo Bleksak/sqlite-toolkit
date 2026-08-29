@@ -6,9 +6,7 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class ColumnDef extends AbstractAstNode
 {
-    /**
-     * @param list<ColumnConstraintInterface> $constraints
-     */
+    /** @param list<ColumnConstraintInterface> $constraints */
     public function __construct(
         public Name $name,
         public TypeName $type,
@@ -19,9 +17,7 @@ final readonly class ColumnDef extends AbstractAstNode
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<ColumnConstraintInterface> $constraints
-     */
+    /** @param list<ColumnConstraintInterface> $constraints */
     public static function create(
         string|Name $name,
         string|TypeName $type,

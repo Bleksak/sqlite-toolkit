@@ -10,7 +10,6 @@ final readonly class PrimaryKeyConstraint extends AbstractAstNode implements
     ColumnConstraintInterface
 {
     public function __construct(
-        /** DESC (no order = false). */
         public bool $desc,
         public ?ConflictPolicy $onConflict,
         public bool $autoincrement,

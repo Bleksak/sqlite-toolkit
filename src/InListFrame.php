@@ -6,11 +6,7 @@ namespace Bleksak\SqliteParser;
 
 use Bleksak\SqliteParser\Ast\AbstractExpr;
 
-/**
- * The right-hand side of an IN.
- *
- * @internal
- */
+/** @internal */
 final class InListFrame extends ExpressionFrame
 {
     /**
@@ -21,9 +17,7 @@ final class InListFrame extends ExpressionFrame
         array $operands,
         array $operators,
         int $start,
-        /** The left operand of the IN. */
         public AbstractExpr $left,
-        /** Whether the IN is negated. */
         public bool $not,
     ) {
         parent::__construct($operands, $operators, $start);

@@ -7,25 +7,16 @@ namespace Bleksak\SqliteParser;
 use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The dot of a database-qualified from-term has been consumed;
- * the table name is expected.
- */
+/** @api */
 final class FromNameDot implements StateInterface
 {
     /** @param list<FromTermContext> $terms */
     public function __construct(
-        /** Where the finished list goes. */
         public FromListHostInterface $host,
-        /** The terms completed so far. */
         public array $terms,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** The join that attaches this term; null for the first. */
         public ?JoinContext $join,
-        /** The database-name token. */
         public Token $db,
-        /** Offset just after the dot. */
         public int $end,
     ) {}
 

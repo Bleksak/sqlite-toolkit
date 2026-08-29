@@ -9,22 +9,14 @@ use Bleksak\SqliteParser\Ast\Select;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The select of a definition has been consumed; its closing
- * parenthesis is expected.
- */
+/** @api */
 final class CteBodyClose implements StateInterface
 {
     public function __construct(
-        /** The WITH clause read so far. */
         public CteContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** Offset of the opening parenthesis. */
         public int $parenStart,
-        /** The definition being read. */
         public CteDefinitionContext $definition,
-        /** The definition select. */
         public Select $select,
     ) {}
 

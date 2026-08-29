@@ -28,9 +28,7 @@ final readonly class CreateTrigger extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|(AbstractAstNode&StatementInterface)> $body
-     */
+    /** @param list<string|(AbstractAstNode&StatementInterface)> $body */
     public static function create(
         string|Name $name,
         TriggerEvent $event,

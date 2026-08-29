@@ -9,9 +9,7 @@ use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 final readonly class PrimaryKeyTableConstraint extends
     AbstractAstNode implements TableConstraintInterface
 {
-    /**
-     * @param list<SortItem> $columns
-     */
+    /** @param list<SortItem> $columns */
     public function __construct(
         public array $columns,
         public bool $autoincrement,
@@ -22,9 +20,7 @@ final readonly class PrimaryKeyTableConstraint extends
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<string|int|float|AbstractExpr|SortItem> $columns
-     */
+    /** @param list<string|int|float|AbstractExpr|SortItem> $columns */
     public static function create(
         array $columns = [],
         bool $autoincrement = false,
@@ -46,7 +42,6 @@ final readonly class PrimaryKeyTableConstraint extends
             static fn(SortItem $column): string => $column->toQuery($indent),
             $this->columns,
         );
-        // AUTOINCREMENT belongs to the key column, inside the parens.
         if ($this->autoincrement) {
             $columns[\count($columns) - 1] .= ' AUTOINCREMENT';
         }

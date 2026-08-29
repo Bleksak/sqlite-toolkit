@@ -8,17 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api DO UPDATE has been consumed; SET is expected.
- */
+/** @api */
 final class InsertUpsertUpdate implements StateInterface
 {
     public function __construct(
-        /** The clauses of the INSERT read so far. */
         public InsertContext $context,
-        /** The upsert clause read so far. */
         public UpsertContext $upsert,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

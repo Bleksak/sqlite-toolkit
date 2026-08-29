@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api EXPLAIN has been consumed; QUERY PLAN or the statement being
- * explained is expected.
- */
+/** @api */
 final class ExplainStart implements StateInterface
 {
     public function __construct(
-        /** Offset of the EXPLAIN keyword. */
         public int $start,
-        /** Offset just after EXPLAIN. */
         public int $end,
     ) {}
 
@@ -28,8 +23,6 @@ final class ExplainStart implements StateInterface
             return new ExplainQuery($this->start, $token->end);
         }
 
-        // EXPLAIN takes a statement, never a bare expression: the
-        // engine rejects "EXPLAIN 1 + 1" as a syntax error.
         $statement = StatementStart::of($token);
 
         if ($statement === null) {

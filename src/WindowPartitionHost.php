@@ -4,17 +4,11 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser;
 
-/**
- * Receives the PARTITION BY expressions of a window spec.
- *
- * @internal
- */
+/** @internal */
 final readonly class WindowPartitionHost implements ExpressionListHostInterface
 {
     public function __construct(
-        /** Where the finished spec goes. */
         public WindowSpecHostInterface $host,
-        /** The spec read so far. */
         public WindowSpecContext $spec,
     ) {}
 

@@ -9,19 +9,12 @@ use Bleksak\SqliteParser\Ast\StatementInterface;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A statement of a trigger body is being read. Every token goes
- * to the statement's own machine; the semicolon that terminates it
- * closes it and returns to the body.
- */
+/** @api */
 final class TriggerStatement implements StateInterface
 {
     public function __construct(
-        /** The trigger read so far. */
         public TriggerContext $trigger,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The state of the statement being read. */
         public StateInterface $inner,
     ) {}
 

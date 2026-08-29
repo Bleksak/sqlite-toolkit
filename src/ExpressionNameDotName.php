@@ -8,21 +8,13 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api Two parts of a qualified column reference have been consumed.
- * A second dot makes it the "db.table.column" form; anything else
- * settles it as "table.column" and continues in operator position.
- */
+/** @api */
 final class ExpressionNameDotName implements StateInterface
 {
     public function __construct(
-        /** The operand and operator stacks read so far. */
         public ExpressionStack $stack,
-        /** Where the finished expression goes. */
         public ExpressionHostInterface $host,
-        /** The name token before the dot. */
         public Token $first,
-        /** The name token after the dot. */
         public Token $second,
     ) {}
 
@@ -48,7 +40,6 @@ final class ExpressionNameDotName implements StateInterface
         return $this->settled()->build();
     }
 
-    /** The operator-position state this two-part path reaches. */
     private function settled(): ExpressionOperator
     {
         $this->stack->pushOperand(ExpressionPath::path(

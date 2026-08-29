@@ -8,19 +8,12 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The ON of a referential action has been consumed; DELETE,
- * UPDATE or INSERT is expected. The INSERT form is accepted and has
- * no effect.
- */
+/** @api */
 final class ReferencesOn implements StateInterface
 {
     public function __construct(
-        /** Where the finished clause goes. */
         public ReferencesHostInterface $host,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The clause read so far. */
         public ForeignKeyContext $key,
     ) {}
 

@@ -8,16 +8,11 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api The target table of an UPDATE has been consumed; SET is
- * expected.
- */
+/** @api */
 final class UpdateTarget implements StateInterface
 {
     public function __construct(
-        /** The clauses of the UPDATE read so far. */
         public UpdateContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

@@ -9,14 +9,7 @@ use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
 use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\Select;
 
-/**
- * One definition of a WITH clause as it is being assembled. It starts
- * at its name, so the name is there from the first state that carries
- * one; the column list and the materialization hint are genuinely
- * optional.
- *
- * @internal
- */
+/** @internal */
 final readonly class CteDefinitionContext
 {
     /** @param list<Name> $columns */

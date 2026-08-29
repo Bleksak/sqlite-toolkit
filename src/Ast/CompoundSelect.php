@@ -7,9 +7,7 @@ namespace Bleksak\SqliteParser\Ast;
 final readonly class CompoundSelect extends AbstractAstNode implements
     SelectOpInterface
 {
-    /**
-     * @param list<CompoundTerm> $terms
-     */
+    /** @param list<CompoundTerm> $terms */
     public function __construct(
         public SelectOpInterface $first,
         public array $terms,
@@ -19,9 +17,7 @@ final readonly class CompoundSelect extends AbstractAstNode implements
         parent::__construct($start, $end);
     }
 
-    /**
-     * @param list<CompoundTerm> $terms
-     */
+    /** @param list<CompoundTerm> $terms */
     public static function create(
         SelectOpInterface $first,
         array $terms = [],
@@ -29,11 +25,6 @@ final readonly class CompoundSelect extends AbstractAstNode implements
         return new self(first: $first, terms: $terms, start: 0, end: 0);
     }
 
-    /**
-     * A compound takes its result columns from the first arm: the
-     * later arms must match it in count, and SQLite names the result
-     * after the first.
-     */
     #[\Override]
     public function columns(): array
     {

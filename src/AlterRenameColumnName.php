@@ -9,18 +9,12 @@ use Bleksak\SqliteParser\Ast\Name;
 use Bleksak\SqliteParser\Ast\RenameColumnAction;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api ALTER TABLE … RENAME COLUMN … TO has been consumed; the new
- * column name is expected.
- */
+/** @api */
 final class AlterRenameColumnName implements StateInterface
 {
     public function __construct(
-        /** The ALTER TABLE read so far. */
         public AlterContext $context,
-        /** Offset just after the last consumed token. */
         public int $end,
-        /** The column name. */
         public Name $column,
     ) {}
 

@@ -8,24 +8,15 @@ use Bleksak\SqliteParser\Ast\AbstractAstNode;
 use Bleksak\SqliteParser\Lexer\Enum\TokenKind;
 use Bleksak\SqliteParser\Lexer\Token;
 
-/**
- * @api A from-term source is expected: a table name, possibly
- * database-qualified or a table-valued function, or a parenthesis
- * holding a select or a join.
- */
+/** @api */
 final class FromStart implements StateInterface
 {
     /** @param list<FromTermContext> $terms */
     public function __construct(
-        /** Where the finished list goes. */
         public FromListHostInterface $host,
-        /** The terms completed so far. */
         public array $terms,
-        /** Numbers the bound parameters of the statement. */
         public ParameterNumbering $numbering,
-        /** The join that attaches this term; null for the first. */
         public ?JoinContext $join,
-        /** Offset just after the last consumed token. */
         public int $end,
     ) {}
 

@@ -39,30 +39,11 @@ use Bleksak\SqliteParser\QueryBuilder\InsertBuilder;
 use Bleksak\SqliteParser\QueryBuilder\SelectBuilder;
 use Bleksak\SqliteParser\QueryBuilder\UpdateBuilder;
 
-/**
- * Entry point for building SQL statements.
- *
- * The five common statement types return fluent builders; everything
- * else is available as a one-shot method that returns the built
- * statement.
- *
- *   Query::select('a', 'b')
- *       ->from('t')
- *       ->where(col('a')->gt(1))
- *       ->toQuery();
- *
- *   Query::insertOrReplace('users')
- *       ->columns('id', 'name')
- *       ->values(1, 'Alice')
- *       ->build();
- */
 final class Query
 {
     private function __construct() {}
 
-    /**
-     * @param mixed ...$items
-     */
+    /** @param mixed ...$items */
     public static function select(mixed ...$items): SelectBuilder
     {
         return SelectBuilder::create(...$items);
@@ -76,9 +57,6 @@ final class Query
         return InsertBuilder::create($table, $db, $policy);
     }
 
-    /**
-     * INSERT OR REPLACE.
-     */
     public static function insertOrReplace(
         string $table,
         ?string $db = null,
@@ -116,9 +94,7 @@ final class Query
         return CreateTableBuilder::create($name, $db, $temp, $ifNotExists);
     }
 
-    /**
-     * @param list<string|Name> $columns
-     */
+    /** @param list<string|Name> $columns */
     public static function createIndex(
         string $name,
         string $table,
@@ -187,9 +163,7 @@ final class Query
         );
     }
 
-    /**
-     * @param list<(AbstractAstNode&StatementInterface)|string> $body
-     */
+    /** @param list<(AbstractAstNode&StatementInterface)|string> $body */
     public static function createTrigger(
         string $name,
         TriggerEvent $event,
@@ -302,9 +276,6 @@ final class Query
         return ReleaseSavepoint::create(name: $name);
     }
 
-    /**
-     * EXPLAIN [QUERY PLAN] of a statement or SQL string.
-     */
     public static function explain(
         (AbstractAstNode&StatementInterface)|string $statement,
         bool $queryPlan = false,
