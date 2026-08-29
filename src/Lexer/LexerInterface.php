@@ -15,4 +15,6 @@ interface LexerInterface
 
     /** @return \Generator<int, TokenChunk, mixed, mixed> */
     public function scan(): \Generator;
+
+    public function nextChunk(): ?TokenChunk;
 }

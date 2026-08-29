@@ -191,6 +191,26 @@ final class Lexer implements LexerInterface
     #[\Override]
     public function scan(): \Generator
     {
+        while (($chunk = $this->nextChunk()) !== null) {
+            yield $chunk;
+        }
+    }
+
+    /** How far along the input the last chunk got. */
+    private int $pos = -1;
+
+    /** The kind before it, which a context keyword needs to see. */
+    private int $prevKind = Token::KIND_IDENTIFIER;
+
+    /**
+     * The next run of tokens, or null once the input is read.
+     *
+     * Not a generator: the whole scan below is a quarter of a parse, and
+     * a generator body is not somewhere the JIT does its best work.
+     */
+    #[\Override]
+    public function nextChunk(): ?TokenChunk
+    {
         /** @var array<string, int>|null $scanners */
         static $scanners = null;
         $scanners ??= self::scanners();
@@ -200,8 +220,12 @@ final class Lexer implements LexerInterface
 
         $sql = $this->sql;
         $len = \strlen($sql);
-        $pos = 0;
-        $prevKind = Token::KIND_IDENTIFIER;
+        $pos = $this->pos;
+        $prevKind = $this->prevKind;
+
+        if ($pos < 0) {
+            $pos = \strncmp($sql, "\xEF\xBB\xBF", 3) === 0 ? 3 : 0;
+        }
         /** @var list<Token::KIND_*> $kinds */
         $kinds = [];
         /** @var list<string> $texts */
@@ -211,10 +235,6 @@ final class Lexer implements LexerInterface
         /** @var list<int> $ends */
         $ends = [];
         $count = 0;
-
-        if (\strncmp($sql, "\xEF\xBB\xBF", 3) === 0) {
-            $pos = 3;
-        }
 
         while ($pos < $len) {
             $c = $sql[$pos];
@@ -366,19 +386,19 @@ final class Lexer implements LexerInterface
             $ends[$count] = $pos;
 
             if (++$count === self::CHUNK_SIZE) {
-                yield new TokenChunk($kinds, $texts, $starts, $ends, $count);
+                $this->pos = $pos;
+                $this->prevKind = $prevKind;
 
-                $kinds = [];
-                $texts = [];
-                $starts = [];
-                $ends = [];
-                $count = 0;
+                return new TokenChunk($kinds, $texts, $starts, $ends, $count);
             }
         }
 
-        if ($count !== 0) {
-            yield new TokenChunk($kinds, $texts, $starts, $ends, $count);
-        }
+        $this->pos = $pos;
+        $this->prevKind = $prevKind;
+
+        return $count === 0
+            ? null
+            : new TokenChunk($kinds, $texts, $starts, $ends, $count);
     }
 
     private function scanWord(

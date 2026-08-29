@@ -21,7 +21,9 @@ final class Parser implements ParserInterface
         /** @var StateInterface $state */
         $state = new EmptyQuery();
 
-        foreach (new Lexer($sql)->scan() as $chunk) {
+        $lexer = new Lexer($sql);
+
+        while (($chunk = $lexer->nextChunk()) !== null) {
             $kinds = $chunk->kinds;
             $texts = $chunk->texts;
             $starts = $chunk->starts;
