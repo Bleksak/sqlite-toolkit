@@ -8,14 +8,15 @@ namespace Bleksak\SqliteParser\Ast;
 abstract class AbstractAstNode
 {
     /**
-     * Declared here but written by each node's own constructor, which is
-     * what protected(set) is for: passing them up to a constructor here
-     * would be a call per node, and a statement is a few dozen nodes.
-     * Nothing outside the hierarchy can write them.
+     * Declared here and written by each node's own constructor. Passing
+     * them up to a constructor here would be a call per node and a
+     * statement is a few dozen nodes; declaring them again on each node
+     * would leave the slots here allocated and unused; and an asymmetric
+     * setter would put a visibility check on every write.
      */
-    public protected(set) int $start;
+    public int $start;
 
-    public protected(set) int $end;
+    public int $end;
 
     abstract public function toQuery(string $indent = '    '): string;
 
