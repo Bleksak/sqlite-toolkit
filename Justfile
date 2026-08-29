@@ -27,7 +27,7 @@ bench rounds = "15":
 # The same benchmark under the settings a long-running process can have:
 # the tracing JIT, and the parser preloaded so the optimiser can resolve
 # one class's constants while compiling another. Worth 14% and 10% on
-# their own and 26% together, which is 364 ms to 266 ms here. Both want a
+# their own and a third together, which is 329 ms to 219 ms here. Both want a
 # process that serves more than one thing: preloading costs about 17 ms
 # of startup that a one-shot script never gets back, and compiling on
 # the first call rather than the hundred and twenty-eighth is 3% here
