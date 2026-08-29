@@ -6,7 +6,10 @@ namespace Bleksak\SqliteParser\Ast;
 
 use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
 use Bleksak\SqliteParser\Ast\Enum\Distinct;
+use Bleksak\SqliteParser\CachedParser;
+use Bleksak\SqliteParser\MemoryAstCache;
 use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteParser\ParserInterface;
 
 /**
  * Scalar-to-node coercion used by the ::create() factories. Strings are
@@ -63,7 +66,7 @@ final class Coerce
     /** An expression parsed from its SQL text. */
     private static function exprFromSql(string $sql): AbstractExpr
     {
-        $expr = self::only(new Parser()->parse($sql), $sql);
+        $expr = self::only(self::parser()->parse($sql), $sql);
 
         if (!$expr instanceof AbstractExpr) {
             throw new \InvalidArgumentException(\sprintf(
@@ -200,7 +203,7 @@ final class Coerce
             return $value;
         }
 
-        $statement = self::only(new Parser()->parse($value), $value);
+        $statement = self::only(self::parser()->parse($value), $value);
 
         if (!$statement instanceof StatementInterface) {
             throw new \InvalidArgumentException(\sprintf(
@@ -269,5 +272,18 @@ final class Coerce
     public static function statements(array $values): array
     {
         return \array_values(\array_map(self::statement(...), $values));
+    }
+
+    /**
+     * The parser the coercions use, with a cache in front of it: the
+     * fragments a query builder hands over are column names, table
+     * names and small conditions, and an application builds the same
+     * query shapes over and over.
+     */
+    private static function parser(): ParserInterface
+    {
+        static $parser = null;
+
+        return $parser ??= new CachedParser(new Parser(), new MemoryAstCache());
     }
 }
