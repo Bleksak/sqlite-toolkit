@@ -15,11 +15,9 @@ final readonly class Parameter extends AbstractExpr
         public string $prefix,
         public string $name,
         public ?int $index,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @return list<self> */
     #[\Override]

@@ -10,11 +10,9 @@ final readonly class ConstraintNamed extends AbstractAstNode implements
     public function __construct(
         public Name $name,
         public ColumnConstraintInterface $constraint,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         string|Name $name,

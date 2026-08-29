@@ -9,11 +9,9 @@ final readonly class Limit extends AbstractAstNode
     public function __construct(
         public AbstractExpr $count,
         public ?AbstractExpr $offset,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         string|int|float|AbstractExpr $count,

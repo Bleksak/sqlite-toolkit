@@ -17,11 +17,9 @@ final readonly class ForeignKeyColumnConstraint extends
         public ?ForeignKeyAction $onUpdate,
         public bool $deferrable,
         public bool $initiallyDeferred,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<string|Name> $refColumns */
     public static function create(

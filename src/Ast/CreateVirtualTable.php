@@ -17,11 +17,9 @@ final readonly class CreateVirtualTable extends AbstractAstNode implements
         public bool $ifNotExists,
         public Name $module,
         public array $args,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<VirtualTableArgument> $args */
     public static function create(

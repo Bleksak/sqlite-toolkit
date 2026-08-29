@@ -12,11 +12,9 @@ final readonly class Select extends AbstractAstNode implements
         public array $ctes,
         public bool $recursive,
         public SelectOpInterface $body,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<Cte> $ctes */
     public static function create(

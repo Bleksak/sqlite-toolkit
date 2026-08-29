@@ -15,11 +15,9 @@ final readonly class WindowSpec extends AbstractAstNode
         public array $partitionBy,
         public array $orderBy,
         public ?Frame $frame,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /**
      * @param list<string|int|float|AbstractExpr> $partitionBy

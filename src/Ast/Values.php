@@ -9,11 +9,9 @@ final readonly class Values extends AbstractAstNode implements SelectOpInterface
     /** @param list<list<AbstractExpr>> $rows */
     public function __construct(
         public array $rows,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<list<string|int|float|AbstractExpr>> $rows */
     public static function create(array $rows = []): self

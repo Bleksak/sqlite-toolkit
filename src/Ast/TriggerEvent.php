@@ -12,11 +12,9 @@ final readonly class TriggerEvent extends AbstractAstNode
     public function __construct(
         public TriggerEventKind $kind,
         public array $columns,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<string|Name> $columns */
     public static function create(

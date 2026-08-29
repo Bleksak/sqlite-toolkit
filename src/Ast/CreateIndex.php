@@ -16,11 +16,9 @@ final readonly class CreateIndex extends AbstractAstNode implements
         public Name $table,
         public array $columns,
         public ?AbstractExpr $where,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<string|int|float|AbstractExpr|SortItem> $columns */
     public static function create(

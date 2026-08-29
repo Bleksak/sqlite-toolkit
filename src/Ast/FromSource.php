@@ -18,11 +18,9 @@ final readonly class FromSource extends AbstractAstNode
         public array $funcArgs,
         public ?Select $select,
         public array $parenTerms,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /**
      * @param list<string|int|float|AbstractExpr> $funcArgs

@@ -11,11 +11,9 @@ final readonly class FrameBound extends AbstractAstNode
     public function __construct(
         public FrameBoundKind $kind,
         public ?AbstractExpr $expr,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         FrameBoundKind $kind,

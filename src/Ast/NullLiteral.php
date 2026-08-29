@@ -6,10 +6,10 @@ namespace Bleksak\SqliteParser\Ast;
 
 final readonly class NullLiteral extends AbstractExpr
 {
-    public function __construct(int $start, int $end)
-    {
-        parent::__construct($start, $end);
-    }
+    public function __construct(
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(): self
     {

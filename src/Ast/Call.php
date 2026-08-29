@@ -21,11 +21,9 @@ final readonly class Call extends AbstractExpr
         public array $orderBy,
         public ?AbstractExpr $filter,
         public ?AbstractAstNode $window,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /**
      * @param list<string|int|float|AbstractExpr> $args

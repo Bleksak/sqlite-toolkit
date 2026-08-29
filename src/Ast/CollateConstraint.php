@@ -9,11 +9,9 @@ final readonly class CollateConstraint extends AbstractAstNode implements
 {
     public function __construct(
         public Name $collation,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(string|Name $collation): self
     {

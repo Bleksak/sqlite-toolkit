@@ -10,11 +10,9 @@ final readonly class RenameColumnAction extends AbstractAstNode implements
     public function __construct(
         public Name $oldName,
         public Name $newName,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         string|Name $oldName,

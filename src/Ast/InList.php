@@ -9,11 +9,9 @@ final readonly class InList extends AbstractAstNode implements InRhsInterface
     /** @param list<AbstractExpr> $items */
     public function __construct(
         public array $items,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<string|int|float|AbstractExpr> $items */
     public static function create(array $items = []): self

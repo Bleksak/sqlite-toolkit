@@ -9,11 +9,9 @@ final readonly class DefaultConstraint extends AbstractAstNode implements
 {
     public function __construct(
         public AbstractExpr $value,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(string|int|float|AbstractExpr $value): self
     {

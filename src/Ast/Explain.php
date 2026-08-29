@@ -10,11 +10,9 @@ final readonly class Explain extends AbstractAstNode implements
     public function __construct(
         public bool $queryPlan,
         public AbstractAstNode&StatementInterface $statement,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         string|(AbstractAstNode&StatementInterface) $statement,

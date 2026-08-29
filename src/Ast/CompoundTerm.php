@@ -11,11 +11,9 @@ final readonly class CompoundTerm extends AbstractAstNode
     public function __construct(
         public CompoundOp $op,
         public SelectOpInterface $select,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         CompoundOp $op,

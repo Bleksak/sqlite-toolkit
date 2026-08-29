@@ -10,11 +10,9 @@ final readonly class SetItem extends AbstractAstNode
     public function __construct(
         public array $columns,
         public AbstractExpr $value,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<string|Name> $columns */
     public static function create(

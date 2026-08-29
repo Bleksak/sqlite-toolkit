@@ -11,11 +11,9 @@ final readonly class Upsert extends AbstractAstNode
         public array $target,
         public ?AbstractExpr $targetWhere,
         public UpsertActionInterface $action,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<string|int|float|AbstractExpr|SortItem> $target */
     public static function create(

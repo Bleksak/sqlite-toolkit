@@ -9,11 +9,9 @@ final readonly class Vector extends AbstractExpr
     /** @param list<AbstractExpr> $items size ≥ 2 */
     public function __construct(
         public array $items,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     /** @param list<string|int|float|AbstractExpr> $items */
 

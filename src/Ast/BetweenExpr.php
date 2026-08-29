@@ -11,11 +11,9 @@ final readonly class BetweenExpr extends AbstractExpr
         public AbstractExpr $low,
         public AbstractExpr $high,
         public bool $not,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         string|int|float|AbstractExpr $expr,

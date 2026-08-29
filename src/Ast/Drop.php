@@ -13,11 +13,9 @@ final readonly class Drop extends AbstractAstNode implements StatementInterface
         public Name $name,
         public ?Name $db,
         public bool $ifExists,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         DropKind $kind,

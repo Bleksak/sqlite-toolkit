@@ -9,11 +9,9 @@ final readonly class CollateExpr extends AbstractExpr
     public function __construct(
         public AbstractExpr $expr,
         public Name $collation,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         string|int|float|AbstractExpr $expr,

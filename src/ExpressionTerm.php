@@ -51,12 +51,12 @@ final class ExpressionTerm
     ): AbstractExpr {
         return match ($token->kind) {
             Token::KIND_INTEGER => new IntegerLiteral(
-                value: \str_replace('_', '', $token->text),
+                value: $token->text,
                 start: $token->start,
                 end: $token->end,
             ),
             Token::KIND_REAL => new FloatLiteral(
-                value: \str_replace('_', '', $token->text),
+                value: $token->text,
                 start: $token->start,
                 end: $token->end,
             ),

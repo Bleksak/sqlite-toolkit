@@ -12,11 +12,9 @@ final readonly class BinaryExpr extends AbstractExpr
         public BinaryOperator $op,
         public AbstractExpr $left,
         public AbstractExpr $right,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         BinaryOperator $op,

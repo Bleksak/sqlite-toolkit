@@ -13,11 +13,9 @@ final readonly class PrimaryKeyConstraint extends AbstractAstNode implements
         public bool $desc,
         public ?ConflictPolicy $onConflict,
         public bool $autoincrement,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(
         bool $desc = false,

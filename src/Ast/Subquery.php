@@ -8,11 +8,9 @@ final readonly class Subquery extends AbstractExpr
 {
     public function __construct(
         public Select $select,
-        int $start,
-        int $end,
-    ) {
-        parent::__construct($start, $end);
-    }
+        public int $start,
+        public int $end,
+    ) {}
 
     public static function create(Select $select): self
     {
