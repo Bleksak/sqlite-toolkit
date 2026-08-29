@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Bleksak\SqliteParser\Tests;
 
+use Bleksak\SqliteParser\Ast\Parameter;
+use Bleksak\SqliteParser\Ast\Select;
+use Bleksak\SqliteParser\Ast\SingleSelect;
+use Bleksak\SqliteParser\Parser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SQLite3;
@@ -83,6 +87,86 @@ final class EngineCrossCheckTest extends TestCase
             self::prepareOk($sql),
             "engine rejected a statement our parser accepts: {$sql}",
         );
+    }
+
+    /**
+     * The indices SQLite gives bound parameters, which the accept and
+     * reject checks above say nothing about: a statement can parse and
+     * still number its parameters differently from the engine, and a
+     * caller binding by index would then bind to the wrong place.
+     *
+     * @return iterable<string, array{0: string}>
+     */
+    public static function parameterProvider(): iterable
+    {
+        yield 'positional in order' => ['SELECT ?, ?, ?'];
+        yield 'explicit number then positional' => ['SELECT ?2, ?'];
+        yield 'explicit numbers out of order' => ['SELECT ?, ?3, ?, ?2'];
+        yield 'the same explicit number twice' => ['SELECT ?1, ?1'];
+        yield 'a name repeated' => ['SELECT :a, ?, :a'];
+        yield 'every prefix' => ['SELECT :a, @b, $c, #d'];
+        // The prefix belongs to the name: three parameters, not one.
+        yield 'the same word under three prefixes' => ['SELECT :a, @a, $a'];
+        yield 'a repeat and a different prefix' => ['SELECT :a, :a, @a'];
+        // Names are compared as written.
+        yield 'names differing only in case' => ['SELECT :a, :A'];
+        // Only "?" carries a number; ":5" is a name spelled with a digit.
+        yield 'a name that looks like a number' => ['SELECT :5, ?'];
+        yield 'everything at once' => ['SELECT ?, ?, ?5, ?, :x, :x'];
+    }
+
+    #[DataProvider('parameterProvider')]
+    public function testParameterIndicesMatchTheEngine(string $sql): void
+    {
+        $statement = new Parser()->parse($sql)[0];
+
+        self::assertInstanceOf(Select::class, $statement);
+
+        $body = $statement->body;
+
+        self::assertInstanceOf(SingleSelect::class, $body);
+
+        $ours = [];
+
+        foreach ($body->items as $item) {
+            $expr = $item->expr;
+
+            self::assertInstanceOf(Parameter::class, $expr);
+
+            $ours[] = $expr->index;
+        }
+
+        // Ask the engine the same question by binding each index to its
+        // own number and reading back which column it landed in.
+        $db = new SQLite3(':memory:');
+        /** @var SQLite3Stmt|false $prepared */
+        $prepared = self::quietly(
+            static fn(): SQLite3Stmt|false => $db->prepare($sql),
+        );
+
+        self::assertInstanceOf(SQLite3Stmt::class, $prepared);
+
+        for ($index = 1; $index <= $prepared->paramCount(); $index++) {
+            $prepared->bindValue($index, $index, SQLITE3_INTEGER);
+        }
+
+        $result = $prepared->execute();
+
+        self::assertNotFalse($result);
+
+        $row = $result->fetchArray(SQLITE3_NUM);
+
+        self::assertIsArray($row);
+
+        $engine = \array_map(\intval(...), \array_values($row));
+
+        self::assertSame(
+            $engine,
+            $ours,
+            "parameter indices differ for: {$sql}",
+        );
+
+        $db->close();
     }
 
     #[DataProvider('invalidProvider')]

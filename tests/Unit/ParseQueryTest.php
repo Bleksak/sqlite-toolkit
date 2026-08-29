@@ -4164,6 +4164,10 @@ final class ParseQueryTest extends TestCase
             'SELECT a FROM t WHERE ((a = 1',
         ];
         yield 'bare cast keyword is not a column' => ['SELECT cast FROM t'];
+        // Parameters are numbered from one. The engine's upper bound is
+        // a configurable build limit and is not enforced here, but zero
+        // is out of range in every build there is.
+        yield 'parameter number zero' => ['SELECT ?0 FROM t'];
         yield 'star with args in call' => ['SELECT f(*, a) FROM t'];
         yield 'comma after distinct call arg' => [
             'SELECT count(DISTINCT a, b) FROM t',
