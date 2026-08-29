@@ -59,6 +59,6 @@ final class ExpressionInTable implements StateInterface
             null,
         ));
 
-        return $this->stack->operator($this->table->end);
+        return new ExpressionOperator($this->stack, $this->table->end);
     }
 }

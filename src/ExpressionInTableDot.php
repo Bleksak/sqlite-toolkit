@@ -32,7 +32,7 @@ final class ExpressionInTableDot implements StateInterface
             $this->db,
         ));
 
-        return $this->stack->operator($token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

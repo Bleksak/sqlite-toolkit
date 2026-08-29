@@ -33,8 +33,9 @@ final readonly class AttachKeyHost implements ExpressionHostInterface
         Name $alias,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionStack(
-            new self($start, $filename, $alias),
-        )->operand($end);
+        return new ExpressionOperand(
+            new ExpressionStack(new self($start, $filename, $alias)),
+            $end,
+        );
     }
 }

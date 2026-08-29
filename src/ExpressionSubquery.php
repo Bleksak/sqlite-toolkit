@@ -31,7 +31,7 @@ final class ExpressionSubquery implements StateInterface
             end: $token->end,
         ));
 
-        return $this->stack->operator($token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

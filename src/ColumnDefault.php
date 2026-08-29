@@ -23,14 +23,17 @@ final class ColumnDefault implements StateInterface
     public function next(Token $token): StateInterface
     {
         if ($token->kind === Token::KIND_LEFT_PAREN) {
-            return new ExpressionStack(
-                new ColumnDefaultHost(
-                    $this->host,
-                    $this->column,
-                    $this->constraintStart,
+            return new ExpressionOperand(
+                new ExpressionStack(
+                    new ColumnDefaultHost(
+                        $this->host,
+                        $this->column,
+                        $this->constraintStart,
+                    ),
+                    $this->column->numbering,
                 ),
-                $this->column->numbering,
-            )->operand($token->end);
+                $token->end,
+            );
         }
 
         if (

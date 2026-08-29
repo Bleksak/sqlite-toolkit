@@ -38,17 +38,18 @@ final class WindowFrameBound implements StateInterface
             );
         }
 
-        return new ExpressionStack(
-            new WindowFrameExpressionHost(
-                $this->host,
-                $this->spec,
-                $this->between,
-                $this->second,
+        return new ExpressionOperand(
+            new ExpressionStack(
+                new WindowFrameExpressionHost(
+                    $this->host,
+                    $this->spec,
+                    $this->between,
+                    $this->second,
+                ),
+                $this->spec->numbering,
             ),
-            $this->spec->numbering,
-        )
-            ->operand($this->spec->start)
-            ->next($token);
+            $this->spec->start,
+        )->next($token);
     }
 
     #[\Override]

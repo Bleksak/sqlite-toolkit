@@ -29,7 +29,7 @@ final class ExpressionNameDotNameDot implements StateInterface
             $token,
         ));
 
-        return $this->stack->operator($token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

@@ -80,6 +80,6 @@ final class ExpressionCallClosed implements StateInterface
     {
         $this->stack->pushOperand($this->call);
 
-        return $this->stack->operator($this->call->end);
+        return new ExpressionOperator($this->stack, $this->call->end);
     }
 }

@@ -28,15 +28,18 @@ final class InsertUpsertSet extends AbstractStatement
     public function next(Token $token): StateInterface
     {
         if ($token->kind === Token::KIND_WHERE && $this->where === null) {
-            return new ExpressionStack(
-                new UpsertUpdateWhereHost(
-                    $this->context,
-                    $this->upsert,
-                    $this->sets,
-                    $this->setEnd,
+            return new ExpressionOperand(
+                new ExpressionStack(
+                    new UpsertUpdateWhereHost(
+                        $this->context,
+                        $this->upsert,
+                        $this->sets,
+                        $this->setEnd,
+                    ),
+                    $this->context->numbering,
                 ),
-                $this->context->numbering,
-            )->operand($token->end);
+                $token->end,
+            );
         }
 
         return $this->done()->next($token);

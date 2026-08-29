@@ -39,13 +39,13 @@ final class ExpressionIs implements StateInterface
     {
         $this->stack->pushPostfixIs(IsMode::IsNull, $token->end);
 
-        return $this->stack->operator($token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     private function operand(Token $token): StateInterface
     {
         $this->stack->pushOperator(new PendingIs(IsMode::Is));
 
-        return $this->stack->operand($this->end)->next($token);
+        return new ExpressionOperand($this->stack, $this->end)->next($token);
     }
 }

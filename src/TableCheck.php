@@ -22,10 +22,13 @@ final class TableCheck implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionStack(
-            new TableCheckHost($this->body, $this->constraintStart),
-            $this->body->create->numbering,
-        )->operand($token->end);
+        return new ExpressionOperand(
+            new ExpressionStack(
+                new TableCheckHost($this->body, $this->constraintStart),
+                $this->body->create->numbering,
+            ),
+            $token->end,
+        );
     }
 
     #[\Override]

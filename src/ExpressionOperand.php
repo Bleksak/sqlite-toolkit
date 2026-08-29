@@ -110,7 +110,7 @@ final class ExpressionOperand implements StateInterface
             $this->stack->numbering,
         ));
 
-        return $this->stack->operator($token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]
@@ -123,7 +123,7 @@ final class ExpressionOperand implements StateInterface
     {
         $this->stack->pushPrefix(new PendingUnary($op, $token->start));
 
-        return $this->stack->operand($token->end);
+        return new self($this->stack, $token->end);
     }
 
     private function star(Token $token): StateInterface
@@ -142,6 +142,6 @@ final class ExpressionOperand implements StateInterface
     {
         $this->stack->openFrame($token->start);
 
-        return $this->stack->operand($token->end);
+        return new self($this->stack, $token->end);
     }
 }

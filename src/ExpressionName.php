@@ -49,6 +49,6 @@ final class ExpressionName implements StateInterface
     {
         $this->stack->pushOperand(ExpressionPath::name($this->name));
 
-        return $this->stack->operator($this->name->end);
+        return new ExpressionOperator($this->stack, $this->name->end);
     }
 }

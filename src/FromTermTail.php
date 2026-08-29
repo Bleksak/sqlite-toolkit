@@ -39,16 +39,19 @@ final class FromTermTail
     ): StateInterface {
         $join = self::joined($state, $token);
 
-        return new ExpressionStack(
-            new FromOnHost(
-                $state->host,
-                $state->terms,
-                $state->pending,
-                $join,
+        return new ExpressionOperand(
+            new ExpressionStack(
+                new FromOnHost(
+                    $state->host,
+                    $state->terms,
+                    $state->pending,
+                    $join,
+                    $state->numbering,
+                ),
                 $state->numbering,
             ),
-            $state->numbering,
-        )->operand($token->end);
+            $token->end,
+        );
     }
 
     private static function using(

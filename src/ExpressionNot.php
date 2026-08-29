@@ -19,7 +19,7 @@ final class ExpressionNot implements StateInterface
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        $operator = $this->stack->operator($this->end);
+        $operator = new ExpressionOperator($this->stack, $this->end);
 
         return match ($token->kind) {
             Token::KIND_NULL => $operator->postfix(IsMode::NotNull, $token),

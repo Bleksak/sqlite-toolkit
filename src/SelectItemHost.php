@@ -55,9 +55,9 @@ final readonly class SelectItemHost implements StarHostInterface
         SelectContext $context,
         int $end,
     ): ExpressionOperand {
-        return new ExpressionStack(
-            new self($context),
-            $context->numbering,
-        )->operand($end);
+        return new ExpressionOperand(
+            new ExpressionStack(new self($context), $context->numbering),
+            $end,
+        );
     }
 }
