@@ -17,7 +17,7 @@ final class ExpressionCaseOperand extends AbstractExpressionCase
         }
 
         return $this->branch(
-            new ExpressionCaseWhenHost($this->stack, $this->host, $this->case),
+            new ExpressionCaseWhenHost($this->stack, $this->case),
             $token->end,
         );
     }

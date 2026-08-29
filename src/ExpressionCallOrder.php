@@ -12,7 +12,6 @@ final class ExpressionCallOrder implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CallFrame $frame,
         public int $end,
     ) {}
@@ -25,7 +24,7 @@ final class ExpressionCallOrder implements StateInterface
         }
 
         return SortItemHost::begin(
-            new ExpressionCallSortHost($this->stack, $this->host, $this->frame),
+            new ExpressionCallSortHost($this->stack, $this->frame),
             [],
             $this->stack->numbering,
             $token->end,

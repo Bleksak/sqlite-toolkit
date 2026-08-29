@@ -13,25 +13,24 @@ final class ExpressionCall
 
     public static function close(
         ExpressionStack $stack,
-        ExpressionHostInterface $host,
         CallFrame $frame,
         Token $token,
     ): StateInterface {
         $stack->closeFrame(empty: true);
 
-        return self::closed($stack, $host, $frame, $token);
+        return self::closed($stack, $frame, $token);
     }
 
     public static function closed(
         ExpressionStack $stack,
-        ExpressionHostInterface $host,
         CallFrame $frame,
         Token $token,
     ): StateInterface {
         $call = ExpressionFrameBuilder::call($frame, $token->end);
+        $host = $stack->host;
 
         return $host instanceof CallHostInterface
             ? $host->completeCall($call)
-            : new ExpressionCallClosed($stack, $host, $call);
+            : new ExpressionCallClosed($stack, $call);
     }
 }

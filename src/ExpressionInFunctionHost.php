@@ -15,7 +15,6 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public AbstractExpr $left,
         public bool $not,
         public Token $table,
@@ -47,23 +46,24 @@ final readonly class ExpressionInFunctionHost implements CallHostInterface
             end: $call->end,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $call->end);
+        return new ExpressionOperator($this->stack, $call->end);
     }
 
     public static function begin(
         ExpressionStack $stack,
-        ExpressionHostInterface $host,
         AbstractExpr $left,
         bool $not,
         Token $table,
         ?Token $db,
         Token $paren,
     ): ExpressionCallOpen {
-        $inner = new ExpressionStack($stack->numbering);
+        $inner = new ExpressionStack(
+            new self($stack, $left, $not, $table, $db),
+            $stack->numbering,
+        );
 
         return new ExpressionCallOpen(
             $inner,
-            new self($stack, $host, $left, $not, $table, $db),
             $inner->openCallFrame($paren->start, new CallContext($table)),
             $paren->end,
         );

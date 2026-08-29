@@ -29,11 +29,13 @@ final class CreateIndexComplete extends AbstractStatement
     {
         if ($token->kind === Token::KIND_WHERE && $this->where === null) {
             return new ExpressionOperand(
-                new ExpressionStack($this->context->numbering),
-                new CreateIndexWhereHost(
-                    $this->context,
-                    $this->table,
-                    $this->columns,
+                new ExpressionStack(
+                    new CreateIndexWhereHost(
+                        $this->context,
+                        $this->table,
+                        $this->columns,
+                    ),
+                    $this->context->numbering,
                 ),
                 $token->end,
             );

@@ -11,7 +11,6 @@ final readonly class ExpressionCaseElseHost implements ExpressionHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CaseContext $case,
     ) {}
 
@@ -20,7 +19,6 @@ final readonly class ExpressionCaseElseHost implements ExpressionHostInterface
     {
         return new ExpressionCaseElseResult(
             $this->stack,
-            $this->host,
             $this->case->withElse($expr),
         );
     }

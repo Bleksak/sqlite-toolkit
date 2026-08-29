@@ -50,8 +50,10 @@ final readonly class SetListValueHost implements ExpressionHostInterface
         int $end,
     ): ExpressionOperand {
         return new ExpressionOperand(
-            new ExpressionStack($numbering),
-            new self($host, $numbering, $sets, $itemStart, $columns),
+            new ExpressionStack(
+                new self($host, $numbering, $sets, $itemStart, $columns),
+                $numbering,
+            ),
             $end,
         );
     }

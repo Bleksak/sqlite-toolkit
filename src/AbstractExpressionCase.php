@@ -13,7 +13,6 @@ abstract class AbstractExpressionCase implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CaseContext $case,
     ) {}
 
@@ -33,7 +32,7 @@ abstract class AbstractExpressionCase implements StateInterface
             end: $token->end,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     final protected function branch(
@@ -41,8 +40,7 @@ abstract class AbstractExpressionCase implements StateInterface
         int $end,
     ): ExpressionOperand {
         return new ExpressionOperand(
-            new ExpressionStack($this->stack->numbering),
-            $host,
+            new ExpressionStack($host, $this->stack->numbering),
             $end,
         );
     }

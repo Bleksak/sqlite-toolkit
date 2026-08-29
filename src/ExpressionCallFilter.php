@@ -13,7 +13,6 @@ final class ExpressionCallFilter implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Call $call,
     ) {}
 
@@ -24,11 +23,7 @@ final class ExpressionCallFilter implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionCallFilterWhere(
-            $this->stack,
-            $this->host,
-            $this->call,
-        );
+        return new ExpressionCallFilterWhere($this->stack, $this->call);
     }
 
     #[\Override]

@@ -14,7 +14,6 @@ final class ExpressionCallFilterClose implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Call $call,
         public AbstractExpr $filter,
     ) {}
@@ -26,11 +25,10 @@ final class ExpressionCallFilterClose implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionCallClosed(
-            $this->stack,
-            $this->host,
-            $this->call,
-        )->withFilter($this->filter, $token->end);
+        return new ExpressionCallClosed($this->stack, $this->call)->withFilter(
+            $this->filter,
+            $token->end,
+        );
     }
 
     #[\Override]

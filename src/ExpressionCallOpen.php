@@ -13,7 +13,6 @@ final class ExpressionCallOpen implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CallFrame $frame,
         public int $end,
     ) {}
@@ -24,7 +23,6 @@ final class ExpressionCallOpen implements StateInterface
         return match ($token->kind) {
             Token::KIND_RIGHT_PAREN => ExpressionCall::close(
                 $this->stack,
-                $this->host,
                 $this->frame,
                 $token,
             ),
@@ -33,15 +31,12 @@ final class ExpressionCallOpen implements StateInterface
             Token::KIND_ALL => $this->modifier(Distinct::All, $token),
             Token::KIND_ORDER => new ExpressionCallOrder(
                 $this->stack,
-                $this->host,
                 $this->frame,
                 $token->end,
             ),
-            default => new ExpressionOperand(
-                $this->stack,
-                $this->host,
-                $this->end,
-            )->next($token),
+            default => new ExpressionOperand($this->stack, $this->end)->next(
+                $token,
+            ),
         };
     }
 
@@ -55,18 +50,13 @@ final class ExpressionCallOpen implements StateInterface
     {
         $this->frame->call->star = true;
 
-        return new ExpressionCallStar(
-            $this->stack,
-            $this->host,
-            $this->frame,
-            $token->end,
-        );
+        return new ExpressionCallStar($this->stack, $this->frame, $token->end);
     }
 
     private function modifier(Distinct $distinct, Token $token): self
     {
         $this->frame->call->distinct = $distinct;
 
-        return new self($this->stack, $this->host, $this->frame, $token->end);
+        return new self($this->stack, $this->frame, $token->end);
     }
 }

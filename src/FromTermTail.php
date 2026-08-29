@@ -41,12 +41,14 @@ final class FromTermTail
         $join = self::joined($state, $token);
 
         return new ExpressionOperand(
-            new ExpressionStack($state->numbering),
-            new FromOnHost(
-                $state->host,
-                $state->terms,
-                $state->pending,
-                $join,
+            new ExpressionStack(
+                new FromOnHost(
+                    $state->host,
+                    $state->terms,
+                    $state->pending,
+                    $join,
+                    $state->numbering,
+                ),
                 $state->numbering,
             ),
             $token->end,

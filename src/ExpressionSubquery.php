@@ -14,7 +14,6 @@ final class ExpressionSubquery implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Select $select,
     ) {}
 
@@ -33,7 +32,7 @@ final class ExpressionSubquery implements StateInterface
             end: $token->end,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

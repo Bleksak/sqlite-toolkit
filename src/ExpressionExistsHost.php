@@ -11,18 +11,12 @@ final readonly class ExpressionExistsHost implements SelectHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
     ) {}
 
     #[\Override]
     public function completeSelect(Select $select): StateInterface
     {
-        return new ExpressionExistsClose(
-            $this->stack,
-            $this->host,
-            $this->start,
-            $select,
-        );
+        return new ExpressionExistsClose($this->stack, $this->start, $select);
     }
 }

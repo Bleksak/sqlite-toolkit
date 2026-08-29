@@ -17,6 +17,6 @@ final readonly class BareExpressionHost implements ExpressionHostInterface
 
     public static function begin(): ExpressionOperand
     {
-        return new ExpressionOperand(new ExpressionStack(), new self(), 0);
+        return new ExpressionOperand(new ExpressionStack(new self()), 0);
     }
 }

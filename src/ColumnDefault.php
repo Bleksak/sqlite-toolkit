@@ -25,11 +25,13 @@ final class ColumnDefault implements StateInterface
     {
         if ($token->kind === Token::KIND_LEFT_PAREN) {
             return new ExpressionOperand(
-                new ExpressionStack($this->column->numbering),
-                new ColumnDefaultHost(
-                    $this->host,
-                    $this->column,
-                    $this->constraintStart,
+                new ExpressionStack(
+                    new ColumnDefaultHost(
+                        $this->host,
+                        $this->column,
+                        $this->constraintStart,
+                    ),
+                    $this->column->numbering,
                 ),
                 $token->end,
             );

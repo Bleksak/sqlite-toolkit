@@ -14,18 +14,13 @@ final class ExpressionNot implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $end,
     ) {}
 
     #[\Override]
     public function next(Token $token): StateInterface
     {
-        $operator = new ExpressionOperator(
-            $this->stack,
-            $this->host,
-            $this->end,
-        );
+        $operator = new ExpressionOperator($this->stack, $this->end);
 
         return match ($token->kind) {
             Token::KIND_NULL => $operator->postfix(IsMode::NotNull, $token),

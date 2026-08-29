@@ -18,8 +18,10 @@ final class TriggerTail
         return match ($token->kind) {
             Token::KIND_FOR => new TriggerFor($trigger, $token->end),
             Token::KIND_WHEN => new ExpressionOperand(
-                new ExpressionStack($trigger->create->numbering),
-                new TriggerWhenHost($trigger),
+                new ExpressionStack(
+                    new TriggerWhenHost($trigger),
+                    $trigger->create->numbering,
+                ),
                 $token->end,
             ),
             Token::KIND_BEGIN => new TriggerBody($trigger, $token->end),

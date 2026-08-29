@@ -12,7 +12,6 @@ final class ExpressionCallStar implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CallFrame $frame,
         public int $end,
     ) {}
@@ -24,12 +23,7 @@ final class ExpressionCallStar implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return ExpressionCall::close(
-            $this->stack,
-            $this->host,
-            $this->frame,
-            $token,
-        );
+        return ExpressionCall::close($this->stack, $this->frame, $token);
     }
 
     #[\Override]

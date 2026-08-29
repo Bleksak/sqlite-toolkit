@@ -12,7 +12,6 @@ final class ExpressionNameDot implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Token $first,
         public int $end,
     ) {}
@@ -28,12 +27,7 @@ final class ExpressionNameDot implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionNameDotName(
-            $this->stack,
-            $this->host,
-            $this->first,
-            $token,
-        );
+        return new ExpressionNameDotName($this->stack, $this->first, $token);
     }
 
     #[\Override]
@@ -45,12 +39,12 @@ final class ExpressionNameDot implements StateInterface
     private function qualifiedStar(Token $token): StateInterface
     {
         if (
-            !$this->host instanceof StarHostInterface
+            !$this->stack->host instanceof StarHostInterface
             || !$this->stack->atStart()
         ) {
             throw ParseError::unexpected($token);
         }
 
-        return $this->host->qualifiedStar($this->first, $token);
+        return $this->stack->host->qualifiedStar($this->first, $token);
     }
 }

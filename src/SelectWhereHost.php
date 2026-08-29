@@ -26,8 +26,7 @@ final readonly class SelectWhereHost implements ExpressionHostInterface
         int $end,
     ): ExpressionOperand {
         return new ExpressionOperand(
-            new ExpressionStack($context->numbering),
-            new self($context),
+            new ExpressionStack(new self($context), $context->numbering),
             $end,
         );
     }

@@ -25,11 +25,13 @@ final class ColumnGeneratedAs implements StateInterface
         }
 
         return new ExpressionOperand(
-            new ExpressionStack($this->column->numbering),
-            new ColumnGeneratedHost(
-                $this->host,
-                $this->column,
-                $this->constraintStart,
+            new ExpressionStack(
+                new ColumnGeneratedHost(
+                    $this->host,
+                    $this->column,
+                    $this->constraintStart,
+                ),
+                $this->column->numbering,
             ),
             $token->end,
         );

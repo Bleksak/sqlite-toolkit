@@ -16,7 +16,6 @@ final class ExpressionInSelect implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public AbstractExpr $left,
         public bool $not,
         public Select $select,
@@ -43,7 +42,7 @@ final class ExpressionInSelect implements StateInterface
             end: $token->end,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

@@ -13,7 +13,6 @@ final class ExpressionIs implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $end,
     ) {}
 
@@ -22,14 +21,9 @@ final class ExpressionIs implements StateInterface
     {
         return match ($token->kind) {
             Token::KIND_NULL => $this->isNull($token),
-            Token::KIND_NOT => new ExpressionIsNot(
-                $this->stack,
-                $this->host,
-                $token->end,
-            ),
+            Token::KIND_NOT => new ExpressionIsNot($this->stack, $token->end),
             Token::KIND_DISTINCT => new ExpressionIsDistinct(
                 $this->stack,
-                $this->host,
                 $token->end,
             ),
             default => $this->operand($token),
@@ -46,17 +40,13 @@ final class ExpressionIs implements StateInterface
     {
         $this->stack->pushPostfixIs(IsMode::IsNull, $token->end);
 
-        return new ExpressionOperator($this->stack, $this->host, $token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     private function operand(Token $token): StateInterface
     {
         $this->stack->pushOperator(new PendingIs(IsMode::Is));
 
-        return new ExpressionOperand(
-            $this->stack,
-            $this->host,
-            $this->end,
-        )->next($token);
+        return new ExpressionOperand($this->stack, $this->end)->next($token);
     }
 }

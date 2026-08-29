@@ -12,7 +12,6 @@ final class ExpressionCast implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
         public int $end,
     ) {}
@@ -25,8 +24,10 @@ final class ExpressionCast implements StateInterface
         }
 
         return new ExpressionOperand(
-            new ExpressionStack($this->stack->numbering),
-            new ExpressionCastHost($this->stack, $this->host, $this->start),
+            new ExpressionStack(
+                new ExpressionCastHost($this->stack, $this->start),
+                $this->stack->numbering,
+            ),
             $token->end,
         );
     }

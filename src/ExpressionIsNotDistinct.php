@@ -13,7 +13,6 @@ final class ExpressionIsNotDistinct implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $end,
     ) {}
 
@@ -26,7 +25,7 @@ final class ExpressionIsNotDistinct implements StateInterface
 
         $this->stack->pushOperator(new PendingIs(IsMode::Is));
 
-        return new ExpressionOperand($this->stack, $this->host, $token->end);
+        return new ExpressionOperand($this->stack, $token->end);
     }
 
     #[\Override]

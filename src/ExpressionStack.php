@@ -24,7 +24,14 @@ final class ExpressionStack
     /** @var list<ExpressionFrame> */
     private array $frames = [];
 
+    /**
+     * The host travels with the stack rather than beside it through every
+     * state: they are fixed together for the life of one expression, and
+     * threading both meant a second class-typed constructor argument on
+     * every state the machine builds.
+     */
     public function __construct(
+        public ExpressionHostInterface $host,
         public ParameterNumbering $numbering = new ParameterNumbering(),
     ) {}
 

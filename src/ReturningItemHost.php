@@ -78,8 +78,10 @@ final readonly class ReturningItemHost implements StarHostInterface
         int $end,
     ): ExpressionOperand {
         return new ExpressionOperand(
-            new ExpressionStack($numbering),
-            new self($host, $items, $numbering),
+            new ExpressionStack(
+                new self($host, $items, $numbering),
+                $numbering,
+            ),
             $end,
         );
     }

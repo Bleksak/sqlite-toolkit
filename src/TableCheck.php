@@ -24,8 +24,10 @@ final class TableCheck implements StateInterface
         }
 
         return new ExpressionOperand(
-            new ExpressionStack($this->body->create->numbering),
-            new TableCheckHost($this->body, $this->constraintStart),
+            new ExpressionStack(
+                new TableCheckHost($this->body, $this->constraintStart),
+                $this->body->create->numbering,
+            ),
             $token->end,
         );
     }

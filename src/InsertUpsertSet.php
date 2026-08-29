@@ -30,12 +30,14 @@ final class InsertUpsertSet extends AbstractStatement
     {
         if ($token->kind === Token::KIND_WHERE && $this->where === null) {
             return new ExpressionOperand(
-                new ExpressionStack($this->context->numbering),
-                new UpsertUpdateWhereHost(
-                    $this->context,
-                    $this->upsert,
-                    $this->sets,
-                    $this->setEnd,
+                new ExpressionStack(
+                    new UpsertUpdateWhereHost(
+                        $this->context,
+                        $this->upsert,
+                        $this->sets,
+                        $this->setEnd,
+                    ),
+                    $this->context->numbering,
                 ),
                 $token->end,
             );

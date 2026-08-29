@@ -12,7 +12,6 @@ final class ExpressionInParen implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public InListFrame $frame,
         public int $end,
     ) {}
@@ -28,18 +27,13 @@ final class ExpressionInParen implements StateInterface
                 $token->end,
             ));
 
-            return new ExpressionOperator(
-                $this->stack,
-                $this->host,
-                $token->end,
-            );
+            return new ExpressionOperator($this->stack, $token->end);
         }
 
         if ($token->kind === Token::KIND_SELECT) {
             return NestedSelect::begin(
                 new ExpressionInSelectHost(
                     $this->stack,
-                    $this->host,
                     $this->frame->left,
                     $this->frame->not,
                 ),
@@ -47,11 +41,7 @@ final class ExpressionInParen implements StateInterface
             )->next($token);
         }
 
-        return new ExpressionOperand(
-            $this->stack,
-            $this->host,
-            $this->end,
-        )->next($token);
+        return new ExpressionOperand($this->stack, $this->end)->next($token);
     }
 
     #[\Override]

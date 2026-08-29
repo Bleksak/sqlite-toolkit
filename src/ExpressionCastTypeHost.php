@@ -12,7 +12,6 @@ final readonly class ExpressionCastTypeHost implements TypeNameHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
         public AbstractExpr $expr,
     ) {}
@@ -22,7 +21,6 @@ final readonly class ExpressionCastTypeHost implements TypeNameHostInterface
     {
         return new ExpressionCastType(
             $this->stack,
-            $this->host,
             $this->start,
             $this->expr,
             $type,

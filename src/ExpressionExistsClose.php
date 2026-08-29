@@ -14,7 +14,6 @@ final class ExpressionExistsClose implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
         public Select $select,
     ) {}
@@ -32,7 +31,7 @@ final class ExpressionExistsClose implements StateInterface
             end: $token->end,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

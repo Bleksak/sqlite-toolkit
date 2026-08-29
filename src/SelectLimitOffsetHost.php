@@ -28,8 +28,10 @@ final readonly class SelectLimitOffsetHost implements ExpressionHostInterface
         int $end,
     ): ExpressionOperand {
         return new ExpressionOperand(
-            new ExpressionStack($context->numbering),
-            new self($context, $count),
+            new ExpressionStack(
+                new self($context, $count),
+                $context->numbering,
+            ),
             $end,
         );
     }

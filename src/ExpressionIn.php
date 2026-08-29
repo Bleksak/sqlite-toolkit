@@ -13,7 +13,6 @@ final class ExpressionIn implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $end,
         public AbstractExpr $left,
         public bool $not,
@@ -25,7 +24,6 @@ final class ExpressionIn implements StateInterface
         if ($token->kind === Token::KIND_LEFT_PAREN) {
             return new ExpressionInParen(
                 $this->stack,
-                $this->host,
                 $this->stack->openInListFrame(
                     $token->start,
                     $this->left,
@@ -41,7 +39,6 @@ final class ExpressionIn implements StateInterface
 
         return new ExpressionInTable(
             $this->stack,
-            $this->host,
             $this->left,
             $this->not,
             $token,

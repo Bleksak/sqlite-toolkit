@@ -11,12 +11,11 @@ final readonly class ExpressionSubqueryHost implements SelectHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
     ) {}
 
     #[\Override]
     public function completeSelect(Select $select): StateInterface
     {
-        return new ExpressionSubquery($this->stack, $this->host, $select);
+        return new ExpressionSubquery($this->stack, $select);
     }
 }

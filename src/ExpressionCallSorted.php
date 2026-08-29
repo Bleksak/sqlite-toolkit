@@ -12,7 +12,6 @@ final class ExpressionCallSorted implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CallFrame $frame,
     ) {}
 
@@ -23,12 +22,7 @@ final class ExpressionCallSorted implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return ExpressionCall::close(
-            $this->stack,
-            $this->host,
-            $this->frame,
-            $token,
-        );
+        return ExpressionCall::close($this->stack, $this->frame, $token);
     }
 
     #[\Override]

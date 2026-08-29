@@ -14,7 +14,6 @@ final class ExpressionCallOver implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Call $call,
     ) {}
 
@@ -23,11 +22,7 @@ final class ExpressionCallOver implements StateInterface
     {
         if ($token->kind === Token::KIND_LEFT_PAREN) {
             return new WindowSpecStart(
-                new ExpressionCallOverHost(
-                    $this->stack,
-                    $this->host,
-                    $this->call,
-                ),
+                new ExpressionCallOverHost($this->stack, $this->call),
                 new WindowSpecContext($token->start, $this->stack->numbering),
             );
         }
@@ -36,11 +31,7 @@ final class ExpressionCallOver implements StateInterface
             throw ParseError::unexpected($token);
         }
 
-        return new ExpressionCallClosed(
-            $this->stack,
-            $this->host,
-            $this->call,
-        )->withWindow(
+        return new ExpressionCallClosed($this->stack, $this->call)->withWindow(
             new WindowRef(
                 spec: null,
                 name: ExpressionPath::name($token),

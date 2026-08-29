@@ -13,7 +13,6 @@ final class ExpressionInTableDot implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public AbstractExpr $left,
         public bool $not,
         public Token $db,
@@ -34,7 +33,7 @@ final class ExpressionInTableDot implements StateInterface
             $this->db,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

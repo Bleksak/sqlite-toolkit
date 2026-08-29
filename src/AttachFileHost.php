@@ -22,8 +22,7 @@ final readonly class AttachFileHost implements ExpressionHostInterface
     public static function begin(int $start, int $end): ExpressionOperand
     {
         return new ExpressionOperand(
-            new ExpressionStack(),
-            new self($start),
+            new ExpressionStack(new self($start)),
             $end,
         );
     }

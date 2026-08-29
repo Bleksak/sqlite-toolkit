@@ -12,7 +12,6 @@ final class ExpressionExists implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
         public int $end,
     ) {}
@@ -26,7 +25,6 @@ final class ExpressionExists implements StateInterface
 
         return new ExpressionExistsOpen(
             $this->stack,
-            $this->host,
             $this->start,
             $token->end,
         );

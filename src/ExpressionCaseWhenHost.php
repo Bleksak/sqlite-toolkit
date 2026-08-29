@@ -11,18 +11,12 @@ final readonly class ExpressionCaseWhenHost implements ExpressionHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CaseContext $case,
     ) {}
 
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        return new ExpressionCaseCondition(
-            $this->stack,
-            $this->host,
-            $this->case,
-            $expr,
-        );
+        return new ExpressionCaseCondition($this->stack, $this->case, $expr);
     }
 }

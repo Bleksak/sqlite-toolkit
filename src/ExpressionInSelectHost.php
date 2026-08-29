@@ -12,7 +12,6 @@ final readonly class ExpressionInSelectHost implements SelectHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public AbstractExpr $left,
         public bool $not,
     ) {}
@@ -22,7 +21,6 @@ final readonly class ExpressionInSelectHost implements SelectHostInterface
     {
         return new ExpressionInSelect(
             $this->stack,
-            $this->host,
             $this->left,
             $this->not,
             $select,

@@ -14,19 +14,11 @@ final class ExpressionCaseResult extends AbstractExpressionCase
     {
         return match ($token->kind) {
             Token::KIND_WHEN => $this->branch(
-                new ExpressionCaseWhenHost(
-                    $this->stack,
-                    $this->host,
-                    $this->case,
-                ),
+                new ExpressionCaseWhenHost($this->stack, $this->case),
                 $token->end,
             ),
             Token::KIND_ELSE => $this->branch(
-                new ExpressionCaseElseHost(
-                    $this->stack,
-                    $this->host,
-                    $this->case,
-                ),
+                new ExpressionCaseElseHost($this->stack, $this->case),
                 $token->end,
             ),
             Token::KIND_END => $this->end($token),

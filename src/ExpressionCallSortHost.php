@@ -9,7 +9,6 @@ final readonly class ExpressionCallSortHost implements SortListHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CallFrame $frame,
     ) {}
 
@@ -18,10 +17,6 @@ final readonly class ExpressionCallSortHost implements SortListHostInterface
     {
         $this->frame->call->orderBy = $items;
 
-        return new ExpressionCallSorted(
-            $this->stack,
-            $this->host,
-            $this->frame,
-        );
+        return new ExpressionCallSorted($this->stack, $this->frame);
     }
 }

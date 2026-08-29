@@ -12,11 +12,10 @@ final class ExpressionCaseCondition extends AbstractExpressionCase
 {
     public function __construct(
         ExpressionStack $stack,
-        ExpressionHostInterface $host,
         CaseContext $case,
         public AbstractExpr $condition,
     ) {
-        parent::__construct($stack, $host, $case);
+        parent::__construct($stack, $case);
     }
 
     #[\Override]
@@ -29,7 +28,6 @@ final class ExpressionCaseCondition extends AbstractExpressionCase
         return $this->branch(
             new ExpressionCaseThenHost(
                 $this->stack,
-                $this->host,
                 $this->case,
                 $this->condition,
             ),

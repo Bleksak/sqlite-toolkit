@@ -12,7 +12,6 @@ final class ExpressionExistsOpen implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
         public int $end,
     ) {}
@@ -21,7 +20,7 @@ final class ExpressionExistsOpen implements StateInterface
     public function next(Token $token): StateInterface
     {
         return NestedSelect::begin(
-            new ExpressionExistsHost($this->stack, $this->host, $this->start),
+            new ExpressionExistsHost($this->stack, $this->start),
             $this->stack->numbering,
         )->next($token);
     }

@@ -15,7 +15,6 @@ final class ExpressionCallClosed implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Call $call,
     ) {}
 
@@ -26,19 +25,11 @@ final class ExpressionCallClosed implements StateInterface
             $token->kind === Token::KIND_FILTER
             && $this->call->filter === null
         ) {
-            return new ExpressionCallFilter(
-                $this->stack,
-                $this->host,
-                $this->call,
-            );
+            return new ExpressionCallFilter($this->stack, $this->call);
         }
 
         if ($token->kind === Token::KIND_OVER && $this->call->window === null) {
-            return new ExpressionCallOver(
-                $this->stack,
-                $this->host,
-                $this->call,
-            );
+            return new ExpressionCallOver($this->stack, $this->call);
         }
 
         return $this->settled()->next($token);
@@ -54,7 +45,6 @@ final class ExpressionCallClosed implements StateInterface
     {
         return new self(
             $this->stack,
-            $this->host,
             new Call(
                 name: $this->call->name,
                 args: $this->call->args,
@@ -73,7 +63,6 @@ final class ExpressionCallClosed implements StateInterface
     {
         return new self(
             $this->stack,
-            $this->host,
             new Call(
                 name: $this->call->name,
                 args: $this->call->args,
@@ -92,10 +81,6 @@ final class ExpressionCallClosed implements StateInterface
     {
         $this->stack->pushOperand($this->call);
 
-        return new ExpressionOperator(
-            $this->stack,
-            $this->host,
-            $this->call->end,
-        );
+        return new ExpressionOperator($this->stack, $this->call->end);
     }
 }

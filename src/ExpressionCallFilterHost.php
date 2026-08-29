@@ -12,18 +12,12 @@ final readonly class ExpressionCallFilterHost implements ExpressionHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Call $call,
     ) {}
 
     #[\Override]
     public function complete(AbstractExpr $expr): StateInterface
     {
-        return new ExpressionCallFilterClose(
-            $this->stack,
-            $this->host,
-            $this->call,
-            $expr,
-        );
+        return new ExpressionCallFilterClose($this->stack, $this->call, $expr);
     }
 }

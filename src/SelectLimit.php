@@ -19,8 +19,10 @@ final class SelectLimit implements StateInterface
     public function next(Token $token): StateInterface
     {
         return new ExpressionOperand(
-            new ExpressionStack($this->context->numbering),
-            new SelectLimitHost($this->context),
+            new ExpressionStack(
+                new SelectLimitHost($this->context),
+                $this->context->numbering,
+            ),
             $this->end,
         )->next($token);
     }

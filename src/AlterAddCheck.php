@@ -26,8 +26,14 @@ final class AlterAddCheck implements StateInterface
         }
 
         return new ExpressionOperand(
-            new ExpressionStack($this->context->numbering),
-            new AlterCheckHost($this->context, $this->actionStart, $this->name),
+            new ExpressionStack(
+                new AlterCheckHost(
+                    $this->context,
+                    $this->actionStart,
+                    $this->name,
+                ),
+                $this->context->numbering,
+            ),
             $token->end,
         );
     }

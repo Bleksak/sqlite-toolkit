@@ -13,7 +13,6 @@ final class ExpressionCallFilterWhere implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Call $call,
     ) {}
 
@@ -25,11 +24,9 @@ final class ExpressionCallFilterWhere implements StateInterface
         }
 
         return new ExpressionOperand(
-            new ExpressionStack($this->stack->numbering),
-            new ExpressionCallFilterHost(
-                $this->stack,
-                $this->host,
-                $this->call,
+            new ExpressionStack(
+                new ExpressionCallFilterHost($this->stack, $this->call),
+                $this->stack->numbering,
             ),
             $token->end,
         );

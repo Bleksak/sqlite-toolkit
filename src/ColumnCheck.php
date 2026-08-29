@@ -25,11 +25,13 @@ final class ColumnCheck implements StateInterface
         }
 
         return new ExpressionOperand(
-            new ExpressionStack($this->column->numbering),
-            new ColumnCheckHost(
-                $this->host,
-                $this->column,
-                $this->constraintStart,
+            new ExpressionStack(
+                new ColumnCheckHost(
+                    $this->host,
+                    $this->column,
+                    $this->constraintStart,
+                ),
+                $this->column->numbering,
             ),
             $token->end,
         );

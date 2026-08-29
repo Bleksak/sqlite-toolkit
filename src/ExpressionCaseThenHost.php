@@ -12,7 +12,6 @@ final readonly class ExpressionCaseThenHost implements ExpressionHostInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public CaseContext $case,
         public AbstractExpr $condition,
     ) {}
@@ -22,7 +21,6 @@ final readonly class ExpressionCaseThenHost implements ExpressionHostInterface
     {
         return new ExpressionCaseResult(
             $this->stack,
-            $this->host,
             $this->case->withWhen(new When(
                 cond: $this->condition,
                 result: $expr,

@@ -15,7 +15,6 @@ final class ExpressionCastType implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
         public AbstractExpr $expr,
         public TypeName $type,
@@ -35,7 +34,7 @@ final class ExpressionCastType implements StateInterface
             end: $token->end,
         ));
 
-        return new ExpressionOperator($this->stack, $this->host, $token->end);
+        return new ExpressionOperator($this->stack, $token->end);
     }
 
     #[\Override]

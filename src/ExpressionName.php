@@ -12,7 +12,6 @@ final class ExpressionName implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public Token $name,
     ) {}
 
@@ -22,7 +21,6 @@ final class ExpressionName implements StateInterface
         if ($token->kind === Token::KIND_LEFT_PAREN) {
             return new ExpressionCallOpen(
                 $this->stack,
-                $this->host,
                 $this->stack->openCallFrame(
                     $token->start,
                     new CallContext($this->name),
@@ -34,7 +32,6 @@ final class ExpressionName implements StateInterface
         if ($token->kind === Token::KIND_DOT) {
             return new ExpressionNameDot(
                 $this->stack,
-                $this->host,
                 $this->name,
                 $token->end,
             );
@@ -53,10 +50,6 @@ final class ExpressionName implements StateInterface
     {
         $this->stack->pushOperand(ExpressionPath::name($this->name));
 
-        return new ExpressionOperator(
-            $this->stack,
-            $this->host,
-            $this->name->end,
-        );
+        return new ExpressionOperator($this->stack, $this->name->end);
     }
 }

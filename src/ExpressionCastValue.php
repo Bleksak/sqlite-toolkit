@@ -13,7 +13,6 @@ final class ExpressionCastValue implements StateInterface
 {
     public function __construct(
         public ExpressionStack $stack,
-        public ExpressionHostInterface $host,
         public int $start,
         public AbstractExpr $expr,
     ) {}
@@ -26,12 +25,7 @@ final class ExpressionCastValue implements StateInterface
         }
 
         return new TypeNameStart(
-            new ExpressionCastTypeHost(
-                $this->stack,
-                $this->host,
-                $this->start,
-                $this->expr,
-            ),
+            new ExpressionCastTypeHost($this->stack, $this->start, $this->expr),
             new TypeNameContext($token->end, end: $token->end),
         );
     }
