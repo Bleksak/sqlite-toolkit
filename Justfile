@@ -29,14 +29,11 @@ bench rounds = "15":
 # one class's constants while compiling another. Worth 14% and 10% on
 # their own and a third together, which is 329 ms to 219 ms here. Both want a
 # process that serves more than one thing: preloading costs about 17 ms
-# of startup that a one-shot script never gets back, and compiling on
-# the first call rather than the hundred and twenty-eighth is 3% here
-# but is work a short-lived process would not get back either.
+# of startup that a one-shot script never gets back.
 # Usage: just bench-tuned [rounds]
 bench-tuned rounds = "15":
     php -d xdebug.mode=off -d opcache.enable_cli=1 \
         -d opcache.jit_buffer_size=256M -d opcache.jit=tracing \
-        -d opcache.jit_hot_func=1 -d opcache.jit_hot_loop=1 \
         -d opcache.preload=tools/preload.php \
         tools/bench.php {{rounds}}
 
