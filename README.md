@@ -83,3 +83,8 @@ one-shot CLI script it is about 17 ms of startup that nothing amortises,
 and the JIT never gets warm enough to pay for itself either.
 
 `just bench-tuned` runs the benchmark under all three.
+
+
+## Coding work
+
+Architecture of the code was done by me. Most of the implementation was done by Qwen 3.8 27B model hosted locally on 2xR9700. Optimization work was done by Opus 5. Nearly 100% of the code is AI generated.
