@@ -1,5 +1,5 @@
 {
-    "name": "bleksak/sqlite-parser",
+    "name": "bleksak/sqlite-toolkit",
     "type": "library",
     "autoload": {
         "psr-4": {
