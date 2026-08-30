@@ -1,5 +1,6 @@
 {
     "name": "bleksak/sqlite-toolkit",
+    "description": "SQLite parser, AST and query builder for PHP",
     "type": "library",
     "license": "MIT",
     "autoload": {
