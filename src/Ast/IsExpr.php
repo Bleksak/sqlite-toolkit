@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\IsMode;
+use Bleksak\SqliteToolkit\Ast\Enum\IsMode;
 
 final class IsExpr extends AbstractExpr
 {

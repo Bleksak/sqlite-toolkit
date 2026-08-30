@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\SelectItem;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class SelectItemComplete extends AbstractCompleteSelect
 {

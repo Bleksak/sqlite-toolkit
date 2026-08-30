@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\QueryBuilder;
+namespace Bleksak\SqliteToolkit\QueryBuilder;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Coerce;
-use Bleksak\SqliteParser\Ast\CompoundSelect;
-use Bleksak\SqliteParser\Ast\CompoundTerm;
-use Bleksak\SqliteParser\Ast\Cte;
-use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
-use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
-use Bleksak\SqliteParser\Ast\Enum\JoinType;
-use Bleksak\SqliteParser\Ast\Enum\SortOrder;
-use Bleksak\SqliteParser\Ast\FromSource;
-use Bleksak\SqliteParser\Ast\FromTerm;
-use Bleksak\SqliteParser\Ast\Join;
-use Bleksak\SqliteParser\Ast\Limit;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Ast\SelectOpInterface;
-use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Ast\SortItem;
-use Bleksak\SqliteParser\Ast\Star;
-use Bleksak\SqliteParser\Ast\WindowDefn;
-use Bleksak\SqliteParser\Ast\WindowSpec;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Coerce;
+use Bleksak\SqliteToolkit\Ast\CompoundSelect;
+use Bleksak\SqliteToolkit\Ast\CompoundTerm;
+use Bleksak\SqliteToolkit\Ast\Cte;
+use Bleksak\SqliteToolkit\Ast\Enum\CompoundOp;
+use Bleksak\SqliteToolkit\Ast\Enum\CteMaterialized;
+use Bleksak\SqliteToolkit\Ast\Enum\JoinType;
+use Bleksak\SqliteToolkit\Ast\Enum\SortOrder;
+use Bleksak\SqliteToolkit\Ast\FromSource;
+use Bleksak\SqliteToolkit\Ast\FromTerm;
+use Bleksak\SqliteToolkit\Ast\Join;
+use Bleksak\SqliteToolkit\Ast\Limit;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SelectItem;
+use Bleksak\SqliteToolkit\Ast\SelectOpInterface;
+use Bleksak\SqliteToolkit\Ast\SingleSelect;
+use Bleksak\SqliteToolkit\Ast\SortItem;
+use Bleksak\SqliteToolkit\Ast\Star;
+use Bleksak\SqliteToolkit\Ast\WindowDefn;
+use Bleksak\SqliteToolkit\Ast\WindowSpec;
+use Bleksak\SqliteToolkit\Parser;
 
 final class SelectBuilder
 {

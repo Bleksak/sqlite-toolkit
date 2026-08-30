@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Select;
 
 final readonly class ExpressionInSelectHost implements SelectHostInterface
 {

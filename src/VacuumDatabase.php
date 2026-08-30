@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Ast\Vacuum;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\StatementInterface;
+use Bleksak\SqliteToolkit\Ast\Vacuum;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class VacuumDatabase extends AbstractStatement
 {

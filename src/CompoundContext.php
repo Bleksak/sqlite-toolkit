@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\CompoundSelect;
-use Bleksak\SqliteParser\Ast\CompoundTerm;
-use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
-use Bleksak\SqliteParser\Ast\SelectOpInterface;
+use Bleksak\SqliteToolkit\Ast\CompoundSelect;
+use Bleksak\SqliteToolkit\Ast\CompoundTerm;
+use Bleksak\SqliteToolkit\Ast\Enum\CompoundOp;
+use Bleksak\SqliteToolkit\Ast\SelectOpInterface;
 
 final readonly class CompoundContext
 {

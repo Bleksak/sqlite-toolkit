@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Enum\FrameKind;
-use Bleksak\SqliteParser\Ast\FrameBound;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameKind;
+use Bleksak\SqliteToolkit\Ast\FrameBound;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class WindowSpecPart
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\Values;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\Enum\CompoundOp;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\Values;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class ValuesQueryComplete implements StateInterface
 {

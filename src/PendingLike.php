@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Enum\LikeOp;
-use Bleksak\SqliteParser\Ast\LikeExpr;
-use Bleksak\SqliteParser\Ast\Precedence;
+use Bleksak\SqliteToolkit\Ast\Enum\LikeOp;
+use Bleksak\SqliteToolkit\Ast\LikeExpr;
+use Bleksak\SqliteToolkit\Ast\Precedence;
 
 final readonly class PendingLike implements PendingOperatorInterface
 {

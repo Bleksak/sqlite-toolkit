@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
 /** Which part of a CASE the expression being read will fill. */
 enum CaseSlot

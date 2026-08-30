@@ -7,7 +7,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/workload.php';
 
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Parser;
 
 if (extension_loaded('xdebug') && ini_get('xdebug.mode') !== '') {
     echo "WARNING: xdebug is active (mode: " . ini_get('xdebug.mode') . "). "

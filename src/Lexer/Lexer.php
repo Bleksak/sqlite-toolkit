@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Lexer;
+namespace Bleksak\SqliteToolkit\Lexer;
 
-use Bleksak\SqliteParser\ParseError;
+use Bleksak\SqliteToolkit\ParseError;
 
 final class Lexer implements LexerInterface
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
+use Bleksak\SqliteToolkit\Ast\Enum\TriggerTiming;
 
 final class CreateTrigger extends AbstractAstNode implements StatementInterface
 {

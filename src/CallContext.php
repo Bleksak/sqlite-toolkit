@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\SortItem;
+use Bleksak\SqliteToolkit\Ast\Enum\Distinct;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\SortItem;
 
 final class CallContext
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\Enum\TriggerEventKind;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\TriggerEvent;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\Enum\TriggerEventKind;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\TriggerEvent;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class TriggerUpdateColumn implements StateInterface
 {

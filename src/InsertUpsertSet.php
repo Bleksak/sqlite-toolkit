@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\DoUpdate;
-use Bleksak\SqliteParser\Ast\SetItem;
-use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Ast\Upsert;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\DoUpdate;
+use Bleksak\SqliteToolkit\Ast\SetItem;
+use Bleksak\SqliteToolkit\Ast\StatementInterface;
+use Bleksak\SqliteToolkit\Ast\Upsert;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class InsertUpsertSet extends AbstractStatement
 {

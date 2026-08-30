@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\QueryBuilder;
+namespace Bleksak\SqliteToolkit\QueryBuilder;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Coerce;
-use Bleksak\SqliteParser\Ast\ConflictPolicy;
-use Bleksak\SqliteParser\Ast\DoNothing;
-use Bleksak\SqliteParser\Ast\DoUpdate;
-use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
-use Bleksak\SqliteParser\Ast\Insert;
-use Bleksak\SqliteParser\Ast\InsertSourceInterface;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Ast\SelectSource;
-use Bleksak\SqliteParser\Ast\SetItem;
-use Bleksak\SqliteParser\Ast\Upsert;
-use Bleksak\SqliteParser\Ast\ValuesSource;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Coerce;
+use Bleksak\SqliteToolkit\Ast\ConflictPolicy;
+use Bleksak\SqliteToolkit\Ast\DoNothing;
+use Bleksak\SqliteToolkit\Ast\DoUpdate;
+use Bleksak\SqliteToolkit\Ast\Enum\ConflictPolicyKind;
+use Bleksak\SqliteToolkit\Ast\Insert;
+use Bleksak\SqliteToolkit\Ast\InsertSourceInterface;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SelectItem;
+use Bleksak\SqliteToolkit\Ast\SelectSource;
+use Bleksak\SqliteToolkit\Ast\SetItem;
+use Bleksak\SqliteToolkit\Ast\Upsert;
+use Bleksak\SqliteToolkit\Ast\ValuesSource;
+use Bleksak\SqliteToolkit\Parser;
 
 final class InsertBuilder
 {

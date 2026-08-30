@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\DefaultConstraint;
-use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
-use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\DefaultConstraint;
+use Bleksak\SqliteToolkit\Ast\Enum\UnaryOperator;
+use Bleksak\SqliteToolkit\Ast\UnaryExpr;
 
 final class ColumnDefaultSign implements StateInterface
 {

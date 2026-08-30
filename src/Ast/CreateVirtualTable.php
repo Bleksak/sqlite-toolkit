@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class CreateVirtualTable extends AbstractAstNode implements
     StatementInterface

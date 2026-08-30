@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast\Enum;
+namespace Bleksak\SqliteToolkit\Ast\Enum;
 
-use Bleksak\SqliteParser\Ast\Precedence;
+use Bleksak\SqliteToolkit\Ast\Precedence;
 
 enum BinaryOperator: string
 {

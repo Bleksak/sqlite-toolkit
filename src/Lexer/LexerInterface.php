@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Lexer;
+namespace Bleksak\SqliteToolkit\Lexer;
 
 /** @api */
 interface LexerInterface

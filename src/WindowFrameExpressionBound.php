@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
-use Bleksak\SqliteParser\Ast\FrameBound;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameBoundKind;
+use Bleksak\SqliteToolkit\Ast\FrameBound;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class WindowFrameExpressionBound implements StateInterface
 {

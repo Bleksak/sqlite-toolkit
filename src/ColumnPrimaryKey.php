@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\ConflictPolicy;
-use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\ConflictPolicy;
+use Bleksak\SqliteToolkit\Ast\PrimaryKeyConstraint;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class ColumnPrimaryKey implements
     StateInterface,

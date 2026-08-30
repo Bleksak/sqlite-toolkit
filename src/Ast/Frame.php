@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
-use Bleksak\SqliteParser\Ast\Enum\FrameKind;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameExclude;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameKind;
 
 final class Frame
 {

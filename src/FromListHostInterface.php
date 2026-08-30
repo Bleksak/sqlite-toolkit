@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
 /** @internal */
 interface FromListHostInterface

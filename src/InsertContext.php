@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\ConflictPolicy;
-use Bleksak\SqliteParser\Ast\Cte;
-use Bleksak\SqliteParser\Ast\Insert;
-use Bleksak\SqliteParser\Ast\InsertSourceInterface;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Ast\Upsert;
+use Bleksak\SqliteToolkit\Ast\ConflictPolicy;
+use Bleksak\SqliteToolkit\Ast\Cte;
+use Bleksak\SqliteToolkit\Ast\Insert;
+use Bleksak\SqliteToolkit\Ast\InsertSourceInterface;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\SelectItem;
+use Bleksak\SqliteToolkit\Ast\Upsert;
 
 final class InsertContext
 {

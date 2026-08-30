@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SelectSource;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SelectSource;
 
 final readonly class InsertSelectHost implements SelectHostInterface
 {

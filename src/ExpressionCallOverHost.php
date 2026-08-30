@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Call;
-use Bleksak\SqliteParser\Ast\WindowRef;
-use Bleksak\SqliteParser\Ast\WindowSpec;
+use Bleksak\SqliteToolkit\Ast\Call;
+use Bleksak\SqliteToolkit\Ast\WindowRef;
+use Bleksak\SqliteToolkit\Ast\WindowSpec;
 
 final readonly class ExpressionCallOverHost implements WindowSpecHostInterface
 {

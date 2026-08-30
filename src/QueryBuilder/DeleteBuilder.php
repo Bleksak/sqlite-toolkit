@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\QueryBuilder;
+namespace Bleksak\SqliteToolkit\QueryBuilder;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Coerce;
-use Bleksak\SqliteParser\Ast\Delete;
-use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Coerce;
+use Bleksak\SqliteToolkit\Ast\Delete;
+use Bleksak\SqliteToolkit\Ast\SelectItem;
+use Bleksak\SqliteToolkit\Parser;
 
 final class DeleteBuilder
 {

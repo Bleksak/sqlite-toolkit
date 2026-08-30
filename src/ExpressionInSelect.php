@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\InExpr;
-use Bleksak\SqliteParser\Ast\InSelect;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\InExpr;
+use Bleksak\SqliteToolkit\Ast\InSelect;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class ExpressionInSelect implements StateInterface
 {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 
-use Bleksak\SqliteParser\Tests\ParseQueryTest;
+use Bleksak\SqliteToolkit\Tests\ParseQueryTest;
 
 /** @return list<string> */
 function corpus_statements(): array

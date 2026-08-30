@@ -3,7 +3,7 @@
     "type": "library",
     "autoload": {
         "psr-4": {
-            "Bleksak\\SqliteParser\\": "src/"
+            "Bleksak\\SqliteToolkit\\": "src/"
         },
         "files": [
             "src/functions.php"
@@ -11,7 +11,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Bleksak\\SqliteParser\\Tests\\": "tests/Unit"
+            "Bleksak\\SqliteToolkit\\Tests\\": "tests/Unit"
         }
     },
     "authors": [

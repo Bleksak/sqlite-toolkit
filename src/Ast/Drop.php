@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\DropKind;
+use Bleksak\SqliteToolkit\Ast\Enum\DropKind;
 
 final class Drop extends AbstractAstNode implements StatementInterface
 {

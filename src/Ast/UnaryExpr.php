@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
+use Bleksak\SqliteToolkit\Ast\Enum\UnaryOperator;
 
 final class UnaryExpr extends AbstractExpr
 {

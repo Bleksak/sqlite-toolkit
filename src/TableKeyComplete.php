@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\ConflictPolicy;
-use Bleksak\SqliteParser\Ast\PrimaryKeyTableConstraint;
-use Bleksak\SqliteParser\Ast\SortItem;
-use Bleksak\SqliteParser\Ast\TableConstraintInterface;
-use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\ConflictPolicy;
+use Bleksak\SqliteToolkit\Ast\PrimaryKeyTableConstraint;
+use Bleksak\SqliteToolkit\Ast\SortItem;
+use Bleksak\SqliteToolkit\Ast\TableConstraintInterface;
+use Bleksak\SqliteToolkit\Ast\UniqueTableConstraint;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class TableKeyComplete implements
     StateInterface,

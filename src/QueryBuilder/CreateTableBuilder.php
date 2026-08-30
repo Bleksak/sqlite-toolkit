@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\QueryBuilder;
+namespace Bleksak\SqliteToolkit\QueryBuilder;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\CheckConstraint;
-use Bleksak\SqliteParser\Ast\CheckTableConstraint;
-use Bleksak\SqliteParser\Ast\Coerce;
-use Bleksak\SqliteParser\Ast\CollateConstraint;
-use Bleksak\SqliteParser\Ast\ColumnDef;
-use Bleksak\SqliteParser\Ast\ColumnListBody;
-use Bleksak\SqliteParser\Ast\ConflictPolicy;
-use Bleksak\SqliteParser\Ast\CreateTable;
-use Bleksak\SqliteParser\Ast\DefaultConstraint;
-use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
-use Bleksak\SqliteParser\Ast\ForeignKeyAction;
-use Bleksak\SqliteParser\Ast\ForeignKeyTableConstraint;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\NotNullConstraint;
-use Bleksak\SqliteParser\Ast\PrimaryKeyConstraint;
-use Bleksak\SqliteParser\Ast\PrimaryKeyTableConstraint;
-use Bleksak\SqliteParser\Ast\TableConstraintInterface;
-use Bleksak\SqliteParser\Ast\UniqueConstraint;
-use Bleksak\SqliteParser\Ast\UniqueTableConstraint;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\CheckConstraint;
+use Bleksak\SqliteToolkit\Ast\CheckTableConstraint;
+use Bleksak\SqliteToolkit\Ast\Coerce;
+use Bleksak\SqliteToolkit\Ast\CollateConstraint;
+use Bleksak\SqliteToolkit\Ast\ColumnDef;
+use Bleksak\SqliteToolkit\Ast\ColumnListBody;
+use Bleksak\SqliteToolkit\Ast\ConflictPolicy;
+use Bleksak\SqliteToolkit\Ast\CreateTable;
+use Bleksak\SqliteToolkit\Ast\DefaultConstraint;
+use Bleksak\SqliteToolkit\Ast\Enum\ForeignKeyActionKind;
+use Bleksak\SqliteToolkit\Ast\ForeignKeyAction;
+use Bleksak\SqliteToolkit\Ast\ForeignKeyTableConstraint;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\NotNullConstraint;
+use Bleksak\SqliteToolkit\Ast\PrimaryKeyConstraint;
+use Bleksak\SqliteToolkit\Ast\PrimaryKeyTableConstraint;
+use Bleksak\SqliteToolkit\Ast\TableConstraintInterface;
+use Bleksak\SqliteToolkit\Ast\UniqueConstraint;
+use Bleksak\SqliteToolkit\Ast\UniqueTableConstraint;
+use Bleksak\SqliteToolkit\Parser;
 
 final class CreateTableBuilder
 {

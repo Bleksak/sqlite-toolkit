@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\AsSelectBody;
-use Bleksak\SqliteParser\Ast\CreateTable;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\AsSelectBody;
+use Bleksak\SqliteToolkit\Ast\CreateTable;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\StatementInterface;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class CreateTableAsSelect extends AbstractStatement
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
-use Bleksak\SqliteParser\Ast\ForeignKeyAction;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\Enum\ForeignKeyActionKind;
+use Bleksak\SqliteToolkit\Ast\ForeignKeyAction;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class ForeignKeyActionWord
 {

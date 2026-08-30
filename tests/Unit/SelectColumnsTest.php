@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Tests;
+namespace Bleksak\SqliteToolkit\Tests;
 
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Ast\Star;
-use Bleksak\SqliteParser\Parser;
-use Bleksak\SqliteParser\QueryBuilder\SelectBuilder;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SelectItem;
+use Bleksak\SqliteToolkit\Ast\Star;
+use Bleksak\SqliteToolkit\Parser;
+use Bleksak\SqliteToolkit\QueryBuilder\SelectBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SQLite3;

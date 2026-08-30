@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\DoNothing;
-use Bleksak\SqliteParser\Ast\Upsert;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\DoNothing;
+use Bleksak\SqliteToolkit\Ast\Upsert;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class InsertUpsertDo implements StateInterface
 {

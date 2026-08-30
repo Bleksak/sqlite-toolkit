@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\BlobLiteral;
-use Bleksak\SqliteParser\Ast\CurrentTime;
-use Bleksak\SqliteParser\Ast\Enum\CurrentTimeKind;
-use Bleksak\SqliteParser\Ast\FloatLiteral;
-use Bleksak\SqliteParser\Ast\IntegerLiteral;
-use Bleksak\SqliteParser\Ast\NullLiteral;
-use Bleksak\SqliteParser\Ast\StringLiteral;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\BlobLiteral;
+use Bleksak\SqliteToolkit\Ast\CurrentTime;
+use Bleksak\SqliteToolkit\Ast\Enum\CurrentTimeKind;
+use Bleksak\SqliteToolkit\Ast\FloatLiteral;
+use Bleksak\SqliteToolkit\Ast\IntegerLiteral;
+use Bleksak\SqliteToolkit\Ast\NullLiteral;
+use Bleksak\SqliteToolkit\Ast\StringLiteral;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class ExpressionTerm
 {

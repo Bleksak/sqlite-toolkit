@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\FromSource;
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Ast\FromSource;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class FromSourceComplete extends AbstractFromTerm
 {

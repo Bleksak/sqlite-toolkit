@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\BinaryExpr;
-use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
-use Bleksak\SqliteParser\Ast\Precedence;
+use Bleksak\SqliteToolkit\Ast\BinaryExpr;
+use Bleksak\SqliteToolkit\Ast\Enum\BinaryOperator;
+use Bleksak\SqliteToolkit\Ast\Precedence;
 
 final readonly class PendingBinary implements PendingOperatorInterface
 {

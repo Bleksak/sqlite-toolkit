@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\WindowDefn;
-use Bleksak\SqliteParser\Ast\WindowSpec;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\WindowDefn;
+use Bleksak\SqliteToolkit\Ast\WindowSpec;
 
 final readonly class SelectWindowHost implements WindowSpecHostInterface
 {

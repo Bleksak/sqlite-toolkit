@@ -1,6 +1,6 @@
 # AST Design (PHP)
 
-Namespace `Bleksak\SqliteParser\Ast`. Every node is a readonly PHP class
+Namespace `Bleksak\SqliteToolkit\Ast`. Every node is a readonly PHP class
 with public promoted properties. Every node — including names and
 literals — records source spans:
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
 final class WindowRef extends AbstractAstNode
 {

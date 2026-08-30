@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\CollateExpr;
-use Bleksak\SqliteParser\Ast\Enum\IsMode;
-use Bleksak\SqliteParser\Ast\IsExpr;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\Precedence;
-use Bleksak\SqliteParser\Ast\Vector;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\CollateExpr;
+use Bleksak\SqliteToolkit\Ast\Enum\IsMode;
+use Bleksak\SqliteToolkit\Ast\IsExpr;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\Precedence;
+use Bleksak\SqliteToolkit\Ast\Vector;
 
 final class ExpressionStack
 {
@@ -112,7 +112,7 @@ final class ExpressionStack
         }
 
         $this->pushOperator(new PendingBinary(
-            \Bleksak\SqliteParser\Ast\Enum\BinaryOperator::And,
+            \Bleksak\SqliteToolkit\Ast\Enum\BinaryOperator::And,
             Precedence::And,
         ));
 

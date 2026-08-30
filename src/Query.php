@@ -2,42 +2,42 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractAstNode;
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\AlterActionInterface;
-use Bleksak\SqliteParser\Ast\AlterTable;
-use Bleksak\SqliteParser\Ast\Analyze;
-use Bleksak\SqliteParser\Ast\Attach;
-use Bleksak\SqliteParser\Ast\Begin;
-use Bleksak\SqliteParser\Ast\Commit;
-use Bleksak\SqliteParser\Ast\ConflictPolicy;
-use Bleksak\SqliteParser\Ast\CreateIndex;
-use Bleksak\SqliteParser\Ast\CreateTrigger;
-use Bleksak\SqliteParser\Ast\CreateView;
-use Bleksak\SqliteParser\Ast\CreateVirtualTable;
-use Bleksak\SqliteParser\Ast\Detach;
-use Bleksak\SqliteParser\Ast\Drop;
-use Bleksak\SqliteParser\Ast\Enum\BeginMode;
-use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
-use Bleksak\SqliteParser\Ast\Enum\DropKind;
-use Bleksak\SqliteParser\Ast\Enum\TriggerTiming;
-use Bleksak\SqliteParser\Ast\Explain;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\Pragma;
-use Bleksak\SqliteParser\Ast\Reindex;
-use Bleksak\SqliteParser\Ast\ReleaseSavepoint;
-use Bleksak\SqliteParser\Ast\Rollback;
-use Bleksak\SqliteParser\Ast\Savepoint;
-use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Ast\TriggerEvent;
-use Bleksak\SqliteParser\Ast\Vacuum;
-use Bleksak\SqliteParser\QueryBuilder\CreateTableBuilder;
-use Bleksak\SqliteParser\QueryBuilder\DeleteBuilder;
-use Bleksak\SqliteParser\QueryBuilder\InsertBuilder;
-use Bleksak\SqliteParser\QueryBuilder\SelectBuilder;
-use Bleksak\SqliteParser\QueryBuilder\UpdateBuilder;
+use Bleksak\SqliteToolkit\Ast\AbstractAstNode;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\AlterActionInterface;
+use Bleksak\SqliteToolkit\Ast\AlterTable;
+use Bleksak\SqliteToolkit\Ast\Analyze;
+use Bleksak\SqliteToolkit\Ast\Attach;
+use Bleksak\SqliteToolkit\Ast\Begin;
+use Bleksak\SqliteToolkit\Ast\Commit;
+use Bleksak\SqliteToolkit\Ast\ConflictPolicy;
+use Bleksak\SqliteToolkit\Ast\CreateIndex;
+use Bleksak\SqliteToolkit\Ast\CreateTrigger;
+use Bleksak\SqliteToolkit\Ast\CreateView;
+use Bleksak\SqliteToolkit\Ast\CreateVirtualTable;
+use Bleksak\SqliteToolkit\Ast\Detach;
+use Bleksak\SqliteToolkit\Ast\Drop;
+use Bleksak\SqliteToolkit\Ast\Enum\BeginMode;
+use Bleksak\SqliteToolkit\Ast\Enum\ConflictPolicyKind;
+use Bleksak\SqliteToolkit\Ast\Enum\DropKind;
+use Bleksak\SqliteToolkit\Ast\Enum\TriggerTiming;
+use Bleksak\SqliteToolkit\Ast\Explain;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\Pragma;
+use Bleksak\SqliteToolkit\Ast\Reindex;
+use Bleksak\SqliteToolkit\Ast\ReleaseSavepoint;
+use Bleksak\SqliteToolkit\Ast\Rollback;
+use Bleksak\SqliteToolkit\Ast\Savepoint;
+use Bleksak\SqliteToolkit\Ast\StatementInterface;
+use Bleksak\SqliteToolkit\Ast\TriggerEvent;
+use Bleksak\SqliteToolkit\Ast\Vacuum;
+use Bleksak\SqliteToolkit\QueryBuilder\CreateTableBuilder;
+use Bleksak\SqliteToolkit\QueryBuilder\DeleteBuilder;
+use Bleksak\SqliteToolkit\QueryBuilder\InsertBuilder;
+use Bleksak\SqliteToolkit\QueryBuilder\SelectBuilder;
+use Bleksak\SqliteToolkit\QueryBuilder\UpdateBuilder;
 
 final class Query
 {
@@ -52,7 +52,7 @@ final class Query
     public static function insert(
         string $table,
         ?string $db = null,
-        ConflictPolicy|\Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind|null $policy = null,
+        ConflictPolicy|\Bleksak\SqliteToolkit\Ast\Enum\ConflictPolicyKind|null $policy = null,
     ): InsertBuilder {
         return InsertBuilder::create($table, $db, $policy);
     }
@@ -72,7 +72,7 @@ final class Query
         string $table,
         ?string $db = null,
         ?string $alias = null,
-        ConflictPolicy|\Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind|null $policy = null,
+        ConflictPolicy|\Bleksak\SqliteToolkit\Ast\Enum\ConflictPolicyKind|null $policy = null,
     ): UpdateBuilder {
         return UpdateBuilder::create($table, $db, $alias, $policy);
     }
@@ -126,12 +126,12 @@ final class Query
             return $where->expr;
         }
 
-        return \Bleksak\SqliteParser\Ast\Coerce::expr($where);
+        return \Bleksak\SqliteToolkit\Ast\Coerce::expr($where);
     }
 
     public static function createView(
         string $name,
-        \Bleksak\SqliteParser\Ast\Select|SelectBuilder $select,
+        \Bleksak\SqliteToolkit\Ast\Select|SelectBuilder $select,
         ?string $db = null,
         bool $temp = false,
         bool $ifNotExists = false,
@@ -173,7 +173,7 @@ final class Query
         bool $temp = false,
         bool $ifNotExists = false,
         bool $forEachRow = false,
-        string|\Bleksak\SqliteParser\Ast\AbstractExpr|null $when = null,
+        string|\Bleksak\SqliteToolkit\Ast\AbstractExpr|null $when = null,
         array $body = [],
     ): CreateTrigger {
         return CreateTrigger::create(
@@ -214,7 +214,7 @@ final class Query
 
     public static function pragma(
         string $name,
-        string|int|\Bleksak\SqliteParser\Ast\AbstractExpr|null $value = null,
+        string|int|\Bleksak\SqliteToolkit\Ast\AbstractExpr|null $value = null,
         ?string $db = null,
     ): Pragma {
         return Pragma::create(name: $name, db: $db, value: $value);

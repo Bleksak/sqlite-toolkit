@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast\Enum;
+namespace Bleksak\SqliteToolkit\Ast\Enum;
 
 enum FrameBoundKind: string
 {

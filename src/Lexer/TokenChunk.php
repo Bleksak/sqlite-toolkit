@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Lexer;
+namespace Bleksak\SqliteToolkit\Lexer;
 
 /**
  * A run of tokens as four parallel arrays rather than a run of Token

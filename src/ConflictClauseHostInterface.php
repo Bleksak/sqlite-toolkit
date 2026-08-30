@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\ConflictPolicy;
+use Bleksak\SqliteToolkit\Ast\ConflictPolicy;
 
 /** @internal */
 interface ConflictClauseHostInterface

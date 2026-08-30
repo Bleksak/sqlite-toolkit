@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AlterActionInterface;
-use Bleksak\SqliteParser\Ast\AlterTable;
-use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\AlterActionInterface;
+use Bleksak\SqliteToolkit\Ast\AlterTable;
+use Bleksak\SqliteToolkit\Ast\Name;
 
 final class AlterContext
 {

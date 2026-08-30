@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
-use Bleksak\SqliteParser\Parser;
-use Bleksak\SqliteParser\ParserInterface;
+use Bleksak\SqliteToolkit\Ast\Enum\ConflictPolicyKind;
+use Bleksak\SqliteToolkit\Ast\Enum\Distinct;
+use Bleksak\SqliteToolkit\Parser;
+use Bleksak\SqliteToolkit\ParserInterface;
 
 final class Coerce
 {

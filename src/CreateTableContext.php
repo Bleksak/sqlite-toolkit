@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\ColumnDef;
-use Bleksak\SqliteParser\Ast\ColumnListBody;
-use Bleksak\SqliteParser\Ast\CreateTable;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\TableBodyInterface;
-use Bleksak\SqliteParser\Ast\TableConstraintInterface;
+use Bleksak\SqliteToolkit\Ast\ColumnDef;
+use Bleksak\SqliteToolkit\Ast\ColumnListBody;
+use Bleksak\SqliteToolkit\Ast\CreateTable;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\TableBodyInterface;
+use Bleksak\SqliteToolkit\Ast\TableConstraintInterface;
 
 final class CreateTableContext
 {

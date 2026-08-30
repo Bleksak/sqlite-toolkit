@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Tests;
+namespace Bleksak\SqliteToolkit\Tests;
 
-use Bleksak\SqliteParser\Ast\Parameter;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Ast\Parameter;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SingleSelect;
+use Bleksak\SqliteToolkit\Parser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SQLite3;

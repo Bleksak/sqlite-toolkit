@@ -5,7 +5,7 @@ parse: the language accepted by **SQLite 3.54.0**.
 
 ## Purpose
 
-We are building a SQL parser in PHP (namespace `Bleksak\SqliteParser`) that
+We are building a SQL parser in PHP (namespace `Bleksak\SqliteToolkit`) that
 accepts any statement the SQLite engine accepts and produces an AST with
 source positions. This spec is the research result and the contract for the
 implementation:

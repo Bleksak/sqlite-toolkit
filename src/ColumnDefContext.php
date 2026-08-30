@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\ColumnConstraintInterface;
-use Bleksak\SqliteParser\Ast\ColumnDef;
-use Bleksak\SqliteParser\Ast\ConstraintNamed;
-use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\TypeName;
+use Bleksak\SqliteToolkit\Ast\ColumnConstraintInterface;
+use Bleksak\SqliteToolkit\Ast\ColumnDef;
+use Bleksak\SqliteToolkit\Ast\ConstraintNamed;
+use Bleksak\SqliteToolkit\Ast\ForeignKeyColumnConstraint;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\TypeName;
 
 final class ColumnDefContext
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Lexer;
+namespace Bleksak\SqliteToolkit\Lexer;
 
 /**
  * Not readonly, unlike the AST it feeds. A readonly property is written

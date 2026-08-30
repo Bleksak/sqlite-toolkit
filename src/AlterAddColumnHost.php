@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AddColumnAction;
-use Bleksak\SqliteParser\Ast\TypeName;
+use Bleksak\SqliteToolkit\Ast\AddColumnAction;
+use Bleksak\SqliteToolkit\Ast\TypeName;
 
 final readonly class AlterAddColumnHost implements
     TypeNameHostInterface,

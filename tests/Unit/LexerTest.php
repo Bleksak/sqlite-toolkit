@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Tests;
+namespace Bleksak\SqliteToolkit\Tests;
 
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Lexer\Lexer;
-use Bleksak\SqliteParser\Lexer\Token;
-use Bleksak\SqliteParser\ParseError;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SingleSelect;
+use Bleksak\SqliteToolkit\Lexer\Lexer;
+use Bleksak\SqliteToolkit\Lexer\Token;
+use Bleksak\SqliteToolkit\ParseError;
+use Bleksak\SqliteToolkit\Parser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

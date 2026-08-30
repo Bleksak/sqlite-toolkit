@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\JoinType;
+use Bleksak\SqliteToolkit\Ast\Enum\JoinType;
 
 final class FromSource extends AbstractAstNode
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\ForeignKeyAction;
-use Bleksak\SqliteParser\Ast\ForeignKeyColumnConstraint;
-use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\ForeignKeyAction;
+use Bleksak\SqliteToolkit\Ast\ForeignKeyColumnConstraint;
+use Bleksak\SqliteToolkit\Ast\Name;
 
 final readonly class ForeignKeyContext
 {

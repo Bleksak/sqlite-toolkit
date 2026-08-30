@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Cte;
-use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\Cte;
+use Bleksak\SqliteToolkit\Ast\Enum\CteMaterialized;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\Select;
 
 final readonly class CteDefinitionContext
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\BetweenExpr;
-use Bleksak\SqliteParser\Ast\Precedence;
+use Bleksak\SqliteToolkit\Ast\BetweenExpr;
+use Bleksak\SqliteToolkit\Ast\Precedence;
 
 final readonly class PendingBetween implements PendingOperatorInterface
 {

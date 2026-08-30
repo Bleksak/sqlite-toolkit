@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\QueryBuilder;
+namespace Bleksak\SqliteToolkit\QueryBuilder;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\BetweenExpr;
-use Bleksak\SqliteParser\Ast\BinaryExpr;
-use Bleksak\SqliteParser\Ast\Call;
-use Bleksak\SqliteParser\Ast\Cast;
-use Bleksak\SqliteParser\Ast\Coerce;
-use Bleksak\SqliteParser\Ast\CollateExpr;
-use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
-use Bleksak\SqliteParser\Ast\Enum\IsMode;
-use Bleksak\SqliteParser\Ast\Enum\LikeOp;
-use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
-use Bleksak\SqliteParser\Ast\FloatLiteral;
-use Bleksak\SqliteParser\Ast\InExpr;
-use Bleksak\SqliteParser\Ast\InList;
-use Bleksak\SqliteParser\Ast\InSelect;
-use Bleksak\SqliteParser\Ast\IntegerLiteral;
-use Bleksak\SqliteParser\Ast\IsExpr;
-use Bleksak\SqliteParser\Ast\LikeExpr;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SelectItem;
-use Bleksak\SqliteParser\Ast\StringLiteral;
-use Bleksak\SqliteParser\Ast\UnaryExpr;
-use Bleksak\SqliteParser\Ast\WindowSpec;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\BetweenExpr;
+use Bleksak\SqliteToolkit\Ast\BinaryExpr;
+use Bleksak\SqliteToolkit\Ast\Call;
+use Bleksak\SqliteToolkit\Ast\Cast;
+use Bleksak\SqliteToolkit\Ast\Coerce;
+use Bleksak\SqliteToolkit\Ast\CollateExpr;
+use Bleksak\SqliteToolkit\Ast\Enum\BinaryOperator;
+use Bleksak\SqliteToolkit\Ast\Enum\IsMode;
+use Bleksak\SqliteToolkit\Ast\Enum\LikeOp;
+use Bleksak\SqliteToolkit\Ast\Enum\UnaryOperator;
+use Bleksak\SqliteToolkit\Ast\FloatLiteral;
+use Bleksak\SqliteToolkit\Ast\InExpr;
+use Bleksak\SqliteToolkit\Ast\InList;
+use Bleksak\SqliteToolkit\Ast\InSelect;
+use Bleksak\SqliteToolkit\Ast\IntegerLiteral;
+use Bleksak\SqliteToolkit\Ast\IsExpr;
+use Bleksak\SqliteToolkit\Ast\LikeExpr;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SelectItem;
+use Bleksak\SqliteToolkit\Ast\StringLiteral;
+use Bleksak\SqliteToolkit\Ast\UnaryExpr;
+use Bleksak\SqliteToolkit\Ast\WindowSpec;
 
 final class Expression
 {

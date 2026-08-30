@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\ValuesSource;
+use Bleksak\SqliteToolkit\Ast\ValuesSource;
 
 final readonly class InsertValuesHost implements ValuesRowsHostInterface
 {

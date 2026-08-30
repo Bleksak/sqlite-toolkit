@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\Distinct;
+use Bleksak\SqliteToolkit\Ast\Enum\Distinct;
 
 final class Call extends AbstractExpr
 {

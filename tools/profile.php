@@ -7,8 +7,8 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/workload.php';
 
-use Bleksak\SqliteParser\Lexer\Lexer;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Lexer\Lexer;
+use Bleksak\SqliteToolkit\Parser;
 
 $workload = (string) ($argv[1] ?? '2000');
 $rounds = max(1, (int) ($argv[2] ?? 3));

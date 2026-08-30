@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Call;
-use Bleksak\SqliteParser\Ast\Coerce;
-use Bleksak\SqliteParser\Ast\DotPath;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\StringLiteral;
-use Bleksak\SqliteParser\QueryBuilder\Expression;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Call;
+use Bleksak\SqliteToolkit\Ast\Coerce;
+use Bleksak\SqliteToolkit\Ast\DotPath;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\StringLiteral;
+use Bleksak\SqliteToolkit\QueryBuilder\Expression;
 
 function col(string $name): Expression
 {

@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Tests;
+namespace Bleksak\SqliteToolkit\Tests;
 
-use Bleksak\SqliteParser\Ast\Enum\ConflictPolicyKind;
-use Bleksak\SqliteParser\Ast\Enum\DropKind;
-use Bleksak\SqliteParser\Ast\Enum\ForeignKeyActionKind;
-use Bleksak\SqliteParser\Ast\Enum\FrameBoundKind;
-use Bleksak\SqliteParser\Ast\Enum\FrameKind;
-use Bleksak\SqliteParser\Ast\Frame;
-use Bleksak\SqliteParser\Ast\FrameBound;
-use Bleksak\SqliteParser\Ast\SortItem;
-use Bleksak\SqliteParser\Ast\StatementInterface;
-use Bleksak\SqliteParser\Ast\WindowSpec;
-use Bleksak\SqliteParser\Parser;
-use Bleksak\SqliteParser\Query;
+use Bleksak\SqliteToolkit\Ast\Enum\ConflictPolicyKind;
+use Bleksak\SqliteToolkit\Ast\Enum\DropKind;
+use Bleksak\SqliteToolkit\Ast\Enum\ForeignKeyActionKind;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameBoundKind;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameKind;
+use Bleksak\SqliteToolkit\Ast\Frame;
+use Bleksak\SqliteToolkit\Ast\FrameBound;
+use Bleksak\SqliteToolkit\Ast\SortItem;
+use Bleksak\SqliteToolkit\Ast\StatementInterface;
+use Bleksak\SqliteToolkit\Ast\WindowSpec;
+use Bleksak\SqliteToolkit\Parser;
+use Bleksak\SqliteToolkit\Query;
 use PHPUnit\Framework\TestCase;
 
-use function Bleksak\SqliteParser\call;
-use function Bleksak\SqliteParser\col;
-use function Bleksak\SqliteParser\excluded;
-use function Bleksak\SqliteParser\lit;
+use function Bleksak\SqliteToolkit\call;
+use function Bleksak\SqliteToolkit\col;
+use function Bleksak\SqliteToolkit\excluded;
+use function Bleksak\SqliteToolkit\lit;
 
 final class BuilderTest extends TestCase
 {
@@ -247,7 +247,7 @@ final class BuilderTest extends TestCase
 
         $this->assertSameQuery(
             'BEGIN IMMEDIATE',
-            Query::begin(\Bleksak\SqliteParser\Ast\Enum\BeginMode::Immediate),
+            Query::begin(\Bleksak\SqliteToolkit\Ast\Enum\BeginMode::Immediate),
         );
 
         $this->assertSameQuery('EXPLAIN QUERY PLAN SELECT * FROM t', Query::explain(

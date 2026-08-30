@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Tests;
+namespace Bleksak\SqliteToolkit\Tests;
 
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Parser;
 use PHPUnit\Framework\TestCase;
 
 final class SqlFormatterTest extends TestCase

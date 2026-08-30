@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 final class TableConstraint
 {
@@ -34,14 +34,14 @@ final class TableConstraint
 
     public static function add(
         CreateTableContext $body,
-        \Bleksak\SqliteParser\Ast\TableConstraintInterface $constraint,
+        \Bleksak\SqliteToolkit\Ast\TableConstraintInterface $constraint,
     ): void {
         $name = $body->constraintName;
         $body->constraintName = null;
 
         $body->constraints[] = $name === null
             ? $constraint
-            : new \Bleksak\SqliteParser\Ast\ConstraintNamedTable(
+            : new \Bleksak\SqliteToolkit\Ast\ConstraintNamedTable(
                 name: $name,
                 constraint: $constraint,
                 start: $name->start,

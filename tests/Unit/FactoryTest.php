@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Tests;
+namespace Bleksak\SqliteToolkit\Tests;
 
-use Bleksak\SqliteParser\Ast\BinaryExpr;
-use Bleksak\SqliteParser\Ast\CompoundSelect;
-use Bleksak\SqliteParser\Ast\CompoundTerm;
-use Bleksak\SqliteParser\Ast\Cte;
-use Bleksak\SqliteParser\Ast\Enum\BinaryOperator;
-use Bleksak\SqliteParser\Ast\Enum\CompoundOp;
-use Bleksak\SqliteParser\Ast\Enum\CteMaterialized;
-use Bleksak\SqliteParser\Ast\Enum\SortOrder;
-use Bleksak\SqliteParser\Ast\FromSource;
-use Bleksak\SqliteParser\Ast\FromTerm;
-use Bleksak\SqliteParser\Ast\Limit;
-use Bleksak\SqliteParser\Ast\Select;
-use Bleksak\SqliteParser\Ast\SingleSelect;
-use Bleksak\SqliteParser\Ast\SortItem;
-use Bleksak\SqliteParser\Ast\Star;
-use Bleksak\SqliteParser\ParseError;
-use Bleksak\SqliteParser\Parser;
+use Bleksak\SqliteToolkit\Ast\BinaryExpr;
+use Bleksak\SqliteToolkit\Ast\CompoundSelect;
+use Bleksak\SqliteToolkit\Ast\CompoundTerm;
+use Bleksak\SqliteToolkit\Ast\Cte;
+use Bleksak\SqliteToolkit\Ast\Enum\BinaryOperator;
+use Bleksak\SqliteToolkit\Ast\Enum\CompoundOp;
+use Bleksak\SqliteToolkit\Ast\Enum\CteMaterialized;
+use Bleksak\SqliteToolkit\Ast\Enum\SortOrder;
+use Bleksak\SqliteToolkit\Ast\FromSource;
+use Bleksak\SqliteToolkit\Ast\FromTerm;
+use Bleksak\SqliteToolkit\Ast\Limit;
+use Bleksak\SqliteToolkit\Ast\Select;
+use Bleksak\SqliteToolkit\Ast\SingleSelect;
+use Bleksak\SqliteToolkit\Ast\SortItem;
+use Bleksak\SqliteToolkit\Ast\Star;
+use Bleksak\SqliteToolkit\ParseError;
+use Bleksak\SqliteToolkit\Parser;
 use PHPUnit\Framework\TestCase;
 
 final class FactoryTest extends TestCase
@@ -100,10 +100,10 @@ final class FactoryTest extends TestCase
         $ast = Select::create(body: SingleSelect::create(
             distinct: false,
             items: [
-                \Bleksak\SqliteParser\Ast\Call::create(
+                \Bleksak\SqliteToolkit\Ast\Call::create(
                     name: 'sum',
                     args: ['x'],
-                    window: \Bleksak\SqliteParser\Ast\WindowSpec::create(partitionBy: [
+                    window: \Bleksak\SqliteToolkit\Ast\WindowSpec::create(partitionBy: [
                         'a',
                     ], orderBy: [SortItem::create('b')]),
                 ),

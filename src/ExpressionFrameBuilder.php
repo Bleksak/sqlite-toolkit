@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Call;
-use Bleksak\SqliteParser\Ast\InExpr;
-use Bleksak\SqliteParser\Ast\InList;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Call;
+use Bleksak\SqliteToolkit\Ast\InExpr;
+use Bleksak\SqliteToolkit\Ast\InList;
 
 final class ExpressionFrameBuilder
 {

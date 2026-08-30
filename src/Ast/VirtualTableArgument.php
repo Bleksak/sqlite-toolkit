@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Lexer\Token;
+use Bleksak\SqliteToolkit\Lexer\Token;
 
 /**
  * One token of a virtual table's argument list, kept as written because

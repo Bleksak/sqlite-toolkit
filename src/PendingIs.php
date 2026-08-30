@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Enum\IsMode;
-use Bleksak\SqliteParser\Ast\IsExpr;
-use Bleksak\SqliteParser\Ast\Precedence;
+use Bleksak\SqliteToolkit\Ast\Enum\IsMode;
+use Bleksak\SqliteToolkit\Ast\IsExpr;
+use Bleksak\SqliteToolkit\Ast\Precedence;
 
 final readonly class PendingIs implements PendingOperatorInterface
 {

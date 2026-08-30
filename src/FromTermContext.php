@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\FromSource;
-use Bleksak\SqliteParser\Ast\FromTerm;
-use Bleksak\SqliteParser\Ast\IndexHint;
-use Bleksak\SqliteParser\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\FromSource;
+use Bleksak\SqliteToolkit\Ast\FromTerm;
+use Bleksak\SqliteToolkit\Ast\IndexHint;
+use Bleksak\SqliteToolkit\Ast\Name;
 
 final readonly class FromTermContext
 {

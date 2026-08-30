@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\AbstractExpr;
-use Bleksak\SqliteParser\Ast\Enum\FrameExclude;
-use Bleksak\SqliteParser\Ast\Enum\FrameKind;
-use Bleksak\SqliteParser\Ast\Frame;
-use Bleksak\SqliteParser\Ast\FrameBound;
-use Bleksak\SqliteParser\Ast\Name;
-use Bleksak\SqliteParser\Ast\SortItem;
-use Bleksak\SqliteParser\Ast\WindowSpec;
+use Bleksak\SqliteToolkit\Ast\AbstractExpr;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameExclude;
+use Bleksak\SqliteToolkit\Ast\Enum\FrameKind;
+use Bleksak\SqliteToolkit\Ast\Frame;
+use Bleksak\SqliteToolkit\Ast\FrameBound;
+use Bleksak\SqliteToolkit\Ast\Name;
+use Bleksak\SqliteToolkit\Ast\SortItem;
+use Bleksak\SqliteToolkit\Ast\WindowSpec;
 
 final class WindowSpecContext
 {

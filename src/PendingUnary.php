@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser;
+namespace Bleksak\SqliteToolkit;
 
-use Bleksak\SqliteParser\Ast\Enum\UnaryOperator;
-use Bleksak\SqliteParser\Ast\Precedence;
-use Bleksak\SqliteParser\Ast\UnaryExpr;
+use Bleksak\SqliteToolkit\Ast\Enum\UnaryOperator;
+use Bleksak\SqliteToolkit\Ast\Precedence;
+use Bleksak\SqliteToolkit\Ast\UnaryExpr;
 
 final readonly class PendingUnary implements PendingOperatorInterface
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bleksak\SqliteParser\Ast;
+namespace Bleksak\SqliteToolkit\Ast;
 
-use Bleksak\SqliteParser\Ast\Enum\SortNulls;
-use Bleksak\SqliteParser\Ast\Enum\SortOrder;
+use Bleksak\SqliteToolkit\Ast\Enum\SortNulls;
+use Bleksak\SqliteToolkit\Ast\Enum\SortOrder;
 
 final class SortItem extends AbstractAstNode
 {
